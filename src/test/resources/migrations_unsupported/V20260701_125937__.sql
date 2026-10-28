@@ -1,0 +1,24 @@
+CREATE SCHEMA app_data;
+CREATE TABLE app_data.customers (id bigserial PRIMARY KEY, full_name text NOT NULL, email text UNIQUE NOT NULL, phone text, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE app_data.products (id bigserial PRIMARY KEY, sku text UNIQUE NOT NULL, name text NOT NULL, description text, price numeric(12,2) NOT NULL CHECK (price >= 0), available boolean NOT NULL DEFAULT true, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE app_data.orders (id bigserial PRIMARY KEY, customer_id bigint NOT NULL REFERENCES app_data.customers(id), order_number text UNIQUE NOT NULL, status text NOT NULL DEFAULT 'pending', total_amount numeric(14,2) NOT NULL CHECK (total_amount >= 0), placed_at timestamptz NOT NULL DEFAULT now(), metadata json);
+CREATE TABLE app_data.order_items (id bigserial PRIMARY KEY, order_id bigint NOT NULL REFERENCES app_data.orders(id) ON UPDATE CASCADE, product_id bigint NOT NULL REFERENCES app_data.products(id) ON UPDATE CASCADE, quantity integer NOT NULL CHECK (quantity > 0), unit_price numeric(12,2) NOT NULL CHECK (unit_price >= 0), line_total numeric(14,2) NOT NULL GENERATED ALWAYS AS (quantity * unit_price) STORED);
+CREATE TABLE app_data.shipments (id bigserial PRIMARY KEY, order_id bigint NOT NULL UNIQUE REFERENCES app_data.orders(id), carrier text NOT NULL, tracking_number text NOT NULL UNIQUE, shipped_at timestamptz, estimated_delivery date, status text NOT NULL DEFAULT 'label_created');
+CREATE INDEX app_data_idx_orders_customer ON app_data.orders (customer_id, placed_at DESC);
+CREATE INDEX app_data_idx_order_items_product ON app_data.order_items (product_id);
+CREATE INDEX app_data_idx_shipments_status ON app_data.shipments (status);
+CREATE USER analytics_reader WITH PASSWORD 'ChangeMe123!';
+CREATE USER data_writer WITH PASSWORD 'ChangeMe234!';
+REVOKE ALL ON SCHEMA app_data FROM PUBLIC;
+GRANT USAGE ON SCHEMA app_data TO analytics_reader;
+GRANT USAGE ON SCHEMA app_data TO data_writer;
+GRANT SELECT ON app_data.customers TO analytics_reader;
+GRANT SELECT ON app_data.products TO analytics_reader;
+GRANT SELECT ON app_data.orders TO analytics_reader;
+GRANT SELECT ON app_data.order_items TO analytics_reader;
+GRANT SELECT ON app_data.shipments TO analytics_reader;
+GRANT SELECT, INSERT, UPDATE ON app_data.customers TO data_writer;
+GRANT SELECT, INSERT, UPDATE ON app_data.products TO data_writer;
+GRANT SELECT, INSERT, UPDATE ON app_data.orders TO data_writer;
+GRANT SELECT, INSERT, UPDATE ON app_data.order_items TO data_writer;
+GRANT SELECT, INSERT, UPDATE ON app_data.shipments TO data_writer

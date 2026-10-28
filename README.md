@@ -1,0 +1,166 @@
+# IDP-Jonas
+
+IDP-Jonas is a Spring Boot/Maven test harness for evaluating PostgreSQL migrations against CedarDB. It can generate migration SQL with an OpenRouter-hosted language model, validate the SQL on PostgreSQL 16, and compare the resulting database state in PostgreSQL and CedarDB.
+
+The project has two related workflows:
+
+1. Generate PostgreSQL migration scripts with an LLM and save the scripts that pass PostgreSQL execution.
+2. Execute migration scripts against PostgreSQL and CedarDB, then compare their catalog-state changes to identify compatibility problems.
+
+## What is implemented
+
+### Migration generation
+
+`MigrationSqlGenerationService`:
+
+- sends a migration request to the configured OpenRouter chat-completions endpoint;
+- requests complex PostgreSQL 16 SQL containing tables, users, permissions, and long expressions;
+- executes the SQL in a temporary `postgres:16-alpine` Testcontainers database;
+- retries invalid SQL up to three times, asking the model to correct the PostgreSQL error;
+- writes successful migrations as timestamped `VyyyyMMdd_HHmmss__.sql` files;
+- records per-model totals, failures, first/second/third-attempt successes, and average successful attempts in `migration_stats_*.json`.
+
+The application runner currently calls the generator 300 times whenever the Spring Boot application starts.
+
+### PostgreSQL/CedarDB compatibility tests
+
+`MigrationCompatibilityTest` starts isolated containers for:
+
+- PostgreSQL 16 Alpine;
+- CedarDB from the private image `cedardb/cedardb`.
+
+For each migration, the test captures selected PostgreSQL system-catalog and `information_schema` results before and after execution. It calculates the delta for each query and asserts that CedarDB produces the same delta as PostgreSQL.
+
+The tests also check database stability after execution, including invalid indexes, broken public views, and hanging `idle in transaction` sessions. There is also a sequential-migration test that executes the migration corpus without restarting the databases and compares the final accumulated state. A smaller set of migrations is tested in fresh, separately created containers as well.
+
+### Migration corpus and classifications
+
+SQL files are stored under `src/test/resources`:
+
+| Directory | Meaning |
+| --- | --- |
+| `migrations_clean` | Migrations queued for compatibility testing and newly generated PostgreSQL-valid migrations. |
+| `migrations_success` | Migrations that completed successfully and matched in both databases. |
+| `migrations_unsupported` | Migrations using CedarDB features that are not implemented or supported yet. |
+| `migrations_type_errors` | Migrations rejected because of incompatible or unsupported types. |
+| `known_issues` | Migrations that hit a known CedarDB compatibility issue. |
+
+When the parameterized compatibility test handles a migration successfully, it moves the file from `migrations_clean` to `migrations_success`. When CedarDB reports a recognized unsupported feature or type issue, it moves the file to the corresponding diagnostic directory and aborts that individual case. Consequently, running the full test suite changes files in the test-resource directories; review those changes before committing them.
+
+`SystemCatalogQuery` defines the state queries used by the comparison. Queries can be enabled or disabled individually where PostgreSQL and CedarDB expose different representations or where the result is not currently comparable.
+
+## Requirements
+
+- Java 25
+- Docker or another Docker-compatible container runtime
+- Maven (or the included Maven Wrapper)
+- Network access to the configured OpenRouter endpoint for generation and an Openrouter API key
+- A CedarDB license key in `MY_LICENSE_KEY`
+
+Docker must be running before using Testcontainers or the CedarDB service.
+
+## Configuration
+
+Runtime defaults are in [`src/main/resources/application.yaml`](src/main/resources/application.yaml). The test profile only supplies the license-key property in [`src/test/resources/application-test.yml`](src/test/resources/application-test.yml).
+
+Important settings include:
+
+| Setting | Current purpose |
+| --- | --- |
+| `openrouter.api-key` | OpenRouter bearer token used by migration generation. |
+| `openrouter.url` | OpenRouter chat-completions URL. |
+| `openrouter.model` | Model used for generation. |
+| `migration.output-dir` | Destination for generated migrations; currently `src/test/resources/migrations_clean`. |
+| `MY_LICENSE_KEY` | License passed to CedarDB during tests. |
+| `CEDAR_PASSWORD` | Optional CedarDB password override used by tests. |
+
+
+## Quick start
+
+### 1. Configure credentials
+
+Export the CedarDB license before running tests:
+
+```bash
+export MY_LICENSE_KEY='your-cedardb-license'
+```
+
+If CedarDB uses a different password, also export:
+
+```bash
+export CEDAR_PASSWORD='your-cedardb-password'
+```
+
+Configure the OpenRouter API key and model in `src/main/resources/application.yaml` or through equivalent Spring configuration.
+
+### 2. Build and run the tests
+
+```bash
+./mvnw test
+```
+
+Test execution is configured for concurrent JUnit execution and Maven Surefire retries failing tests up to three times.
+
+To compile/package without executing tests:
+
+```bash
+./mvnw -DskipTests package
+```
+
+### 3. Generate migrations
+
+Start the Spring Boot application:
+
+```bash
+./mvnw spring-boot:run
+```
+
+The `AppRunner` invokes generation 300 times. Successful files are written to `src/test/resources/migrations_clean`; statistics are written to the repository root. Stop the application after the batch completes.
+
+To change the model or generation behavior, update `openrouter.model` and the prompts/constants in `MigrationSqlGenerationService`.
+
+## Project layout
+
+```text
+.
+├── pom.xml                              Maven build and dependencies
+├── docker-compose.yml                   Local PostgreSQL 16 service
+├── schema.sql                           PostgreSQL dump placeholder/reference
+├── src/main/java/IDP_Jonas/
+│   ├── IdpJonasApplication.java         Spring Boot entry point
+│   ├── AppRunner.java                   300-run startup batch
+│   ├── config/AppConfig.java            RestTemplate bean
+│   ├── model/OpenRouterDto.java         OpenRouter request/response records
+│   └── service/
+│       └── MigrationSqlGenerationService.java
+├── src/main/resources/application.yaml  Runtime configuration
+└── src/test/
+    ├── java/IDP_Jonas/
+    │   ├── MigrationCompatibilityTest.java       Cross-database integration tests
+    │   └── SystemCatalogQuery.java      Comparable state queries
+    └── resources/                       Migration corpus and classifications
+```
+
+## Limitations and operational notes
+
+- The generator only proves that a script executes on PostgreSQL 16 before saving it. It does not automatically prove CedarDB compatibility; the compatibility test does that later.
+- The compatibility comparison is intentionally based on selected catalog queries. Disabled queries document known representation differences and are not part of the assertion.
+- The generated statistics files are historical experiment artifacts and are not produced by the compatibility test itself.
+
+## Troubleshooting
+
+### Docker/Testcontainers cannot start
+
+Check that Docker is running and that the current user can access the Docker socket. If the failure concerns CedarDB, verify access to the private registry/image and provide `MY_LICENSE_KEY`.
+
+### CedarDB fails during startup
+
+Set `CEDAR_PASSWORD` to the password expected by the image and make sure `MY_LICENSE_KEY` is exported. The tests pass both values into the CedarDB container.
+
+### A migration disappears from `migrations_clean`
+
+This is expected when `MigrationCompatibilityTest` classifies it. Inspect `migrations_success`, `migrations_unsupported`, `migrations_type_errors`, or `known_issues`; the test logs the reason before moving the file.
+
+### Generation fails repeatedly
+
+Inspect the last PostgreSQL error printed by `MigrationSqlGenerationService`, verify the OpenRouter URL/key/model, and check the corresponding `migration_stats_<model>.json` file. Each generation has at most three attempts.

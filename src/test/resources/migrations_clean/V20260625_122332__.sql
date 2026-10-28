@@ -1,0 +1,17 @@
+CREATE SCHEMA app;
+CREATE SCHEMA analytics;
+CREATE ROLE app_user LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE ROLE analyst LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE TABLE app.users (id SERIAL PRIMARY KEY, username VARCHAR(50) UNIQUE NOT NULL, email VARCHAR(255) UNIQUE NOT NULL, hashed_password TEXT NOT NULL, created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL);
+CREATE TABLE app.posts (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES app.users(id) ON DELETE CASCADE, title TEXT NOT NULL, content TEXT NOT NULL, published BOOLEAN DEFAULT FALSE, created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, CHECK (char_length(title) > 0));
+CREATE INDEX idx_posts_user_id ON app.posts(user_id);
+CREATE TABLE analytics.page_views (id SERIAL PRIMARY KEY, post_id INTEGER NOT NULL REFERENCES app.posts(id) ON DELETE CASCADE, view_date DATE NOT NULL, views INTEGER NOT NULL CHECK (views >= 0), UNIQUE (post_id, view_date));
+CREATE INDEX idx_page_views_post_id ON analytics.page_views(post_id);
+CREATE TABLE analytics.user_activity (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES app.users(id) ON DELETE CASCADE, last_login TIMESTAMP WITH TIME ZONE, activity_count INTEGER DEFAULT 0 CHECK (activity_count >= 0));
+CREATE INDEX idx_user_activity_user_id ON analytics.user_activity(user_id);
+CREATE VIEW analytics.active_users AS SELECT ua.user_id, u.username, ua.activity_count, ua.last_login FROM analytics.user_activity ua JOIN app.users u ON ua.user_id = u.id WHERE ua.activity_count > 0;
+GRANT USAGE ON SCHEMA app TO app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA app TO app_user;
+GRANT USAGE ON SCHEMA analytics TO analyst;
+GRANT SELECT ON ALL TABLES IN SCHEMA analytics TO analyst;
+GRANT SELECT ON analytics.active_users TO analyst;

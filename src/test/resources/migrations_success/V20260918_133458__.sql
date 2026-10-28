@@ -1,0 +1,110 @@
+DROP USER IF EXISTS migration_app_user;
+CREATE USER migration_app_user WITH PASSWORD 'iAmAHighlySecure!Password!1';
+
+DROP TABLE IF EXISTS audit_logs CASCADE;
+DROP TABLE IF EXISTS order_items CASCADE;
+DROP TABLE IF EXISTS orders CASCADE;
+DROP TABLE IF EXISTS products CASCADE;
+DROP TABLE IF EXISTS categories CASCADE;
+DROP TABLE IF EXISTS customers CASCADE;
+DROP TABLE IF EXISTS employees CASCADE;
+
+CREATE TABLE employees (
+    id SERIAL PRIMARY KEY,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    hire_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    salary NUMERIC(12, 2) CHECK (salary > 0),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE customers (
+    id SERIAL PRIMARY KEY,
+    company_name VARCHAR(100),
+    contact_name VARCHAR(100) NOT NULL,
+    contact_title VARCHAR(50),
+    address VARCHAR(200),
+    city VARCHAR(50),
+    region VARCHAR(50),
+    postal_code VARCHAR(20),
+    country VARCHAR(50) NOT NULL,
+    phone VARCHAR(30),
+    fax VARCHAR(30),
+    credit_limit NUMERIC(12, 2) DEFAULT 0.00,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE categories (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(50) UNIQUE NOT NULL,
+    description TEXT,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    category_id INTEGER REFERENCES categories(id),
+    unit_price NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+    units_in_stock INTEGER NOT NULL DEFAULT 0,
+    units_on_order INTEGER NOT NULL DEFAULT 0,
+    reorder_level INTEGER NOT NULL DEFAULT 0,
+    discontinued BOOLEAN NOT NULL DEFAULT FALSE,
+    sku VARCHAR(50) UNIQUE NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE orders (
+    id SERIAL PRIMARY KEY,
+    customer_id INTEGER REFERENCES customers(id),
+    employee_id INTEGER REFERENCES employees(id),
+    order_date TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    required_date TIMESTAMP WITHOUT TIME ZONE,
+    shipped_date TIMESTAMP WITHOUT TIME ZONE,
+    freight NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+    ship_name VARCHAR(100),
+    ship_address VARCHAR(200),
+    ship_city VARCHAR(50),
+    ship_region VARCHAR(50),
+    ship_postal_code VARCHAR(20),
+    ship_country VARCHAR(50) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'Pending',
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE order_items (
+    id SERIAL PRIMARY KEY,
+    order_id INTEGER REFERENCES orders(id),
+    product_id INTEGER REFERENCES products(id),
+    unit_price NUMERIC(10, 2) NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 1,
+    discount NUMERIC(4, 2) NOT NULL DEFAULT 0.00,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE audit_logs (
+    id SERIAL PRIMARY KEY,
+    table_name VARCHAR(50) NOT NULL,
+    operation VARCHAR(20) NOT NULL,
+    record_id INTEGER NOT NULL,
+    old_data TEXT,
+    new_data TEXT,
+    performed_by VARCHAR(100) DEFAULT CURRENT_USER,
+    performed_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM migration_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON employees TO migration_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON customers TO migration_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON categories TO migration_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON products TO migration_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON orders TO migration_app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON order_items TO migration_app_user;
+GRANT SELECT, INSERT ON audit_logs TO migration_app_user;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO migration_app_user

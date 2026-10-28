@@ -1,0 +1,579 @@
+\documentclass[
+	10pt,
+	t
+]{beamer}
+
+\usetheme{lmtslides}
+\usepackage{eso-pic}
+\usepackage{graphicx}
+\usepackage{times}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{eurosym}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{url}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+\graphicspath{{figures/}}
+
+\setlang{de}
+
+\title{LLM-gestützte Migrationsgenerierung und automatisierter PostgreSQL/CedarDB-Kompatibilitätsabgleich}
+\subtitle{Interdisziplinäres Projekt (IDP) Abschlussvortrag}
+\type{Mf}
+\author{Jonas Lugner}
+\email{jonas.lugner@tum.de}
+\advisor{}
+\emailAdvisor{}
+\date{\today}
+
+\newcommand{\sectionframe}[1]{%
+\begin{frame}
+\vfill
+\begin{center}
+{\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\Large #1}
+\end{center}
+\vfill
+\end{frame}
+}
+
+\begin{document}
+
+\AddToShipoutPicture{\TitlePicture}
+\maketitle
+\ClearShipoutPicture
+\AddToShipoutPicture{\BackgroundPicture}
+
+%============================================================
+\section{Überblick}
+\begin{frame}
+\frametitle{Überblick der Arbeit}
+\begin{itemize}
+\item Zielsetzung:
+\begin{itemize}
+\item Automatisiertes Aufspüren von SQL-Kompatibilitätslücken zwischen \textbf{PostgreSQL} und der neuen Analyse-Datenbank \textbf{CedarDB}
+\item CedarDB ist PostgreSQL-Wire-Protocol-kompatibel -- aber wie vollständig ist das in der Praxis?
+\end{itemize}
+\item Arbeitsschritte/Aufgaben:
+\begin{itemize}
+\item LLM-Pipeline zur Generierung realistischer, komplexer SQL-Migrationen
+\item Validierung jeder Migration gegen PostgreSQL (Testcontainers)
+\item Ausführung identischer Migrationen gegen PostgreSQL \emph{und} CedarDB
+\item Delta-Vergleich der Systemkatalog-/Metadatenzustände beider Datenbanken
+\item Automatische Klassifizierung gefundener Inkompatibilitäten
+\end{itemize}
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Warum dieses Projekt?}
+\begin{itemize}
+\item CedarDB wirbt mit PostgreSQL-Kompatibilität (Wire-Protocol, SQL-Dialekt)
+\item Manuelles Testen aller SQL-Features ist nicht skalierbar
+\item Idee: SQL-Migrationen \emph{automatisch generieren} statt händisch schreiben
+\item Ziel: große, diverse Testkorpus-Basis, die reale Schema-Änderungen abbildet (Tabellen, Rollen, Rechte, Indizes, Constraints, \dots)
+\item Ergebnis: reproduzierbares Werkzeug, das Abweichungen systematisch findet und kategorisiert
+\end{itemize}
+\end{frame}
+
+%============================================================
+\section{Architektur \& Technologie-Stack}
+\begin{frame}
+\frametitle{Technologie-Stack}
+\begin{itemize}
+\item \textbf{Spring Boot} (Java 25, Maven) als Applikations- und Test-Framework
+\item \textbf{Spring Data JDBC} (\texttt{JdbcTemplate}/\texttt{NamedParameterJdbcTemplate}) statt JPA/Hibernate
+\item \textbf{Testcontainers} für isolierte, reproduzierbare PostgreSQL- und CedarDB-Instanzen
+\item \textbf{OpenRouter API} als einheitliches Gateway zu verschiedenen LLM-Anbietern
+\item \textbf{JUnit 5} mit paralleler Testausführung (parametrisierte Tests über den SQL-Korpus)
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Warum Spring Boot?}
+\begin{itemize}
+\item Vorgabe im Projekt: \textbf{Technologiewahl weitgehend freigestellt} -- kein vorgeschriebenes Framework
+\item Spring Boot als pragmatische, im Unternehmensumfeld weit verbreitete Wahl:
+\begin{itemize}
+\item Reifes Ökosystem für HTTP-Clients (\texttt{RestTemplate}), Konfiguration (\texttt{application.yaml}), Dependency Injection
+\item Sehr gute Integration mit \textbf{Testcontainers} und JUnit 5
+\end{itemize}
+\item \textbf{JDBC} statt JPA bewusst gewählt, weil es in der Praxis (insbesondere für Low-Level-DB-Introspektion) sehr häufig verwendet wird und direkte Kontrolle über SQL erlaubt
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{JdbcTemplate statt ORM-Overhead}
+\begin{itemize}
+\item Ein klassisches ORM (JPA/Hibernate) modelliert \emph{Entities} -- hier gibt es aber keine Business-Entities, sondern beliebige, LLM-generierte Schemata
+\item Systemkataloge (\texttt{pg\_catalog}, \texttt{information\_schema}) sind nicht über ein ORM sauber abbildbar
+\item \texttt{NamedParameterJdbcTemplate} erlaubt:
+\begin{itemize}
+\item Rohes SQL 1:1 gegen beide Datenbanken auszuführen
+\item Ergebnisse direkt als \texttt{List<Map<String,Object>>} zu vergleichen
+\item Keinen Mapping-/Caching-Overhead, keine Session-Verwaltung
+\end{itemize}
+\item Ergebnis: dünne, performante Schicht -- genau das, was ein Vergleichswerkzeug braucht
+\end{itemize}
+\end{frame}
+
+%============================================================
+\section{Workflow}
+\begin{frame}
+\frametitle{Workflow -- Zwei Phasen}
+\begin{enumerate}
+\item \textbf{Generierungsphase} (\texttt{AppRunner} / \texttt{MigrationSqlGenerationService})
+\begin{itemize}
+\item LLM erzeugt komplexe SQL-Migration
+\item Validierung gegen PostgreSQL in Testcontainer
+\item Bei Fehler: Feedback-Loop an das LLM (bis zu 3 Versuche)
+\item Erfolgreiche Migration $\rightarrow$ \texttt{migrations\_clean/}
+\end{itemize}
+\item \textbf{Vergleichsphase} (\texttt{TestContainerTest})
+\begin{itemize}
+\item Zustand von PostgreSQL \emph{und} CedarDB vor Ausführung erfassen
+\item Migration auf beiden Datenbanken ausführen
+\item Zustand danach erneut erfassen, \textbf{Delta} berechnen
+\item Deltas vergleichen $\rightarrow$ Klassifizierung \& Verschieben der Datei
+\end{itemize}
+\end{enumerate}
+\end{frame}
+
+\begin{frame}
+\frametitle{Ablaufdiagramm: State-Erfassung \& Abgleich}
+\centering
+\resizebox{!}{0.78\textheight}{%
+\begin{tikzpicture}[
+  node distance=5mm and 8mm,
+  box/.style={rectangle, draw, rounded corners, align=center, minimum height=9mm, minimum width=30mm, fill=blue!8},
+  dbbox/.style={rectangle, draw, rounded corners, align=center, minimum height=9mm, minimum width=26mm, fill=green!10},
+  decision/.style={diamond, draw, align=center, inner sep=1pt, fill=orange!15},
+  arrow/.style={-{Latex[length=2mm]}, thick}
+]
+\node[box] (start) {Migration SQL\\ (aus \texttt{migrations\_clean})};
+\node[dbbox, below left=of start] (pgbefore) {State$_{PG}$ \emph{vor}\\ (pg\_catalog,\\ information\_schema)};
+\node[dbbox, below right=of start] (cedarbefore) {State$_{Cedar}$ \emph{vor}};
+\node[box, below=20mm of start] (exec) {SQL auf PG \emph{und}\\ CedarDB ausführen};
+\node[dbbox, below left=of exec] (pgafter) {State$_{PG}$ \emph{nach}};
+\node[dbbox, below right=of exec] (cedarafter) {State$_{Cedar}$ \emph{nach}};
+\node[box, below=20mm of exec] (delta) {Delta$_{PG}$ = nach $-$ vor\\ Delta$_{Cedar}$ = nach $-$ vor};
+\node[decision, below=10mm of delta] (cmp) {Delta$_{PG}$ ==\\ Delta$_{Cedar}$?};
+\node[box, below left=10mm and -5mm of cmp, fill=green!20] (ok) {Erfolg\\ $\rightarrow$ migrations\_success};
+\node[box, below right=10mm and -5mm of cmp, fill=red!20] (fail) {Mismatch\\ $\rightarrow$ Klassifizierung};
+
+\draw[arrow] (start) -- (pgbefore);
+\draw[arrow] (start) -- (cedarbefore);
+\draw[arrow] (pgbefore) -- (exec);
+\draw[arrow] (cedarbefore) -- (exec);
+\draw[arrow] (exec) -- (pgafter);
+\draw[arrow] (exec) -- (cedarafter);
+\draw[arrow] (pgafter) -- (delta);
+\draw[arrow] (cedarafter) -- (delta);
+\draw[arrow] (delta) -- (cmp);
+\draw[arrow] (cmp) -- (ok);
+\draw[arrow] (cmp) -- (fail);
+\end{tikzpicture}}
+\end{frame}
+
+\begin{frame}
+\frametitle{Feedback-Loop bei der Generierung}
+\centering
+\resizebox{!}{0.78\textheight}{%
+\begin{tikzpicture}[
+  node distance=6mm and 8mm,
+  box/.style={rectangle, draw, rounded corners, align=center, minimum height=10mm, minimum width=42mm, fill=blue!8},
+  decision/.style={diamond, draw, align=center, inner sep=2pt, fill=orange!15, minimum width=30mm},
+  arrow/.style={-{Latex[length=2mm]}, thick}
+]
+\node[box] (prompt) {System-/User-Prompt\\ an LLM senden};
+\node[box, below=of prompt] (sanitize) {Markdown-Fences entfernen\\ (Sanitizing)};
+\node[box, below=of sanitize] (pgtest) {Ausführung in frischem\\ PostgreSQL-Testcontainer};
+\node[decision, below=of pgtest] (valid) {Erfolgreich?};
+\node[box, right=22mm of pgtest, fill=red!10] (retry) {Fehlermeldung + fehlerhaftes\\ SQL zurück an LLM\\ (max.\ 3 Versuche)};
+\node[box, below=of valid, fill=green!20] (save) {Speichern als\\ \texttt{Vyyyymmdd\_HHmmss\_\_.sql}};
+\node[box, below=14mm of retry, fill=gray!15] (abort) {Nach 3 Versuchen:\\ Fehlschlag protokollieren};
+
+\draw[arrow] (prompt) -- (sanitize);
+\draw[arrow] (sanitize) -- (pgtest);
+\draw[arrow] (pgtest) -- (valid);
+\draw[arrow] (valid) -- node[left]{ja} (save);
+\draw[arrow] (valid.east) -- node[above]{nein} (retry.west);
+\draw[arrow] (retry.north) |- (prompt.east);
+\draw[arrow] (retry) -- (abort);
+\end{tikzpicture}}
+\end{frame}
+
+%============================================================
+\section{Prompt Engineering}
+\begin{frame}
+\frametitle{Prompt Engineering}
+\begin{itemize}
+\item System-Prompt definiert exakt \textbf{was} erlaubt ist \emph{und was nicht}:
+\begin{itemize}
+\item Nur reines SQL, keine Erklärungen, keine Markdown-Fences
+\item PostgreSQL-16-kompatible Syntax, Statements mit \texttt{;} getrennt
+\item Explizite \textbf{Blockliste} von $\sim$50 Befehlen/Operationen (z.\,B. \texttt{ALTER SYSTEM}, \texttt{CREATE MATERIALIZED VIEW}, \texttt{LISTEN/NOTIFY}, \dots)
+\item Explizite Blockliste exotischer Datentypen (\texttt{box}, \texttt{inet}, \texttt{money}, \texttt{xml}, \dots)
+\item Idempotenz-Regel: existierende Entität löschen, dann neu anlegen
+\end{itemize}
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Warum explizit sagen, was \emph{nicht} erlaubt ist?}
+\begin{itemize}
+\item Ohne Blockliste generiert das LLM sehr breit gestreutes SQL -- viele Statements nutzen Exotenfeatures, die ohnehin nicht sinnvoll vergleichbar sind
+\item Resultat ohne Einschränkung: \textbf{zu viel Nachbearbeitung/Filterung} nötig, viele Treffer landen in \texttt{known\_issues}, ohne neue Erkenntnisse zu liefern
+\item Zu knappe/offene Prompts $\rightarrow$ \textbf{zu wenig brauchbare} (divers genug komplexe, aber testbare) Migrationen
+\item Explizite Positiv- \emph{und} Negativ-Liste balanciert:
+\begin{itemize}
+\item genug Komplexität \& Vielfalt (Tabellen, Rollen, Rechte, lange Ausdrücke, $>$100 Zeilen)
+\item aber nur Konstrukte, die auf beiden Datenbanken sinnvoll \emph{vergleichbar} sind
+\end{itemize}
+\item $\Rightarrow$ Prompt-Engineering als Steuerungsmechanismus für die \textbf{Signal-Qualität} des Testkorpus
+\end{itemize}
+\end{frame}
+
+%============================================================
+\section{Setup \& Infrastruktur}
+\begin{frame}
+\frametitle{Setup mit Docker-Containern}
+\begin{itemize}
+\item \textbf{Testcontainers} startet für jeden Testlauf frische Container:
+\begin{itemize}
+\item \texttt{postgres:16-alpine} für PostgreSQL
+\item privates CedarDB-Image aus internem Container-Registry
+\end{itemize}
+\item \textbf{Jeder Run startet die Container neu} (\texttt{@BeforeEach}/\texttt{@AfterEach}):
+\begin{itemize}
+\item garantiert einen \emph{sauberen} Ausgangszustand ohne Altlasten aus vorherigen Tests
+\item verhindert, dass sich Testergebnisse gegenseitig verschmutzen (keine "`Cross-Contamination`")
+\end{itemize}
+\item CedarDB erhält Lizenzschlüssel (\texttt{MY\_LICENSE\_KEY}) und Passwort per Umgebungsvariable
+\item Variante mit "`frischen Containern"' (\texttt{testSingleSQLWithFreshContainers}) zusätzlich für ausgewählte Migrationen zur Validierung in komplett isolierter Umgebung
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Lizenzschlüssel (License Key)}
+\begin{itemize}
+\item CedarDB benötigt zum Start einen \textbf{Lizenzschlüssel} (JWT-artiges Token)
+\item Wird über die Umgebungsvariable \texttt{MY\_LICENSE\_KEY} injiziert, in Spring über \texttt{license.key: "\$\{MY\_LICENSE\_KEY\}"}
+\item An den CedarDB-Testcontainer als \texttt{LICENSE\_KEY}-Env-Variable weitergegeben
+\item Trial-Lizenz, zeitlich befristet $\rightarrow$ musste während der Projektlaufzeit beachtet/erneuert werden
+\item Zugriff auf das private CedarDB-Registry-Image zusätzlich nötig
+\end{itemize}
+\end{frame}
+
+%============================================================
+\section{Modellwahl}
+\begin{frame}
+\frametitle{Verwendete Modelle}
+\begin{itemize}
+\item Über \textbf{OpenRouter} angebunden, Modellwahl im Projektverlauf mehrfach gewechselt:
+\end{itemize}
+\begin{table}
+\small
+\begin{tabular}{ll}
+\toprule
+Modell & Anbieter/Familie \\
+\midrule
+\texttt{openai/o4-mini} & OpenAI (initial) \\
+\texttt{openai/gpt-5.1-codex-mini} & OpenAI (Code-spezialisiert) \\
+\texttt{google/gemini-3.1-flash-lite} & Google (schnell/günstig) \\
+\texttt{anthropic/claude-sonnet-5} & Anthropic (leistungsstark) \\
+\texttt{anthropic/claude-haiku-4.5} & Anthropic (schnell/günstig) \\
+\texttt{google/gemini-3.5-flash} & Google (aktuell) \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+\begin{frame}
+\frametitle{Warum diese Auswahl?}
+\begin{itemize}
+\item \textbf{Abdeckung mehrerer Anbieter} (OpenAI, Anthropic, Google) statt Single-Vendor-Lock-in
+\item OpenRouter erlaubt Modellwechsel durch reine Konfigurationsänderung (\texttt{openrouter.model}) -- kein Code-Umbau nötig
+\item Mischung aus "`großen"' (Sonnet) und "`kleinen/günstigen"' (Haiku, Flash-Lite) Modellen, um Kosten/Qualität-Tradeoff zu untersuchen
+\item Ziel: SQL-Generierung sollte \textbf{modellunabhängig robust} funktionieren $\rightarrow$ Testkorpus sollte nicht von Eigenheiten eines einzelnen Modells verzerrt sein
+\item Austausch des Modells über die Projektlaufzeit auch, um auf neuere/bessere verfügbare Modelle zu reagieren
+\end{itemize}
+\end{frame}
+
+%============================================================
+\section{Statistiken}
+\begin{frame}
+\frametitle{Token-Nutzung \& Korpusgröße}
+\begin{itemize}
+\item 2123 generierte SQL-Dateien im Testkorpus, $\varnothing$ ca.\ 9.3\,KB Quelltext/Datei
+\item Geschätzte Gesamtgröße des Korpus: $\sim$19,8\,Mio.\ Zeichen $\approx$ 4,9\,Mio.\ Tokens (Output-Tokens, grobe Schätzung $\sim$4 Zeichen/Token)
+\end{itemize}
+\begin{table}
+\small
+\begin{tabular}{lrr}
+\toprule
+Verzeichnis & Dateien & $\varnothing$ Bytes/Datei \\
+\midrule
+migrations\_success & 894 & 7\,870 \\
+migrations\_clean & 510 & 9\,530 \\
+migrations\_unsupported & 359 & 10\,120 \\
+known\_issues & 345 & 11\,695 \\
+migrations\_type\_errors & 15 & 12\,870 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+\begin{frame}
+\frametitle{Output-Tokens pro Modell (geschätzt)}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=12pt,
+  width=0.95\textwidth, height=3.6cm,
+  symbolic x coords={o4-mini,codex-mini,gemini-3.1-fl,sonnet-5,haiku-4.5,gemini-3.5-f},
+  xtick=data,
+  x tick label style={rotate=30, anchor=east, font=\scriptsize},
+  ylabel={$\varnothing$ Tokens/Datei},
+  nodes near coords, nodes near coords style={font=\tiny},
+  ymin=0
+]
+\addplot coordinates {
+ (o4-mini,598) (codex-mini,2072) (gemini-3.1-fl,2152) (sonnet-5,2450) (haiku-4.5,2223) (gemini-3.5-f,2633)
+};
+\end{axis}
+\end{tikzpicture}
+\vspace{-1mm}
+\begin{itemize}
+\footnotesize
+\item \texttt{o4-mini} kürzer (frühe Prompt-Version) -- übrige Modelle $\sim$2\,000--2\,600 Tokens; Schätzung auf Basis Dateigröße (Zeichen/4)
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Generierungs-Erfolgsraten pro Modell}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=14pt,
+  width=1.15\textwidth, height=4.3cm,
+  symbolic x coords={o4/codex-mini,haiku-4.5,sonnet-5,gemini-3.1-fl,gemini-3.5-fl,gemini-3.5,gpt-5.6-luna},
+  xtick=data,
+  x tick label style={rotate=30, anchor=east, font=\scriptsize},
+  ylabel={Erfolgsrate \%},
+  nodes near coords, nodes near coords style={font=\tiny},
+  ymin=0, ymax=110
+]
+\addplot coordinates {
+ (o4/codex-mini,75.8) (haiku-4.5,97.0) (sonnet-5,99.7) (gemini-3.1-fl,100.0) (gemini-3.5-fl,99.7) (gemini-3.5,99.0) (gpt-5.6-luna,99.7)
+};
+\end{axis}
+\end{tikzpicture}}
+\begin{itemize}
+\item Über alle Modelle: 2210 Generierungsläufe, 2095 erfolgreich $\rightarrow$ \textbf{$\approx$94,8\,\% Erfolgsrate} (PostgreSQL-Validität)
+\item $\varnothing$ 1,0--1,4 Versuche bis zum Erfolg (dank Feedback-Loop, max.\ 3 Versuche)
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Laufzeit eines Testlaufs}
+\begin{itemize}
+\item Ein voller Lauf von \texttt{testSqlStatementDeltaAgainstBothDatabases} über den gesamten Korpus:
+\end{itemize}
+\begin{table}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Lauf & Tests & Gesamtdauer & $\varnothing$/Testfile \\
+\midrule
+Run 1 & 598 & $\approx$150\,min & 15,0\,s \\
+Run 2 & 563 & $\approx$154\,min & 16,4\,s \\
+Run 3 & 372 & $\approx$116\,min & 18,7\,s \\
+Run 4 & 477 & $\approx$143\,min & 18,0\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+\item Über alle 4 Läufe: $\varnothing$ ca.\ 140\,Minuten Gesamtlaufzeit, $\varnothing$ 16,8\,s/Testfile (min 7,8\,s, max 87,8\,s)
+\item 8 parallele JUnit-Worker (\texttt{parallelism=8}) -- trotzdem spürbare Laufzeit wegen Container-Start/-Stop je Testfall
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Erfolgsquote im Datenbank-Vergleich}
+\begin{itemize}
+\item Über alle 4 protokollierten Testläufe (2010 Einzeltests): \textbf{38,9\,\% bestanden}, 52,5\,\% fehlgeschlagen/Fehler, 3,5\,\% ignoriert
+\item Klassifizierung des kumulativen Korpus (1613 jemals gegen CedarDB getestete Dateien):
+\end{itemize}
+\begin{table}
+\small
+\begin{tabular}{lrr}
+\toprule
+Kategorie & Dateien & Anteil \\
+\midrule
+migrations\_success & 894 & 55,4\,\% \\
+migrations\_unsupported & 359 & 22,3\,\% \\
+known\_issues & 345 & 21,4\,\% \\
+migrations\_type\_errors & 15 & 0,9\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+\item D.\,h.\ $\approx$45\,\% der getesteten Migrationen decken eine reale PostgreSQL/CedarDB-Abweichung auf
+\end{itemize}
+\end{frame}
+
+%============================================================
+\section{Design-Entscheidungen}
+\begin{frame}
+\frametitle{Warum wird das Delta betrachtet?}
+\begin{itemize}
+\item Absoluter Systemkatalog-Zustand von PostgreSQL und CedarDB ist \textbf{strukturell zu unterschiedlich} für einen direkten 1:1-Vergleich:
+\begin{itemize}
+\item unterschiedliche Default-Einträge, interne OIDs, zusätzliche/fehlende Spalten in \texttt{pg\_catalog}
+\item unterschiedliche Reihenfolge, Systemrollen, Standard-Sequenzen, \dots
+\end{itemize}
+\item Ein direkter Vergleich würde massenhaft \textbf{False Positives} erzeugen, die nichts mit der eigentlichen Migration zu tun haben
+\item Lösung: Zustand \emph{vor} und \emph{nach} jeder Migration pro Datenbank erfassen und nur die \textbf{Änderung (Delta)} vergleichen
+\item Dadurch werden nur die durch die Migration \emph{tatsächlich verursachten} Unterschiede sichtbar -- unabhängig von sonstigen DB-internen Abweichungen
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Warum nicht einfach \texttt{migra} o.\,Ä.\ nutzen?}
+\begin{itemize}
+\item \texttt{migra} (und ähnliche Schema-Diff-Tools) generieren Migrationen durch Vergleich zweier \textbf{PostgreSQL}-Schemata
+\item Problem für unseren Anwendungsfall: solche Tools greifen tief in PostgreSQL-\textbf{spezifische} \texttt{pg\_catalog}-Tabellen und -Funktionen
+\item Diese Strukturen \textbf{fehlen bei CedarDB} teilweise oder sind \textbf{anders aufgebaut} $\rightarrow$ Tool wäre selbst fehleranfällig/nicht direkt einsetzbar
+\item \texttt{migra} löst ein anderes Problem (Schema-A $\rightarrow$ Schema-B Diff für \emph{eine} DB), nicht "`verhalten sich zwei verschiedene DB-Engines bei gleichem SQL gleich?"'
+\item $\Rightarrow$ eigener, selektiver Satz von Vergleichsabfragen (\texttt{SystemCatalogQuery}) statt generischem Diff-Tool
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Selektive Systemkatalog-Abfragen}
+\begin{itemize}
+\item \texttt{SystemCatalogQuery}: $\sim$53 definierte Abfragen über \texttt{pg\_catalog} und \texttt{information\_schema}
+\item Jede Abfrage einzeln als aktiv/inaktiv (\texttt{enabled}) konfigurierbar
+\item 11 Abfragen bewusst \textbf{deaktiviert}, wenn PostgreSQL und CedarDB dort unterschiedliche/nicht vergleichbare Repräsentationen liefern (z.\,B. \texttt{pg\_proc}, \texttt{pg\_constraint}, \texttt{pg\_type})
+\item Deaktivierte Abfragen dokumentieren \emph{bekannte} Darstellungsunterschiede, ohne das Testergebnis zu verfälschen
+\item Zusätzliche Stabilitätsprüfungen: ungültige Indizes, kaputte Views, hängende "`idle in transaction"'-Sessions
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Abgelehnte Alternative: reines PostgreSQL-Setup}
+\begin{itemize}
+\item Erwogen, aber verworfen: CedarDB und PostgreSQL über dieselbe, dauerhaft laufende lokale Instanz zu testen (analog \texttt{docker-compose.yml})
+\item Probleme dieses Ansatzes:
+\begin{itemize}
+\item Zustand akkumuliert über Testläufe hinweg $\rightarrow$ nicht reproduzierbar, Seiteneffekte zwischen Tests
+\item Keine Isolation bei paralleler Testausführung (JUnit, 8 Worker)
+\item Manuelles Aufräumen zwischen Migrationen fehleranfällig und selbst potenzielle Fehlerquelle
+\end{itemize}
+\item Stattdessen: \textbf{Testcontainers mit Container-Neustart pro Testfall} -- \texttt{docker-compose.yml} bleibt nur für lokale, manuelle Entwicklung nützlich
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Testparallelisierung}
+\begin{itemize}
+\item JUnit-5-Konfiguration (\texttt{junit-platform.properties}):
+\begin{itemize}
+\item \texttt{execution.parallel.enabled = true}
+\item \texttt{strategy = fixed}, \texttt{parallelism = 8}
+\item \texttt{mode.default = concurrent} (Methoden- \emph{und} Klassenebene)
+\end{itemize}
+\item Zusätzlich: Maven-Surefire mit \texttt{rerunFailingTestsCount = 3} (automatische Wiederholung bei Flakiness)
+\item Jeder parallele Test startet \textbf{eigene} PostgreSQL-/CedarDB-Container $\rightarrow$ echte Isolation, aber hoher Ressourcenbedarf (RAM/CPU/Docker-Daemon)
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Tradeoff: Container-Sauberkeit vs.\ Performance}
+\begin{itemize}
+\item \textbf{Saubere, isolierte Container je Testfall} (kein geteilter Zustand)
+\begin{itemize}
+\item[+] Reproduzierbarkeit, keine Cross-Contamination zwischen Migrationen
+\item[--] Container-Start/-Stop kostet pro Testfall mehrere Sekunden (dominanter Anteil der 7,8--87,8\,s/Testfile)
+\end{itemize}
+\item \textbf{Gegenmaßnahme: Parallelisierung} (8 gleichzeitige Testworker/Containerpaare)
+\begin{itemize}
+\item[+] Kompensiert einen Teil des Overheads, Gesamtlaufzeit bleibt im $\sim$2--2,5\,h-Bereich statt linear zu explodieren
+\item[--] Höherer Ressourcenverbrauch, potenzielle Instabilität bei begrenztem Host (Docker-Daemon, Speicher)
+\end{itemize}
+\item Bewusste Entscheidung: Korrektheit/Isolation vor roher Geschwindigkeit, Parallelisierung als Kompensation
+\end{itemize}
+\end{frame}
+
+%============================================================
+\section{Grenzen der Automatisierung}
+\begin{frame}
+\frametitle{Warum konnte nicht mehr automatisiert werden?}
+\begin{itemize}
+\item \textbf{Klassifizierung der Fehlerursache} basiert auf Substring-Matching der Fehlermeldung (z.\,B. "`not implemented yet"', "`does not exist"') -- nicht immer eindeutig, manuelle Nachkontrolle bleibt nötig
+\item LLM-Prompt kann \emph{Wahrscheinlichkeit} für sinnvolles SQL erhöhen, aber nicht \emph{garantieren} -- Validierung bleibt notwendig (daher Feedback-Loop statt Blind-Vertrauen)
+\item CedarDB-Kompatibilität selbst ist kein statisch bekannter Datensatz -- neue Features/Fixes der Datenbank verändern laufend, was "`unsupported"' vs.\ "`known issue"' ist
+\item Dateibewegung zwischen Verzeichnissen (clean/success/unsupported/\dots) verändert den Repo-Zustand bei jedem Lauf $\rightarrow$ Review vor Commit bleibt ein manueller Schritt
+\item Lizenz-/Zugriffsbeschränkungen (privates Registry-Image, befristeter Lizenzschlüssel) verhindern vollautomatisierte CI ohne menschliches Eingreifen
+\end{itemize}
+\end{frame}
+
+%============================================================
+\section{Verwandte Arbeiten}
+\begin{frame}
+\frametitle{Bestehende Tools mit ähnlicher Zielsetzung}
+\begin{itemize}
+\item \textbf{migra}: Python-Tool, das zwei PostgreSQL-Schemata vergleicht und eine Migrations-SQL generiert -- diff-basiert, nicht cross-engine
+\item \textbf{sqlfluff / pgdiff / Flyway Diff}: Diff- bzw. Migrationswerkzeuge für \emph{eine} SQL-Dialekt-Welt, nicht für Cross-DB-Verhaltensvergleich
+\item \textbf{SQLancer}: generiert zufällige SQL-Statements zum Finden von \emph{Bugs innerhalb einer} DB-Engine (Differential Testing auf Query-Ebene) -- verwandte Idee, aber ohne LLM und ohne Cross-Engine-Delta-Vergleich von Katalogzuständen
+\item Kein bekanntes Tool kombiniert: LLM-generierte, realistische DDL-Migrationen \emph{und} Delta-basierten Systemkatalog-Abgleich zwischen zwei Wire-Protocol-kompatiblen Engines
+\item $\Rightarrow$ Lücke, die dieses Projekt gezielt adressiert
+\end{itemize}
+\end{frame}
+
+%============================================================
+\section{Ergebnis \& Reflexion}
+\begin{frame}
+\frametitle{Herausforderungen (Challenges)}
+\begin{itemize}
+\item Systemkatalog-Unterschiede zwischen PostgreSQL und CedarDB waren größer/subtiler als erwartet $\rightarrow$ viele Iterationen bei \texttt{SystemCatalogQuery}
+\item Nichtdeterministisches LLM-Verhalten (Temperatur 1.0) führte zu schwer reproduzierbaren Einzelfällen
+\item Laufzeiten durch Container-Start/-Stop pro Testfall erforderten Parallelisierung und Tuning
+\item Private CedarDB-Images/Lizenzschlüssel erschwerten CI-Setup
+\item Balance zwischen Prompt-Freiheit (Vielfalt) und Prompt-Einschränkung (Vergleichbarkeit)
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Lessons Learned}
+\begin{itemize}
+\item Delta-Vergleich statt Vollzustand-Vergleich ist der Schlüssel für Cross-Engine-Tests
+\item Explizite Prompt-Constraints (Blocklisten) sind essenziell für Signalqualität bei LLM-generierten Testdaten
+\item Feedback-Loops erhöhen Erfolgsraten drastisch bei vergleichsweise wenig Zusatzaufwand ($\varnothing$ $<$1,5 Versuche)
+\item Modellwahl beeinflusst Erfolgsrate und Diversität der Migrationen deutlich -- lohnt sich, mehrere Modelle zu vergleichen
+\item Testcontainer-Isolation und Parallelisierung sind kein Widerspruch, wenn man den Tradeoff bewusst eingeht
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Fazit}
+\begin{itemize}
+\item Automatisiertes, LLM-gestütztes Werkzeug zur systematischen Aufdeckung von PostgreSQL/CedarDB-Inkompatibilitäten erfolgreich umgesetzt
+\item $\approx$95\,\% Generierungs-Erfolgsrate, $\approx$55\,\% der getesteten Migrationen laufen auf beiden Datenbanken identisch
+\item Insgesamt eine \textbf{sehr lehrreiche Erfahrung}: praktische Vertiefung in Datenbank-Internals, LLM-Prompt-Engineering, Testcontainer-Infrastruktur und CI-nahe Automatisierung
+\item Tolle Möglichkeit, an einer neuen Datenbanktechnologie frühzeitig und mit echtem Impact mitzuwirken
+\end{itemize}
+\end{frame}
+
+\sectionframe{Vielen Dank für die Aufmerksamkeit!\\[2ex]\large Fragen?}
+
+\end{document}

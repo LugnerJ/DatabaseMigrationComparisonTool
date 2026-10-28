@@ -1,0 +1,12 @@
+CREATE ROLE analytics_user WITH LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE ROLE hr_user WITH LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE TABLE companies (company_id SERIAL PRIMARY KEY, name TEXT NOT NULL UNIQUE, industry TEXT NOT NULL, headquarters TEXT, established DATE NOT NULL, citation TEXT DEFAULT 'internal');
+CREATE TABLE departments (department_id SERIAL PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(company_id) ON DELETE CASCADE, name TEXT NOT NULL, floor INTEGER, level SMALLINT NOT NULL DEFAULT 1, created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), UNIQUE(company_id, name));
+CREATE TABLE employees (employee_id SERIAL PRIMARY KEY, department_id INTEGER NOT NULL REFERENCES departments(department_id) ON DELETE RESTRICT, first_name TEXT NOT NULL, last_name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, hire_date DATE NOT NULL, role TEXT NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE, salary NUMERIC(12,2) NOT NULL CHECK (salary >= 0));
+CREATE TABLE projects (project_id SERIAL PRIMARY KEY, company_id INTEGER NOT NULL REFERENCES companies(company_id), name TEXT NOT NULL, start_date DATE NOT NULL, end_date DATE, status TEXT NOT NULL DEFAULT 'planning', budget NUMERIC(14,2) NOT NULL DEFAULT 0);
+CREATE TABLE employee_projects (employee_id INTEGER NOT NULL REFERENCES employees(employee_id) ON DELETE CASCADE, project_id INTEGER NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE, allocation_percent SMALLINT NOT NULL DEFAULT 0, assigned_at TIMESTAMP WITH TIME ZONE DEFAULT now(), PRIMARY KEY (employee_id, project_id));
+CREATE TABLE budgets (budget_id SERIAL PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE, period DATE NOT NULL, amount NUMERIC(14,2) NOT NULL, approved_by INTEGER REFERENCES employees(employee_id), UNIQUE(project_id, period));
+CREATE TABLE audit_logs (log_id SERIAL PRIMARY KEY, employee_id INTEGER REFERENCES employees(employee_id), action TEXT NOT NULL, created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), metadata JSON DEFAULT '{}'::JSON);
+GRANT SELECT ON companies, departments, projects, budgets, audit_logs TO analytics_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON employees, departments, projects, employee_projects, budgets TO hr_user;
+GRANT USAGE ON SEQUENCE companies_company_id_seq, departments_department_id_seq, employees_employee_id_seq, projects_project_id_seq, budgets_budget_id_seq, audit_logs_log_id_seq TO hr_user;

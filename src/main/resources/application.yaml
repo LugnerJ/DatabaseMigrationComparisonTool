@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: IDP-Jonas
+openrouter:
+  api-key: ""
+  model: "google/gemini-3.1-flash-lite"
+  url: "https://openrouter.ai/api/v1/chat/completions"
+license:
+  key: "${MY_LICENSE_KEY}"
+
+migration:
+  output-dir: "src/test/resources/migrations_clean"

@@ -1,0 +1,15 @@
+CREATE SCHEMA logistics;
+CREATE TABLE logistics.warehouses (id serial PRIMARY KEY, name text NOT NULL UNIQUE, location text);
+CREATE TABLE logistics.products (id serial PRIMARY KEY, sku text NOT NULL UNIQUE, description text, weight numeric(10,2));
+CREATE TABLE logistics.customers (id serial PRIMARY KEY, full_name text NOT NULL, email text UNIQUE, preferred boolean DEFAULT false);
+CREATE TABLE logistics.shipments (id serial PRIMARY KEY, warehouse_id int NOT NULL REFERENCES logistics.warehouses(id), shipped_at timestamptz NOT NULL DEFAULT now(), carrier text, status text NOT NULL DEFAULT 'pending');
+CREATE TABLE logistics.inventory (id serial PRIMARY KEY, product_id int NOT NULL REFERENCES logistics.products(id), warehouse_id int NOT NULL REFERENCES logistics.warehouses(id), quantity int NOT NULL DEFAULT 0, last_updated timestamptz NOT NULL DEFAULT now());
+CREATE TABLE logistics.orders (id serial PRIMARY KEY, customer_id int NOT NULL REFERENCES logistics.customers(id), shipment_id int REFERENCES logistics.shipments(id), ordered_at timestamptz NOT NULL DEFAULT now(), total_amount numeric(12,2) NOT NULL);
+CREATE TABLE logistics.order_items (id serial PRIMARY KEY, order_id int NOT NULL REFERENCES logistics.orders(id), product_id int NOT NULL REFERENCES logistics.products(id), quantity int NOT NULL DEFAULT 1, unit_price numeric(10,2) NOT NULL);
+CREATE USER warehouse_manager WITH PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE USER logistics_analyst WITH PASSWORD 'iAmAHighlySecure!Password!1';
+GRANT USAGE ON SCHEMA logistics TO warehouse_manager, logistics_analyst;
+GRANT SELECT, INSERT, UPDATE ON logistics.warehouses, logistics.inventory, logistics.orders, logistics.order_items TO warehouse_manager;
+GRANT SELECT ON logistics.customers, logistics.products, logistics.shipments TO warehouse_manager;
+GRANT SELECT ON ALL TABLES IN SCHEMA logistics TO logistics_analyst;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA logistics TO warehouse_manager, logistics_analyst;

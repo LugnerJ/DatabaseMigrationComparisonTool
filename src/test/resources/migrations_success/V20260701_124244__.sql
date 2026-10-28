@@ -1,0 +1,16 @@
+CREATE ROLE app_admin LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE ROLE analytics_viewer LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE TABLE organizations (id SERIAL PRIMARY KEY, name TEXT NOT NULL UNIQUE, created_at TIMESTAMP WITH TIME ZONE DEFAULT now());
+CREATE TABLE departments (id SERIAL PRIMARY KEY, organization_id INT NOT NULL REFERENCES organizations(id), name TEXT NOT NULL, created_by TEXT NOT NULL, created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), UNIQUE (organization_id, name));
+CREATE TABLE employees (id SERIAL PRIMARY KEY, department_id INT NOT NULL REFERENCES departments(id), username TEXT NOT NULL UNIQUE, email TEXT NOT NULL UNIQUE, full_name TEXT NOT NULL, is_active BOOLEAN DEFAULT TRUE, hired_at DATE NOT NULL);
+CREATE TABLE projects (id SERIAL PRIMARY KEY, organization_id INT NOT NULL REFERENCES organizations(id), lead_id INT REFERENCES employees(id), name TEXT NOT NULL, description TEXT, status TEXT NOT NULL CHECK (status IN ('planning', 'active', 'paused', 'completed')), started_at DATE NOT NULL, target_completion DATE, budget NUMERIC(14,2) DEFAULT 0);
+CREATE TABLE milestones (id SERIAL PRIMARY KEY, project_id INT NOT NULL REFERENCES projects(id), title TEXT NOT NULL, description TEXT, due_date DATE NOT NULL, completed BOOLEAN DEFAULT FALSE, UNIQUE (project_id, title));
+CREATE TABLE tasks (id SERIAL PRIMARY KEY, project_id INT NOT NULL REFERENCES projects(id), assigned_to INT REFERENCES employees(id), title TEXT NOT NULL, detail TEXT, priority SMALLINT DEFAULT 3 CHECK (priority BETWEEN 1 AND 5), status TEXT NOT NULL CHECK (status IN ('todo', 'in_progress', 'review', 'done')), created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), updated_at TIMESTAMP WITH TIME ZONE DEFAULT now());
+CREATE TABLE tags (id SERIAL PRIMARY KEY, name TEXT NOT NULL UNIQUE);
+CREATE TABLE task_tags (task_id INT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, tag_id INT NOT NULL REFERENCES tags(id) ON DELETE CASCADE, assigned_at TIMESTAMP WITH TIME ZONE DEFAULT now(), PRIMARY KEY (task_id, tag_id));
+CREATE TABLE dashboards (id SERIAL PRIMARY KEY, owner_id INT NOT NULL REFERENCES employees(id), title TEXT NOT NULL, layout JSON DEFAULT '{}'::JSON, is_shared BOOLEAN DEFAULT FALSE, created_at TIMESTAMP WITH TIME ZONE DEFAULT now());
+CREATE TABLE dashboard_widgets (id SERIAL PRIMARY KEY, dashboard_id INT NOT NULL REFERENCES dashboards(id), widget_type TEXT NOT NULL, config JSON NOT NULL, position INT NOT NULL, UNIQUE (dashboard_id, position));
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE organizations, departments, employees, projects, milestones, tasks, tags, task_tags, dashboards, dashboard_widgets TO app_admin;
+GRANT SELECT ON TABLE projects, milestones, tasks, dashboards, dashboard_widgets TO analytics_viewer;
+GRANT USAGE ON SEQUENCE organizations_id_seq, departments_id_seq, employees_id_seq, projects_id_seq, milestones_id_seq, tasks_id_seq, tags_id_seq, dashboards_id_seq, dashboard_widgets_id_seq TO app_admin;
+GRANT USAGE ON SEQUENCE organizations_id_seq, departments_id_seq, employees_id_seq, projects_id_seq, milestones_id_seq, tasks_id_seq, tags_id_seq, dashboards_id_seq, dashboard_widgets_id_seq TO analytics_viewer;

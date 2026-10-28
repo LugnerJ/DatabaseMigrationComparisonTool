@@ -1,0 +1,124 @@
+DROP TABLE IF EXISTS audit_logs CASCADE;
+DROP TABLE IF EXISTS order_items CASCADE;
+DROP TABLE IF EXISTS orders CASCADE;
+DROP TABLE IF EXISTS products CASCADE;
+DROP TABLE IF EXISTS categories CASCADE;
+DROP TABLE IF EXISTS customers CASCADE;
+DROP TABLE IF EXISTS employees CASCADE;
+DROP TABLE IF EXISTS departments CASCADE;
+
+DROP USER IF EXISTS migration_admin;
+DROP USER IF EXISTS report_viewer;
+
+CREATE USER migration_admin WITH PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE USER report_viewer WITH PASSWORD 'iAmAHighlySecure!Password!1';
+
+CREATE TABLE departments (
+    department_id SERIAL PRIMARY KEY,
+    department_code VARCHAR(50) UNIQUE NOT NULL,
+    department_name VARCHAR(150) NOT NULL,
+    budget NUMERIC(15, 2) NOT NULL DEFAULT 0.00,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE employees (
+    employee_id SERIAL PRIMARY KEY,
+    department_id INTEGER NOT NULL REFERENCES departments(department_id),
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    hire_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    salary NUMERIC(12, 2) NOT NULL,
+    performance_rating SMALLINT NOT NULL DEFAULT 3,
+    metadata JSON NOT NULL DEFAULT '{}'::json,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE customers (
+    customer_id SERIAL PRIMARY KEY,
+    company_name VARCHAR(200),
+    contact_name VARCHAR(150) NOT NULL,
+    contact_email VARCHAR(255) UNIQUE NOT NULL,
+    phone_number VARCHAR(50),
+    credit_limit NUMERIC(12, 2) NOT NULL DEFAULT 1000.00,
+    loyalty_points INTEGER NOT NULL DEFAULT 0,
+    address_line1 VARCHAR(250) NOT NULL,
+    address_line2 VARCHAR(250),
+    city VARCHAR(100) NOT NULL,
+    state_province VARCHAR(100),
+    postal_code VARCHAR(30) NOT NULL,
+    country VARCHAR(100) NOT NULL DEFAULT 'USA',
+    preferences JSON NOT NULL DEFAULT '{}'::json,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE categories (
+    category_id SERIAL PRIMARY KEY,
+    parent_category_id INTEGER REFERENCES categories(category_id),
+    category_name VARCHAR(150) NOT NULL,
+    description TEXT,
+    is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE products (
+    product_id SERIAL PRIMARY KEY,
+    category_id INTEGER NOT NULL REFERENCES categories(category_id),
+    sku VARCHAR(100) UNIQUE NOT NULL,
+    product_name VARCHAR(200) NOT NULL,
+    unit_price NUMERIC(12, 2) NOT NULL,
+    units_in_stock INTEGER NOT NULL DEFAULT 0,
+    reorder_level INTEGER NOT NULL DEFAULT 10,
+    is_discontinued BOOLEAN NOT NULL DEFAULT FALSE,
+    dimensions JSON NOT NULL DEFAULT '{}'::json,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE orders (
+    order_id SERIAL PRIMARY KEY,
+    customer_id INTEGER NOT NULL REFERENCES customers(customer_id),
+    employee_id INTEGER NOT NULL REFERENCES employees(employee_id),
+    order_date TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    required_date TIMESTAMP WITH TIME ZONE,
+    shipped_date TIMESTAMP WITH TIME ZONE,
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
+    freight_charge NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+    shipping_address JSON NOT NULL DEFAULT '{}'::json,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE order_items (
+    order_item_id SERIAL PRIMARY KEY,
+    order_id INTEGER NOT NULL REFERENCES orders(order_id),
+    product_id INTEGER NOT NULL REFERENCES products(product_id),
+    unit_price NUMERIC(12, 2) NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 1,
+    discount NUMERIC(4, 2) NOT NULL DEFAULT 0.00,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE audit_logs (
+    log_id SERIAL PRIMARY KEY,
+    table_name VARCHAR(100) NOT NULL,
+    record_id INTEGER NOT NULL,
+    action_type VARCHAR(20) NOT NULL,
+    old_values JSON,
+    new_values JSON,
+    performed_by VARCHAR(100) NOT NULL DEFAULT CURRENT_USER,
+    performed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+GRANT CONNECT ON DATABASE postgres TO report_viewer;
+GRANT USAGE ON SCHEMA public TO report_viewer;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO report_viewer;
+
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO migration_admin;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO migration_admin

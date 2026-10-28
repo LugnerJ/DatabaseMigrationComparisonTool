@@ -1,0 +1,11 @@
+CREATE SCHEMA company;
+CREATE TABLE company.departments (department_id bigserial PRIMARY KEY, name text NOT NULL UNIQUE, description text, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE company.employees (employee_id bigserial PRIMARY KEY, department_id bigint NOT NULL REFERENCES company.departments(department_id) ON DELETE CASCADE, full_name text NOT NULL, email text NOT NULL UNIQUE, hire_date date NOT NULL DEFAULT current_date, is_active boolean NOT NULL DEFAULT true, manager_id bigint REFERENCES company.employees(employee_id));
+CREATE TABLE company.projects (project_id bigserial PRIMARY KEY, department_id bigint NOT NULL REFERENCES company.departments(department_id) ON DELETE CASCADE, name text NOT NULL, start_date date NOT NULL DEFAULT current_date, end_date date, budget numeric(14,2) NOT NULL DEFAULT 0, status text NOT NULL DEFAULT 'planning', UNIQUE(department_id, name));
+CREATE TABLE company.assignments (assignment_id bigserial PRIMARY KEY, employee_id bigint NOT NULL REFERENCES company.employees(employee_id) ON DELETE CASCADE, project_id bigint NOT NULL REFERENCES company.projects(project_id) ON DELETE CASCADE, role text NOT NULL, allocated_hours integer NOT NULL DEFAULT 0, assigned_at timestamptz NOT NULL DEFAULT now(), UNIQUE(employee_id, project_id));
+CREATE TABLE company.time_entries (entry_id bigserial PRIMARY KEY, assignment_id bigint NOT NULL REFERENCES company.assignments(assignment_id) ON DELETE CASCADE, worked_date date NOT NULL, hours numeric(5,2) NOT NULL, notes text, recorded_by bigint NOT NULL REFERENCES company.employees(employee_id) ON DELETE CASCADE);
+CREATE USER analyst WITH PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE USER manager WITH PASSWORD 'iAmAHighlySecure!Password!1';
+GRANT USAGE ON SCHEMA company TO analyst, manager;
+GRANT SELECT ON company.departments, company.employees, company.projects, company.assignments, company.time_entries TO analyst;
+GRANT SELECT, INSERT, UPDATE, DELETE ON company.departments, company.employees, company.projects, company.assignments, company.time_entries TO manager;

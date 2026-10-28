@@ -1,0 +1,17 @@
+CREATE SCHEMA IF NOT EXISTS commerce;
+CREATE SCHEMA IF NOT EXISTS analytics;
+CREATE TABLE commerce.customers (customer_id UUID PRIMARY KEY DEFAULT gen_random_uuid(), email TEXT NOT NULL UNIQUE, full_name TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), status TEXT NOT NULL CHECK (status IN ('active','suspended','pending')));
+CREATE TABLE commerce.orders (order_id BIGSERIAL PRIMARY KEY, customer_id UUID NOT NULL REFERENCES commerce.customers(customer_id), placed_at TIMESTAMPTZ NOT NULL DEFAULT now(), total_amount NUMERIC(12,2) NOT NULL CHECK (total_amount >= 0), currency CHAR(3) NOT NULL DEFAULT 'USD');
+CREATE TABLE commerce.products (product_id UUID PRIMARY KEY DEFAULT gen_random_uuid(), sku TEXT NOT NULL UNIQUE, name TEXT NOT NULL, description TEXT, price NUMERIC(10,2) NOT NULL CHECK (price >= 0), available BOOLEAN NOT NULL DEFAULT TRUE);
+CREATE TABLE commerce.order_items (order_item_id BIGSERIAL PRIMARY KEY, order_id BIGINT NOT NULL REFERENCES commerce.orders(order_id), product_id UUID NOT NULL REFERENCES commerce.products(product_id), quantity INTEGER NOT NULL CHECK (quantity > 0), unit_price NUMERIC(10,2) NOT NULL CHECK (unit_price >= 0));
+CREATE TABLE analytics.sales_summary (summary_id BIGSERIAL PRIMARY KEY, summary_date DATE NOT NULL UNIQUE, total_orders INTEGER NOT NULL, total_revenue NUMERIC(14,2) NOT NULL, highest_value_order NUMERIC(14,2) NOT NULL);
+CREATE TABLE analytics.customer_activity (activity_id BIGSERIAL PRIMARY KEY, customer_id UUID NOT NULL REFERENCES commerce.customers(customer_id), last_order_at TIMESTAMPTZ, purchase_count INTEGER NOT NULL DEFAULT 0, lifetime_value NUMERIC(14,2) NOT NULL DEFAULT 0);
+CREATE ROLE commerce_writer WITH LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE ROLE analytics_reader WITH LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+GRANT USAGE ON SCHEMA commerce TO commerce_writer;
+GRANT USAGE ON SCHEMA analytics TO analytics_reader;
+GRANT INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA commerce TO commerce_writer;
+GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO analytics_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA analytics TO analytics_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO commerce_writer;
+GRANT SELECT ON ALL TABLES IN SCHEMA analytics TO commerce_writer;

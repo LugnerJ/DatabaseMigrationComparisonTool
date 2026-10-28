@@ -1,0 +1,18 @@
+CREATE USER app_admin WITH PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE USER app_user WITH PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE TABLE public.categories (id SERIAL PRIMARY KEY,name TEXT NOT NULL UNIQUE);
+CREATE TABLE public.products (id SERIAL PRIMARY KEY,category_id INTEGER NOT NULL REFERENCES public.categories(id) ON DELETE RESTRICT,name TEXT NOT NULL,description TEXT,price NUMERIC(10,2) NOT NULL,created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now());
+CREATE TABLE public.customers (id SERIAL PRIMARY KEY,email TEXT NOT NULL UNIQUE,name TEXT NOT NULL,created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now());
+CREATE TABLE public.orders (id SERIAL PRIMARY KEY,customer_id INTEGER NOT NULL REFERENCES public.customers(id) ON DELETE CASCADE,order_date DATE NOT NULL DEFAULT current_date,total NUMERIC(12,2) NOT NULL);
+CREATE TABLE public.order_items (order_id INTEGER NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,product_id INTEGER NOT NULL REFERENCES public.products(id) ON DELETE RESTRICT,quantity INTEGER NOT NULL,price NUMERIC(10,2) NOT NULL,PRIMARY KEY(order_id,product_id));
+CREATE INDEX idx_products_category ON public.products(category_id);
+CREATE INDEX idx_orders_customer ON public.orders(customer_id);
+GRANT USAGE ON SCHEMA public TO app_user;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.customers,public.orders,public.order_items TO app_user;
+GRANT SELECT ON public.products,public.categories TO app_user;
+GRANT ALL PRIVILEGES ON public.products,public.categories,public.customers,public.orders,public.order_items TO app_admin;
+ALTER TABLE public.orders ADD COLUMN status TEXT NOT NULL DEFAULT 'pending';
+ALTER TABLE public.products ADD COLUMN sku TEXT;
+CREATE TABLE public.audit_logs (id SERIAL PRIMARY KEY,table_name TEXT NOT NULL,operation TEXT NOT NULL,new_data JSON,changed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now());
+GRANT SELECT,INSERT ON public.audit_logs TO app_admin;

@@ -1,0 +1,20 @@
+DROP TABLE IF EXISTS employee_projects, time_entries, department_targets, projects, employees, positions, departments CASCADE;
+CREATE TABLE departments (dept_id bigserial PRIMARY KEY, name text NOT NULL UNIQUE, budget numeric(14,2) NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE positions (position_id bigserial PRIMARY KEY, title text NOT NULL UNIQUE, level smallint NOT NULL CHECK (level > 0), description text);
+CREATE TABLE employees (employee_id bigserial PRIMARY KEY, first_name text NOT NULL, last_name text NOT NULL, email text NOT NULL UNIQUE, dept_id bigint NOT NULL REFERENCES departments(dept_id), position_id bigint NOT NULL REFERENCES positions(position_id), hired_at date NOT NULL DEFAULT current_date, is_active boolean NOT NULL DEFAULT true);
+CREATE TABLE department_targets (target_id bigserial PRIMARY KEY, dept_id bigint NOT NULL REFERENCES departments(dept_id), fiscal_year smallint NOT NULL, revenue_goal numeric(16,2) NOT NULL, updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE projects (project_id bigserial PRIMARY KEY, name text NOT NULL, department_id bigint NOT NULL REFERENCES departments(dept_id), start_date date NOT NULL, end_date date, budget numeric(14,2) NOT NULL DEFAULT 0, status text NOT NULL DEFAULT 'planning');
+CREATE TABLE employee_projects (employee_id bigint NOT NULL REFERENCES employees(employee_id), project_id bigint NOT NULL REFERENCES projects(project_id), assigned_on date NOT NULL DEFAULT current_date, role text NOT NULL, PRIMARY KEY (employee_id, project_id));
+CREATE TABLE time_entries (entry_id bigserial PRIMARY KEY, employee_id bigint NOT NULL REFERENCES employees(employee_id), project_id bigint NOT NULL REFERENCES projects(project_id), entry_date date NOT NULL DEFAULT current_date, worked_hours numeric(5,2) NOT NULL CHECK (worked_hours >= 0), notes text);
+DROP ROLE IF EXISTS hr_manager;
+DROP ROLE IF EXISTS analytics_engine;
+DROP ROLE IF EXISTS project_lead;
+CREATE ROLE hr_manager LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE ROLE analytics_engine LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE ROLE project_lead LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+GRANT SELECT, INSERT, UPDATE ON departments, positions, employees, department_targets TO hr_manager;
+GRANT SELECT, INSERT, UPDATE ON projects, employee_projects, time_entries TO project_lead;
+GRANT SELECT ON departments, positions, employees, projects, employee_projects, time_entries, department_targets TO analytics_engine;
+GRANT USAGE, SELECT ON SEQUENCE departments_dept_id_seq, positions_position_id_seq, employees_employee_id_seq, department_targets_target_id_seq TO hr_manager;
+GRANT USAGE, SELECT ON SEQUENCE projects_project_id_seq, time_entries_entry_id_seq TO project_lead;
+GRANT USAGE, SELECT ON SEQUENCE projects_project_id_seq, time_entries_entry_id_seq TO analytics_engine

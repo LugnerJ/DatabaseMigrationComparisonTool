@@ -1,0 +1,10 @@
+{
+  "totalRuns" : 300,
+  "successfulRuns" : 300,
+  "failedRuns" : 0,
+  "totalAttemptsForSuccess" : 322,
+  "firstTrySuccesses" : 279,
+  "secondTrySuccesses" : 20,
+  "thirdTrySuccesses" : 1,
+  "averageAttemptsForSuccess" : 1.0733333333333333
+}

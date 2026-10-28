@@ -1,0 +1,14 @@
+CREATE SCHEMA business;
+CREATE TABLE business.customers (customer_id SERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, phone TEXT, created_at TIMESTAMP WITH TIME ZONE DEFAULT now());
+CREATE TABLE business.vendors (vendor_id SERIAL PRIMARY KEY, name TEXT NOT NULL, contact_phone TEXT);
+CREATE TABLE business.products (product_id SERIAL PRIMARY KEY, vendor_id INT NOT NULL REFERENCES business.vendors(vendor_id), sku TEXT NOT NULL UNIQUE, name TEXT NOT NULL, price NUMERIC(12,2) NOT NULL DEFAULT 0.00);
+CREATE TABLE business.inventory (product_id INT PRIMARY KEY REFERENCES business.products(product_id), quantity INT NOT NULL DEFAULT 0, location TEXT);
+CREATE TABLE business.departments (department_id SERIAL PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE business.employees (employee_id SERIAL PRIMARY KEY, department_id INT REFERENCES business.departments(department_id), first_name TEXT NOT NULL, last_name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, hired_at DATE NOT NULL DEFAULT CURRENT_DATE);
+CREATE TABLE business.orders (order_id SERIAL PRIMARY KEY, customer_id INT NOT NULL REFERENCES business.customers(customer_id), employee_id INT REFERENCES business.employees(employee_id), order_date TIMESTAMP WITH TIME ZONE DEFAULT now(), status TEXT NOT NULL);
+CREATE TABLE business.order_items (order_item_id SERIAL PRIMARY KEY, order_id INT NOT NULL REFERENCES business.orders(order_id), product_id INT NOT NULL REFERENCES business.products(product_id), quantity INT NOT NULL, unit_price NUMERIC(12,2) NOT NULL);
+CREATE USER sales_rep PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE USER warehouse_mgr PASSWORD 'iAmAHighlySecure!Password!1';
+GRANT USAGE ON SCHEMA business TO sales_rep, warehouse_mgr;
+GRANT SELECT, INSERT ON business.customers, business.orders, business.order_items TO sales_rep;
+GRANT SELECT, UPDATE ON business.inventory, business.products TO warehouse_mgr;
