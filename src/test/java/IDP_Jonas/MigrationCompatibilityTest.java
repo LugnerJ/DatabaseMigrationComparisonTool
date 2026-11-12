@@ -122,7 +122,7 @@ class MigrationCompatibilityTest {
                         .withPassword("iAmAHighlySecure!Password!1")
                         .waitingFor(Wait.forSuccessfulCommand("pg_isready -U postgres"));
 
-                GenericContainer<?> freshCedar = new GenericContainer<>(DockerImageName.parse("01417l70.c1.de1.container-registry.ovh.net/internal/cedardb:latest"))
+                GenericContainer<?> freshCedar = new GenericContainer<>(DockerImageName.parse("cedardb/cedardb:latest"))
                         .withExposedPorts(5432)
                         .withEnv("CEDAR_PASSWORD", dbPassword)
                         .withEnv("LICENSE_KEY", licenseKey)
