@@ -1,5 +1,8 @@
 package IDP_Jonas;
 
+import IDP_Jonas.execution.MigrationResult;
+import IDP_Jonas.execution.MigrationExecutionException;
+import IDP_Jonas.execution.MigrationExecutor;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -15,6 +18,7 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.utility.DockerImageName;
 
+import javax.sql.DataSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,6 +32,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @Execution(ExecutionMode.CONCURRENT)
 class MigrationCompatibilityTest {
+
+    private static final MigrationExecutor.TransactionMode TRANSACTION_MODE = MigrationExecutor.TransactionMode.AUTOCOMMIT;
+    private static final Duration STATEMENT_TIMEOUT = Duration.ofSeconds(120);
 
     private final String dbPassword = System.getenv().getOrDefault("CEDAR_PASSWORD", "iAmAHighlySecure!Password!1");
     private final String licenseKey = System.getenv("MY_LICENSE_KEY");
@@ -47,6 +54,8 @@ class MigrationCompatibilityTest {
 
     private NamedParameterJdbcTemplate postgresTemplate;
     private NamedParameterJdbcTemplate cedarTemplate;
+    private MigrationExecutor postgresExecutor;
+    private MigrationExecutor cedarExecutor;
 
     @BeforeEach
     void setUpDatabases() {
@@ -57,6 +66,12 @@ class MigrationCompatibilityTest {
 
         postgresTemplate = new NamedParameterJdbcTemplate(postgresDataSource);
         cedarTemplate = new NamedParameterJdbcTemplate(cedarDataSource);
+        postgresExecutor = createMigrationExecutor(postgresDataSource);
+        cedarExecutor = createMigrationExecutor(cedarDataSource);
+    }
+
+    private static MigrationExecutor createMigrationExecutor(DataSource dataSource) {
+        return new MigrationExecutor(dataSource, TRANSACTION_MODE, STATEMENT_TIMEOUT);
     }
 
     @AfterEach
@@ -72,8 +87,8 @@ class MigrationCompatibilityTest {
         String sqlQuery = Files.readString((Path.of("src/test/resources/migrations_clean/" + testfile)));
         DatabaseState pgBefore = new DatabaseState(postgresTemplate);
         DatabaseState cedarBefore = new DatabaseState(cedarTemplate);
-        postgresTemplate.getJdbcTemplate().execute(sqlQuery);
-        cedarTemplate.getJdbcTemplate().execute(sqlQuery);
+        postgresExecutor.execute(sqlQuery).throwIfFailed();
+        cedarExecutor.execute(sqlQuery).throwIfFailed();
         DatabaseState pgAfter = new DatabaseState(postgresTemplate);
         DatabaseState cedarAfter = new DatabaseState(cedarTemplate);
 
@@ -129,8 +144,8 @@ class MigrationCompatibilityTest {
             DatabaseState pgBefore = new DatabaseState(localPgTemplate);
             DatabaseState cedarBefore = new DatabaseState(localCedarTemplate);
 
-            localPgTemplate.getJdbcTemplate().execute(sqlQuery);
-            localCedarTemplate.getJdbcTemplate().execute(sqlQuery);
+            createMigrationExecutor(postgresDataSource).execute(sqlQuery).throwIfFailed();
+            createMigrationExecutor(cedarDataSource).execute(sqlQuery).throwIfFailed();
             DatabaseState pgAfter = new DatabaseState(localPgTemplate);
             DatabaseState cedarAfter = new DatabaseState(localCedarTemplate);
 
@@ -151,7 +166,7 @@ class MigrationCompatibilityTest {
         DatabaseState pgBefore = new DatabaseState(postgresTemplate);
         DatabaseState cedarBefore = new DatabaseState(cedarTemplate);
 
-        postgresTemplate.getJdbcTemplate().execute(sqlQuery);
+        postgresExecutor.execute(sqlQuery).throwIfFailed();
         executeCedarAndHandleKnownIssues(sqlFilePath, sqlQuery);
 
         DatabaseState pgAfter = new DatabaseState(postgresTemplate);
@@ -176,20 +191,16 @@ class MigrationCompatibilityTest {
         for (Path sqlFilePath : sqlFiles) {
             System.out.println("Executing sequential migration: " + sqlFilePath.getFileName());
             String sqlQuery = Files.readString(sqlFilePath);
-            boolean pgFailed = false;
-            boolean cedarFailed = false;
+            MigrationResult postgresResult = postgresExecutor.execute(sqlQuery);
+            MigrationResult cedarResult = cedarExecutor.execute(sqlQuery);
+            boolean pgFailed = !postgresResult.isSuccessful();
+            boolean cedarFailed = !cedarResult.isSuccessful();
 
-            try {
-                postgresTemplate.getJdbcTemplate().execute(sqlQuery);
-            } catch (Exception e) {
-                pgFailed = true;
-                System.out.println("  -> Postgres error for " + sqlFilePath.getFileName() + ": " + e.getMessage());
+            if (pgFailed) {
+                System.out.println("  -> Postgres error for " + sqlFilePath.getFileName() + ": " + postgresResult.errorDescription());
             }
-            try {
-                cedarTemplate.getJdbcTemplate().execute(sqlQuery);
-            } catch (Exception e) {
-                cedarFailed = true;
-                System.out.println("  -> Cedar error for " + sqlFilePath.getFileName() + ": " + e.getMessage());
+            if (cedarFailed) {
+                System.out.println("  -> Cedar error for " + sqlFilePath.getFileName() + ": " + cedarResult.errorDescription());
             }
             assertThat(cedarFailed)
                     .as("Behavior mismatch (Success/Error) for script: " + sqlFilePath.getFileName())
@@ -204,10 +215,9 @@ class MigrationCompatibilityTest {
     }
 
     private void executeCedarAndHandleKnownIssues(Path sqlFilePath, String sqlQuery) throws Exception {
-        try {
-            cedarTemplate.getJdbcTemplate().execute(sqlQuery);
-        } catch (Exception e) {
-            String errorMessage = (e.getCause() != null ? e.getCause().getMessage() : e.getMessage()).toLowerCase();
+        MigrationResult result = cedarExecutor.execute(sqlQuery);
+        if (!result.isSuccessful()) {
+            String errorMessage = result.errorMessage().toLowerCase();
             if (errorMessage.contains("not implemented yet")) {
                 moveSqlFile(sqlFilePath, "migrations_unsupported", "not yet implemented");
                 System.out.println(errorMessage);
@@ -219,7 +229,7 @@ class MigrationCompatibilityTest {
                 moveSqlFile(sqlFilePath, "known_issues", "known issue");
                 Assumptions.abort("Query contains unsupported feature");
             } else {
-                throw e;
+                throw new MigrationExecutionException(result);
             }
         }
     }

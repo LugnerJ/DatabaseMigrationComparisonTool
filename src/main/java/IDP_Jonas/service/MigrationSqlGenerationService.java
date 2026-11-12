@@ -1,8 +1,10 @@
 package IDP_Jonas.service;
 
+
+import IDP_Jonas.execution.MigrationExecutor;
+import IDP_Jonas.execution.MigrationResult;
 import IDP_Jonas.model.OpenRouterDto;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,6 +12,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -19,9 +22,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.Statement;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -44,6 +45,9 @@ public class MigrationSqlGenerationService {
 
     private final RestTemplate restTemplate;
     private static final int MAX_RETRIES = 3;
+    // must match the execution mode of MigrationCompatibilityTest so that generated migrations are validated the same way
+    private static final MigrationExecutor.TransactionMode TRANSACTION_MODE = MigrationExecutor.TransactionMode.AUTOCOMMIT;
+    private static final Duration STATEMENT_TIMEOUT = Duration.ofSeconds(120);
 
     // stats
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -110,14 +114,12 @@ public class MigrationSqlGenerationService {
         try (PostgreSQLContainer<?> container = new PostgreSQLContainer<>("postgres:16-alpine")) {
             container.start();
 
-            try (Connection conn = DriverManager.getConnection(
+            DriverManagerDataSource dataSource = new DriverManagerDataSource(
                     container.getJdbcUrl(),
                     container.getUsername(),
                     container.getPassword());
-                 Statement stmt = conn.createStatement()) {
-                stmt.execute(sql);
-                return null;
-            }
+            MigrationResult result = new MigrationExecutor(dataSource, TRANSACTION_MODE, STATEMENT_TIMEOUT).execute(sql);
+            return result.errorDescription();
         } catch (Exception e) {
             return e.getMessage();
         }
