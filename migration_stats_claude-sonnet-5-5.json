@@ -1,0 +1,10 @@
+{
+  "totalRuns" : 2,
+  "successfulRuns" : 2,
+  "failedRuns" : 0,
+  "totalAttemptsForSuccess" : 2,
+  "firstTrySuccesses" : 2,
+  "secondTrySuccesses" : 0,
+  "thirdTrySuccesses" : 0,
+  "averageAttemptsForSuccess" : 1.0
+}

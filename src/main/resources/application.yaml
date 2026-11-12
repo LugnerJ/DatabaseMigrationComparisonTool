@@ -1,6 +1,19 @@
 spring:
   application:
     name: IDP-Jonas
+  main:
+    # the generator is a batch job, without a web server the app exits after the last run
+    web-application-type: none
+llm:
+  # "claude-code" uses the Claude subscription the local `claude` CLI is logged in with,
+  # "openrouter" uses the OpenRouter API key below
+  provider: "claude-code"
+
+claude-code:
+  executable: "claude"
+  model: "claude-haiku-5-5"
+  timeout: 10m
+
 openrouter:
   api-key: ""
   model: "google/gemini-3.1-flash-lite"
@@ -10,3 +23,4 @@ license:
 
 migration:
   output-dir: "src/test/resources/migrations_clean"
+  generation-runs: 300
