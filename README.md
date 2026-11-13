@@ -49,6 +49,26 @@ When the parameterized compatibility test handles a migration successfully, it m
 
 `SystemCatalogQuery` defines the state queries used by the comparison. Queries can be enabled or disabled individually where PostgreSQL and CedarDB expose different representations or where the result is not currently comparable.
 
+### Bug signatures and the bug registry
+
+Every divergence between PostgreSQL and CedarDB is reduced to a `BugSignature` that decides what counts as "the same bug":
+
+| Kind | Signature |
+| --- | --- |
+| `CEDAR_FAILURE` (Cedar fails, Postgres succeeds) | SQLSTATE + first line of the error with quoted names, literals and numbers replaced by `?` + statement type (`CREATE INDEX`, `ALTER TABLE ADD COLUMN`, ...) |
+| `POSTGRES_ONLY_FAILURE` (Postgres fails, Cedar succeeds) | same fields, taken from the PostgreSQL error |
+| `STATE_MISMATCH` (both succeed, catalog delta differs) | system table + diff kind (`MISSING_ROWS`, `EXTRA_ROWS`, `VALUE_DIFF`) + differing columns, e.g. `pg_attribute / VALUE_DIFF / [attnotnull]` |
+
+`DatabaseState.diff()` reports every differing system table. Rows are compared as multisets; a PostgreSQL row and a CedarDB row with the same key columns (`SystemCatalogQuery` key columns) are reported as a `VALUE_DIFF` instead of one missing and one extra row.
+
+Each signature gets one folder `bug_registry/<signature-id>/` with `meta.json` (signature, hit counter, all migrations that hit it, error/diff of the first hit) and `original.sql` (the first migration that hit it). `Files.createDirectory` is the claim, so only the first migration with a new signature is stored, even with parallel tests; later hits only add to the counter. The compatibility test registers every divergence automatically. To (re)fill the registry from `known_issues/` without moving files:
+
+```shell
+mvn test -Dtest='MigrationCompatibilityTest#fillBugRegistryFromKnownIssues' -DbugRegistry.fill=true
+```
+
+`-DbugRegistry.dir=...` changes the registry location.
+
 ## Requirements
 
 - Java 25

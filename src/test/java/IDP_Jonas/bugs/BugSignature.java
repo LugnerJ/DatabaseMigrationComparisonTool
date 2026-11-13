@@ -1,0 +1,184 @@
+package IDP_Jonas.bugs;
+
+import IDP_Jonas.execution.MigrationResult;
+import IDP_Jonas.state.StateDiff;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
+
+/**
+ * Decides what counts as "the same bug": two migrations with equal signatures are assumed to hit the same bug,
+ * so only one of them needs a reproducer.
+ *
+ * <ul>
+ *     <li>{@link Kind#CEDAR_FAILURE}: Cedar fails, Postgres succeeds. SQLSTATE + normalized message + statement type.</li>
+ *     <li>{@link Kind#POSTGRES_ONLY_FAILURE}: Postgres fails, Cedar succeeds. Same fields, taken from Postgres' error.</li>
+ *     <li>{@link Kind#STATE_MISMATCH}: both succeed but the catalog delta differs. System table + diff kind + columns.</li>
+ * </ul>
+ */
+public record BugSignature(Kind kind,
+                           String sqlState,
+                           String messagePattern,
+                           String statementType,
+                           String table,
+                           StateDiff.DiffKind diffKind,
+                           List<String> columns) {
+
+    public enum Kind { CEDAR_FAILURE, POSTGRES_ONLY_FAILURE, STATE_MISMATCH }
+
+    private static final int MAX_SLUG_LENGTH = 100;
+    private static final int MAX_SLUG_PART_LENGTH = 40;
+
+    private static final Pattern ERROR_PREFIX = Pattern.compile("^(?i)(ERROR|FATAL|WARNING):\\s*");
+    private static final Pattern DOUBLE_QUOTED = Pattern.compile("\"[^\"]*\"");
+    private static final Pattern SINGLE_QUOTED = Pattern.compile("'[^']*'");
+    private static final Pattern NUMBER = Pattern.compile("\\b\\d+(?:\\.\\d+)?\\b");
+    private static final Pattern WHITESPACE = Pattern.compile("\\s+");
+
+    public BugSignature {
+        Objects.requireNonNull(kind);
+        columns = columns == null ? List.of() : List.copyOf(new TreeSet<>(columns));
+    }
+
+    public static BugSignature cedarFailure(MigrationResult cedarResult) {
+        return failure(Kind.CEDAR_FAILURE, cedarResult);
+    }
+
+    public static BugSignature postgresOnlyFailure(MigrationResult postgresResult) {
+        return failure(Kind.POSTGRES_ONLY_FAILURE, postgresResult);
+    }
+
+    private static BugSignature failure(Kind kind, MigrationResult result) {
+        if (result.isSuccessful()) {
+            throw new IllegalArgumentException("Migration did not fail");
+        }
+        return new BugSignature(kind,
+                Objects.toString(result.sqlState(), "?????"),
+                normalizeMessage(result.errorMessage()),
+                StatementType.of(result.failedStatement()),
+                null, null, List.of());
+    }
+
+    public static BugSignature mismatch(String table, StateDiff.DiffKind diffKind, Collection<String> columns) {
+        return new BugSignature(Kind.STATE_MISMATCH, null, null, null, table, diffKind, List.copyOf(columns));
+    }
+
+    /** One signature per differing table and diff kind; value diffs get one per distinct set of differing columns. */
+    public static List<BugSignature> fromDiff(StateDiff diff) {
+        List<BugSignature> signatures = new ArrayList<>();
+        for (StateDiff.TableDiff tableDiff : diff.tables()) {
+            if (!tableDiff.missingRows().isEmpty()) {
+                signatures.add(mismatch(tableDiff.table(), StateDiff.DiffKind.MISSING_ROWS, List.of()));
+            }
+            if (!tableDiff.extraRows().isEmpty()) {
+                signatures.add(mismatch(tableDiff.table(), StateDiff.DiffKind.EXTRA_ROWS, List.of()));
+            }
+            for (Collection<String> columns : tableDiff.valueDiffColumnSets()) {
+                signatures.add(mismatch(tableDiff.table(), StateDiff.DiffKind.VALUE_DIFF, columns));
+            }
+        }
+        return signatures;
+    }
+
+    /**
+     * All bug signatures for one migration. Empty if both databases behave the same, and also if both fail
+     * (the migration itself is invalid then).
+     */
+    public static List<BugSignature> detect(MigrationResult postgres, MigrationResult cedar, StateDiff diff) {
+        if (postgres.isSuccessful() && !cedar.isSuccessful()) {
+            return List.of(cedarFailure(cedar));
+        }
+        if (!postgres.isSuccessful() && cedar.isSuccessful()) {
+            return List.of(postgresOnlyFailure(postgres));
+        }
+        if (postgres.isSuccessful()) {
+            return fromDiff(diff);
+        }
+        return List.of();
+    }
+
+    /**
+     * First line of the error without the "ERROR:" prefix; quoted names, literals and numbers replaced by {@code ?}.
+     * e.g. {@code relation "public.orders" does not exist} -> {@code relation "?" does not exist}
+     */
+    public static String normalizeMessage(String message) {
+        if (message == null) {
+            return "";
+        }
+        String firstLine = message.lines().map(String::strip).filter(line -> !line.isEmpty()).findFirst().orElse("");
+        String normalized = ERROR_PREFIX.matcher(firstLine).replaceFirst("");
+        normalized = DOUBLE_QUOTED.matcher(normalized).replaceAll("\"?\"");
+        normalized = SINGLE_QUOTED.matcher(normalized).replaceAll("'?'");
+        normalized = NUMBER.matcher(normalized).replaceAll("?");
+        return WHITESPACE.matcher(normalized).replaceAll(" ").strip();
+    }
+
+    /** Full identity of the signature; equal canonical strings mean the same bug. */
+    public String canonical() {
+        if (kind == Kind.STATE_MISMATCH) {
+            return String.join("|", kind.name(), table, diffKind.name(), String.join(",", columns));
+        }
+        return String.join("|", kind.name(), sqlState, statementType, messagePattern);
+    }
+
+    /** Readable, file-system safe id, unique through a hash of {@link #canonical()}. */
+    public String id() {
+        List<String> parts = new ArrayList<>();
+        parts.add(kind.name());
+        if (kind == Kind.STATE_MISMATCH) {
+            parts.add(table);
+            parts.add(diffKind.name());
+            if (!columns.isEmpty()) {
+                parts.add(String.join("_", columns));
+            }
+        } else {
+            parts.add(sqlState);
+            parts.add(statementType);
+            parts.add(messagePattern);
+        }
+        StringBuilder slug = new StringBuilder();
+        for (String part : parts) {
+            String partSlug = slugify(part);
+            if (partSlug.length() > MAX_SLUG_PART_LENGTH) {
+                partSlug = partSlug.substring(0, MAX_SLUG_PART_LENGTH).replaceAll("_+$", "");
+            }
+            if (partSlug.isEmpty() || slug.length() + partSlug.length() + 2 > MAX_SLUG_LENGTH) {
+                continue;
+            }
+            if (!slug.isEmpty()) {
+                slug.append("__");
+            }
+            slug.append(partSlug);
+        }
+        return slug + "__" + sha256(canonical()).substring(0, 8);
+    }
+
+    public String describe() {
+        if (kind == Kind.STATE_MISMATCH) {
+            return table + " / " + diffKind + (columns.isEmpty() ? "" : " / " + columns);
+        }
+        return kind + " [" + sqlState + "] " + statementType + ": " + messagePattern;
+    }
+
+    private static String slugify(String text) {
+        return text.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
+    }
+
+    private static String sha256(String text) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

@@ -29,3 +29,7 @@ target
 
 # Generated test-run reports
 Test Results*.xml
+
+# Bug registry lock (the registry itself is meant to be committed)
+bug_registry/.lock
+bug_registry/*/meta.json.tmp

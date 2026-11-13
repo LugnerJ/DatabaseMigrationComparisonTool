@@ -1,15 +1,19 @@
 package IDP_Jonas;
 
+import IDP_Jonas.bugs.BugRegistry;
+import IDP_Jonas.bugs.BugSignature;
 import IDP_Jonas.execution.MigrationResult;
 import IDP_Jonas.execution.MigrationExecutionException;
 import IDP_Jonas.execution.MigrationExecutor;
+import IDP_Jonas.state.DatabaseState;
+import IDP_Jonas.state.StateDiff;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.containers.GenericContainer;
@@ -26,6 +30,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,6 +40,8 @@ class MigrationCompatibilityTest {
 
     private static final MigrationExecutor.TransactionMode TRANSACTION_MODE = MigrationExecutor.TransactionMode.AUTOCOMMIT;
     private static final Duration STATEMENT_TIMEOUT = Duration.ofSeconds(120);
+    private static final Pattern MISSING_TYPE = Pattern.compile("type \"[^\"]*\" does not exist");
+    private static final BugRegistry BUG_REGISTRY = new BugRegistry(Paths.get(System.getProperty("bugRegistry.dir", "bug_registry")));
 
     private final String dbPassword = System.getenv().getOrDefault("CEDAR_PASSWORD", "iAmAHighlySecure!Password!1");
     private final String licenseKey = System.getenv("MY_LICENSE_KEY");
@@ -95,7 +102,7 @@ class MigrationCompatibilityTest {
         DatabaseState pgDelta = pgAfter.calculateDelta(pgBefore);
         DatabaseState cedarDelta = cedarAfter.calculateDelta(cedarBefore);
 
-        cedarDelta.assertMatches(pgDelta);
+        assertNoDiff(cedarDelta.diff(pgDelta));
     }
 
     @ParameterizedTest
@@ -152,7 +159,7 @@ class MigrationCompatibilityTest {
             DatabaseState pgDelta = pgAfter.calculateDelta(pgBefore);
             DatabaseState cedarDelta = cedarAfter.calculateDelta(cedarBefore);
 
-            cedarDelta.assertMatches(pgDelta);
+            assertNoDiff(cedarDelta.diff(pgDelta));
         }
     }
 
@@ -162,23 +169,86 @@ class MigrationCompatibilityTest {
         System.out.println("Current test file: " + sqlFilePath);
 
         String sqlQuery = Files.readString(sqlFilePath);
+        Detection detection = runAndDetect(sqlQuery);
+        registerBugs(sqlFilePath, sqlQuery, detection);
 
+        MigrationResult postgresResult = detection.postgres();
+        MigrationResult cedarResult = detection.cedar();
+        if (!postgresResult.isSuccessful()) {
+            if (!cedarResult.isSuccessful()) {
+                // invalid migration, not a Cedar bug
+                throw new MigrationExecutionException(postgresResult);
+            }
+            Assertions.fail("Postgres failed but Cedar succeeded: " + postgresResult.errorDescription());
+        }
+        if (!cedarResult.isSuccessful()) {
+            handleCedarFailure(sqlFilePath, cedarResult);
+        }
+
+        assertDatabaseStability(cedarTemplate, "cedar");
+        assertDatabaseStability(postgresTemplate, "postgres");
+        assertNoDiff(detection.diff());
+
+        moveSqlFile(sqlFilePath, "migrations_success", "successful execution");
+    }
+
+    /**
+     * Fills bug_registry/ from the migrations in known_issues/ without moving them. Run with
+     * {@code mvn test -Dtest='MigrationCompatibilityTest#fillBugRegistryFromKnownIssues' -DbugRegistry.fill=true}
+     */
+    @ParameterizedTest(name = "Register bugs of {0}")
+    @MethodSource("provideKnownIssueFiles")
+    @EnabledIfSystemProperty(named = "bugRegistry.fill", matches = "true")
+    void fillBugRegistryFromKnownIssues(Path sqlFilePath) throws Exception {
+        String sqlQuery = Files.readString(sqlFilePath);
+        Detection detection = runAndDetect(sqlQuery);
+        registerBugs(sqlFilePath, sqlQuery, detection);
+        if (detection.signatures().isEmpty()) {
+            Assumptions.abort(detection.postgres().isSuccessful()
+                    ? "No divergence any more, Postgres and Cedar behave the same"
+                    : "Postgres and Cedar both fail: " + detection.postgres().errorDescription());
+        }
+    }
+
+    private record Detection(MigrationResult postgres, MigrationResult cedar, StateDiff diff,
+                             List<BugSignature> signatures) {
+    }
+
+    /** Runs the migration on both databases and computes the bug signatures of every divergence. */
+    private Detection runAndDetect(String sqlQuery) {
         DatabaseState pgBefore = new DatabaseState(postgresTemplate);
         DatabaseState cedarBefore = new DatabaseState(cedarTemplate);
 
-        postgresExecutor.execute(sqlQuery).throwIfFailed();
-        executeCedarAndHandleKnownIssues(sqlFilePath, sqlQuery);
+        MigrationResult postgresResult = postgresExecutor.execute(sqlQuery);
+        MigrationResult cedarResult = cedarExecutor.execute(sqlQuery);
 
-        DatabaseState pgAfter = new DatabaseState(postgresTemplate);
-        DatabaseState cedarAfter = new DatabaseState(cedarTemplate);
+        StateDiff diff = StateDiff.EMPTY;
+        if (postgresResult.isSuccessful() && cedarResult.isSuccessful()) {
+            DatabaseState pgDelta = new DatabaseState(postgresTemplate).calculateDelta(pgBefore);
+            DatabaseState cedarDelta = new DatabaseState(cedarTemplate).calculateDelta(cedarBefore);
+            diff = cedarDelta.diff(pgDelta);
+        }
+        return new Detection(postgresResult, cedarResult, diff, BugSignature.detect(postgresResult, cedarResult, diff));
+    }
 
-        DatabaseState pgDelta = pgAfter.calculateDelta(pgBefore);
-        DatabaseState cedarDelta = cedarAfter.calculateDelta(cedarBefore);
-        assertDatabaseStability(cedarTemplate, "cedar");
-        assertDatabaseStability(postgresTemplate, "postgres");
-        cedarDelta.assertMatches(pgDelta);
+    private static void registerBugs(Path sqlFilePath, String sqlQuery, Detection detection) {
+        for (BugSignature signature : detection.signatures()) {
+            String details = switch (signature.kind()) {
+                case CEDAR_FAILURE -> detection.cedar().errorDescription();
+                case POSTGRES_ONLY_FAILURE -> detection.postgres().errorDescription();
+                case STATE_MISMATCH -> detection.diff().describe();
+            };
+            BugRegistry.Registration registration =
+                    BUG_REGISTRY.register(signature, sqlFilePath.getFileName().toString(), sqlQuery, details);
+            System.out.println((registration.isNew() ? "NEW bug " : "Known bug (" + registration.hitCount() + " migrations) ")
+                    + registration.signatureId() + " <- " + sqlFilePath.getFileName() + ": " + signature.describe());
+        }
+    }
 
-        moveSqlFile(sqlFilePath, "migrations_success", "successful execution");
+    private static void assertNoDiff(StateDiff diff) {
+        if (!diff.isEmpty()) {
+            Assertions.fail(diff.describe());
+        }
     }
 
     @Test
@@ -211,26 +281,23 @@ class MigrationCompatibilityTest {
         DatabaseState cedarFinal = new DatabaseState(cedarTemplate);
         DatabaseState pgTotalDelta = pgFinal.calculateDelta(pgInitial);
         DatabaseState cedarTotalDelta = cedarFinal.calculateDelta(cedarInitial);
-        cedarTotalDelta.assertMatches(pgTotalDelta);
+        assertNoDiff(cedarTotalDelta.diff(pgTotalDelta));
     }
 
-    private void executeCedarAndHandleKnownIssues(Path sqlFilePath, String sqlQuery) throws Exception {
-        MigrationResult result = cedarExecutor.execute(sqlQuery);
-        if (!result.isSuccessful()) {
-            String errorMessage = result.errorMessage().toLowerCase();
-            if (errorMessage.contains("not implemented yet")) {
-                moveSqlFile(sqlFilePath, "migrations_unsupported", "not yet implemented");
-                System.out.println(errorMessage);
-                Assumptions.abort("Feature is not yet implemented in cedar");
-            } else if (errorMessage.contains("unsupported argument types") || errorMessage.contains(".*type \".*\" does not exist.*") || errorMessage.contains("unknown function or overload")) {
-                moveSqlFile(sqlFilePath, "migrations_type_errors", "type error");
-                Assumptions.abort("Query contains unsupported types");
-            } else if (errorMessage.contains("does not exist") || errorMessage.contains("not supported") || errorMessage.contains("not yet supported")) {
-                moveSqlFile(sqlFilePath, "known_issues", "known issue");
-                Assumptions.abort("Query contains unsupported feature");
-            } else {
-                throw new MigrationExecutionException(result);
-            }
+    private void handleCedarFailure(Path sqlFilePath, MigrationResult result) throws Exception {
+        String errorMessage = result.errorMessage().toLowerCase();
+        if (errorMessage.contains("not implemented yet")) {
+            moveSqlFile(sqlFilePath, "migrations_unsupported", "not yet implemented");
+            System.out.println(errorMessage);
+            Assumptions.abort("Feature is not yet implemented in cedar");
+        } else if (errorMessage.contains("unsupported argument types") || MISSING_TYPE.matcher(errorMessage).find() || errorMessage.contains("unknown function or overload")) {
+            moveSqlFile(sqlFilePath, "migrations_type_errors", "type error");
+            Assumptions.abort("Query contains unsupported types");
+        } else if (errorMessage.contains("does not exist") || errorMessage.contains("not supported") || errorMessage.contains("not yet supported")) {
+            moveSqlFile(sqlFilePath, "known_issues", "known issue");
+            Assumptions.abort("Query contains unsupported feature");
+        } else {
+            throw new MigrationExecutionException(result);
         }
     }
 
@@ -245,7 +312,15 @@ class MigrationCompatibilityTest {
     }
 
     static Stream<Path> provideSqlFiles() throws IOException {
-        Path sqlDirectory = Paths.get("src/test/resources/migrations_clean");
+        return sqlFilesIn("migrations_clean");
+    }
+
+    static Stream<Path> provideKnownIssueFiles() throws IOException {
+        return sqlFilesIn("known_issues").sorted();
+    }
+
+    private static Stream<Path> sqlFilesIn(String directory) throws IOException {
+        Path sqlDirectory = Paths.get("src/test/resources", directory);
         return Files.walk(sqlDirectory)
                 .filter(Files::isRegularFile)
                 .filter(path -> path.toString().endsWith(".sql"));
@@ -287,47 +362,6 @@ class MigrationCompatibilityTest {
                     .isEmpty();
         } catch (Exception e) {
             System.out.println(dbName + " (Warning): System view 'pg_stat_activity' is not supported. " + e.getMessage());
-        }
-    }
-
-    static class DatabaseState {
-        private final Map<String, List<Map<String, Object>>> data;
-
-        public DatabaseState(NamedParameterJdbcTemplate template) {
-            this.data = new HashMap<>();
-            MapSqlParameterSource params = new MapSqlParameterSource();
-
-            for (SystemCatalogQuery query : SystemCatalogQuery.values()) {
-                if (query.isEnabled()) {
-                    data.put(query.getKey(), template.queryForList(query.getSql(), params));
-                }
-            }
-        }
-
-        private DatabaseState(Map<String, List<Map<String, Object>>> data) {
-            this.data = data;
-        }
-
-        public DatabaseState calculateDelta(DatabaseState beforeState) {
-            Map<String, List<Map<String, Object>>> deltaMap = new HashMap<>();
-
-            for (String key : this.data.keySet()) {
-                List<Map<String, Object>> delta = new ArrayList<>(this.data.get(key));
-                if (beforeState.data.containsKey(key)) {
-                    Set<Map<String, Object>> beforeSet = new HashSet<>(beforeState.data.get(key));
-                    delta.removeIf(beforeSet::contains);
-                }
-                deltaMap.put(key, delta);
-            }
-            return new DatabaseState(deltaMap);
-        }
-
-        public void assertMatches(DatabaseState expectedDelta) {
-            for (String key : this.data.keySet()) {
-                assertThat(this.data.get(key))
-                        .as("Delta mismatch for System catalog: " + key)
-                        .isEqualTo(expectedDelta.data.get(key));
-            }
         }
     }
 }

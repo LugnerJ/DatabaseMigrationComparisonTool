@@ -1,0 +1,81 @@
+package IDP_Jonas.bugs;
+
+import IDP_Jonas.execution.MigrationResult;
+import IDP_Jonas.state.StateDiff;
+import org.junit.jupiter.api.Test;
+
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class BugSignatureTest {
+
+    private static final MigrationResult SUCCESS = new MigrationResult(List.of("SELECT 1"), -1, null);
+
+    private static MigrationResult failure(String statement, String message, String sqlState) {
+        return new MigrationResult(List.of("SELECT 1", statement), 1, new SQLException(message, sqlState));
+    }
+
+    @Test
+    void normalizesNamesAndNumbers() {
+        assertThat(BugSignature.normalizeMessage("ERROR: relation \"public.orders\" does not exist\n  Position: 15"))
+                .isEqualTo("relation \"?\" does not exist");
+        assertThat(BugSignature.normalizeMessage("ERROR: value too long for type character varying(100)"))
+                .isEqualTo("value too long for type character varying(?)");
+        assertThat(BugSignature.normalizeMessage("invalid input value for enum mood: 'meh'"))
+                .isEqualTo("invalid input value for enum mood: '?'");
+    }
+
+    @Test
+    void sameBugInDifferentMigrationsHasSameSignature() {
+        BugSignature first = BugSignature.cedarFailure(failure(
+                "CREATE INDEX idx_a ON orders USING gin (tags)", "ERROR: index method \"gin\" not supported (line 1)", "0A000"));
+        BugSignature second = BugSignature.cedarFailure(failure(
+                "create unique index other ON customers USING gin (x)", "ERROR: index method \"gin\" not supported (line 7)", "0A000"));
+
+        assertThat(first).isEqualTo(second);
+        assertThat(first.id()).isEqualTo(second.id())
+                .startsWith("cedar_failure__0a000__create_index__index_method_not_supported_line")
+                .matches("[a-z0-9_]+__[0-9a-f]{8}");
+    }
+
+    @Test
+    void differentStatementTypeIsDifferentBug() {
+        BugSignature index = BugSignature.cedarFailure(failure("CREATE INDEX i ON t (a)", "boom", "XX000"));
+        BugSignature table = BugSignature.cedarFailure(failure("CREATE TABLE t (a int)", "boom", "XX000"));
+        assertThat(index.id()).isNotEqualTo(table.id());
+    }
+
+    @Test
+    void detectDistinguishesFailureDirections() {
+        MigrationResult failed = failure("CREATE TABLE t (a int)", "boom", "XX000");
+
+        assertThat(BugSignature.detect(SUCCESS, failed, StateDiff.EMPTY))
+                .extracting(BugSignature::kind).containsExactly(BugSignature.Kind.CEDAR_FAILURE);
+        assertThat(BugSignature.detect(failed, SUCCESS, StateDiff.EMPTY))
+                .extracting(BugSignature::kind).containsExactly(BugSignature.Kind.POSTGRES_ONLY_FAILURE);
+        assertThat(BugSignature.detect(failed, failed, StateDiff.EMPTY)).isEmpty();
+        assertThat(BugSignature.detect(SUCCESS, SUCCESS, StateDiff.EMPTY)).isEmpty();
+        assertThat(BugSignature.detect(SUCCESS, failed, StateDiff.EMPTY).get(0).id())
+                .isNotEqualTo(BugSignature.detect(failed, SUCCESS, StateDiff.EMPTY).get(0).id());
+    }
+
+    @Test
+    void mismatchSignaturesFromDiff() {
+        StateDiff diff = StateDiff.compute(
+                Map.of("pg_attribute", List.of(
+                        Map.of("relname", "t", "attnum", 1, "attnotnull", true),
+                        Map.of("relname", "t", "attnum", 2, "attnotnull", true))),
+                Map.of("pg_attribute", List.of(
+                        Map.of("relname", "t", "attnum", 1, "attnotnull", false))),
+                table -> List.of("relname", "attnum"));
+
+        assertThat(BugSignature.detect(SUCCESS, SUCCESS, diff)).containsExactly(
+                BugSignature.mismatch("pg_attribute", StateDiff.DiffKind.MISSING_ROWS, List.of()),
+                BugSignature.mismatch("pg_attribute", StateDiff.DiffKind.VALUE_DIFF, List.of("attnotnull")));
+        assertThat(BugSignature.mismatch("pg_attribute", StateDiff.DiffKind.VALUE_DIFF, List.of("attnotnull")).id())
+                .startsWith("state_mismatch__pg_attribute__value_diff__attnotnull__");
+    }
+}
