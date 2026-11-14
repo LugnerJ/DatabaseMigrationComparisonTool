@@ -35,6 +35,7 @@ public record BugSignature(Kind kind,
 
     public enum Kind { CEDAR_FAILURE, POSTGRES_ONLY_FAILURE, STATE_MISMATCH }
 
+    private static final String LICENSE_ERROR = "requires an enterprise license";
     private static final int MAX_SLUG_LENGTH = 100;
     private static final int MAX_SLUG_PART_LENGTH = 40;
 
@@ -94,6 +95,9 @@ public record BugSignature(Kind kind,
      * (the migration itself is invalid then).
      */
     public static List<BugSignature> detect(MigrationResult postgres, MigrationResult cedar, StateDiff diff) {
+        if (isLicenseLimitation(cedar)) {
+            return List.of();
+        }
         if (postgres.isSuccessful() && !cedar.isSuccessful()) {
             return List.of(cedarFailure(cedar));
         }
@@ -104,6 +108,15 @@ public record BugSignature(Kind kind,
             return fromDiff(diff);
         }
         return List.of();
+    }
+
+    /**
+     * Cedar without MY_LICENSE_KEY rejects GRANT, REVOKE, ... with "requires an enterprise license". That is a
+     * limitation of the test setup, not a bug.
+     */
+    public static boolean isLicenseLimitation(MigrationResult cedar) {
+        return !cedar.isSuccessful() && cedar.errorMessage() != null
+                && cedar.errorMessage().contains(LICENSE_ERROR);
     }
 
     /**

@@ -2,9 +2,14 @@ package IDP_Jonas;
 
 import IDP_Jonas.bugs.BugRegistry;
 import IDP_Jonas.bugs.BugSignature;
+import IDP_Jonas.bugs.Detection;
 import IDP_Jonas.execution.MigrationResult;
 import IDP_Jonas.execution.MigrationExecutionException;
 import IDP_Jonas.execution.MigrationExecutor;
+import IDP_Jonas.execution.SqlScriptSplitter;
+import IDP_Jonas.reduce.DatabaseResetter;
+import IDP_Jonas.reduce.Reducer;
+import IDP_Jonas.reduce.ReproducerOracle;
 import IDP_Jonas.state.DatabaseState;
 import IDP_Jonas.state.StateDiff;
 import org.junit.jupiter.api.*;
@@ -40,6 +45,7 @@ class MigrationCompatibilityTest {
 
     private static final MigrationExecutor.TransactionMode TRANSACTION_MODE = MigrationExecutor.TransactionMode.AUTOCOMMIT;
     private static final Duration STATEMENT_TIMEOUT = Duration.ofSeconds(120);
+    private static final Duration REDUCTION_STATEMENT_TIMEOUT = Duration.ofSeconds(30);
     private static final Pattern MISSING_TYPE = Pattern.compile("type \"[^\"]*\" does not exist");
     private static final BugRegistry BUG_REGISTRY = new BugRegistry(Paths.get(System.getProperty("bugRegistry.dir", "bug_registry")));
 
@@ -210,25 +216,74 @@ class MigrationCompatibilityTest {
         }
     }
 
-    private record Detection(MigrationResult postgres, MigrationResult cedar, StateDiff diff,
-                             List<BugSignature> signatures) {
-    }
-
     /** Runs the migration on both databases and computes the bug signatures of every divergence. */
     private Detection runAndDetect(String sqlQuery) {
         DatabaseState pgBefore = new DatabaseState(postgresTemplate);
         DatabaseState cedarBefore = new DatabaseState(cedarTemplate);
+        return Detection.run(SqlScriptSplitter.splitIntoStatements(sqlQuery),
+                new Detection.Database(postgresTemplate, postgresExecutor), pgBefore,
+                new Detection.Database(cedarTemplate, cedarExecutor), cedarBefore);
+    }
 
-        MigrationResult postgresResult = postgresExecutor.execute(sqlQuery);
-        MigrationResult cedarResult = cedarExecutor.execute(sqlQuery);
+    /**
+     * Reduces every registered bug without reproducer.sql to a minimal reproducer (oracle + mechanical reduction).
+     * Run with {@code mvn test -Dtest='MigrationCompatibilityTest#reduceRegisteredBug' -DbugRegistry.reduce=true},
+     * optionally {@code -DbugRegistry.only=<part of the signature id>} and {@code -DbugRegistry.reduceAll=true} to
+     * redo bugs that already have a reproducer.
+     */
+    @ParameterizedTest(name = "Reduce {0}")
+    @MethodSource("provideBugsToReduce")
+    @EnabledIfSystemProperty(named = "bugRegistry.reduce", matches = "true")
+    void reduceRegisteredBug(String signatureId) {
+        BugRegistry.RegisteredBug bug = BUG_REGISTRY.read(BUG_REGISTRY.root().resolve(signatureId));
+        Detection.Database postgres = new Detection.Database(postgresTemplate,
+                new MigrationExecutor(postgresTemplate.getJdbcTemplate().getDataSource(), TRANSACTION_MODE, REDUCTION_STATEMENT_TIMEOUT));
+        Detection.Database cedar = new Detection.Database(cedarTemplate,
+                new MigrationExecutor(cedarTemplate.getJdbcTemplate().getDataSource(), TRANSACTION_MODE, REDUCTION_STATEMENT_TIMEOUT));
+        DatabaseResetter postgresResetter = new DatabaseResetter(postgresTemplate);
+        DatabaseResetter cedarResetter = new DatabaseResetter(cedarTemplate);
+        ReproducerOracle oracle = new ReproducerOracle(bug.kind(), bug.canonical(),
+                postgres, postgresResetter, cedar, cedarResetter);
 
-        StateDiff diff = StateDiff.EMPTY;
-        if (postgresResult.isSuccessful() && cedarResult.isSuccessful()) {
-            DatabaseState pgDelta = new DatabaseState(postgresTemplate).calculateDelta(pgBefore);
-            DatabaseState cedarDelta = new DatabaseState(cedarTemplate).calculateDelta(cedarBefore);
-            diff = cedarDelta.diff(pgDelta);
+        long start = System.nanoTime();
+        Reducer.Result result = new Reducer(oracle, message -> System.out.println(signatureId + ": " + message))
+                .reduce(SqlScriptSplitter.splitIntoStatements(bug.originalSql()));
+        Map<String, Object> meta = new LinkedHashMap<>(result.toMeta());
+        meta.put("seconds", Duration.ofNanos(System.nanoTime() - start).toSeconds());
+        meta.put("hardResets", Map.of("postgres", postgresResetter.hardResets(), "cedar", cedarResetter.hardResets()));
+
+        String reproducer = result.status() == Reducer.Status.REDUCED ? renderReproducer(bug, result) : null;
+        BUG_REGISTRY.storeReduction(bug.directory(), reproducer, meta);
+        if (result.status() != Reducer.Status.REDUCED) {
+            Assumptions.abort(result.status() + ": " + result.log().get(result.log().size() - 1));
         }
-        return new Detection(postgresResult, cedarResult, diff, BugSignature.detect(postgresResult, cedarResult, diff));
+        assertThat(result.verified()).as("reproducer reproduces on two fresh runs").isTrue();
+    }
+
+    private static String renderReproducer(BugRegistry.RegisteredBug bug, Reducer.Result result) {
+        StringBuilder sql = new StringBuilder()
+                .append("-- Reproducer for ").append(bug.signatureId()).append('\n')
+                .append("-- Signature: ").append(bug.canonical()).append('\n')
+                .append("-- Reduced from ").append(bug.firstMigration()).append(": ")
+                .append(result.original().size()).append(" -> ").append(result.reproducer().size())
+                .append(" statements, ").append(result.oracleRuns()).append(" oracle runs\n")
+                .append(bug.kind() == BugSignature.Kind.POSTGRES_ONLY_FAILURE
+                        ? "-- Postgres fails at the last statement, Cedar runs everything\n"
+                        : "-- Postgres runs every statement cleanly\n")
+                .append('\n');
+        for (String statement : result.reproducer()) {
+            sql.append(statement).append(";\n\n");
+        }
+        return sql.toString().stripTrailing() + "\n";
+    }
+
+    static Stream<String> provideBugsToReduce() {
+        String only = System.getProperty("bugRegistry.only", "");
+        boolean reduceAll = Boolean.getBoolean("bugRegistry.reduceAll");
+        return BUG_REGISTRY.list().stream()
+                .filter(bug -> bug.signatureId().contains(only))
+                .filter(bug -> reduceAll || !Files.exists(bug.directory().resolve(BugRegistry.REPRODUCER_FILE)))
+                .map(BugRegistry.RegisteredBug::signatureId);
     }
 
     private static void registerBugs(Path sqlFilePath, String sqlQuery, Detection detection) {
@@ -286,7 +341,9 @@ class MigrationCompatibilityTest {
 
     private void handleCedarFailure(Path sqlFilePath, MigrationResult result) throws Exception {
         String errorMessage = result.errorMessage().toLowerCase();
-        if (errorMessage.contains("not implemented yet")) {
+        if (BugSignature.isLicenseLimitation(result)) {
+            Assumptions.abort("Cedar needs MY_LICENSE_KEY for this statement: " + result.errorMessage());
+        } else if (errorMessage.contains("not implemented yet")) {
             moveSqlFile(sqlFilePath, "migrations_unsupported", "not yet implemented");
             System.out.println(errorMessage);
             Assumptions.abort("Feature is not yet implemented in cedar");

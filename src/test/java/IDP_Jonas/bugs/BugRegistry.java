@@ -1,5 +1,6 @@
 package IDP_Jonas.bugs;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -15,6 +16,10 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
@@ -30,6 +35,7 @@ public class BugRegistry {
 
     public static final String META_FILE = "meta.json";
     public static final String ORIGINAL_FILE = "original.sql";
+    public static final String REPRODUCER_FILE = "reproducer.sql";
     private static final String LOCK_FILE = ".lock";
 
     /** FileLock is per process, so threads of the same JVM have to be serialized separately. */
@@ -108,6 +114,66 @@ public class BugRegistry {
             writeMeta(directory, meta);
         }
         return new Registration(signature.id(), directory, false, migrations.size());
+    }
+
+    /** A registered bug as stored on disk. */
+    public record RegisteredBug(Path directory, String signatureId, BugSignature.Kind kind, String canonical,
+                                String firstMigration, String originalSql) {
+    }
+
+    /** All registered bugs, sorted by signature id. */
+    public List<RegisteredBug> list() {
+        if (!Files.isDirectory(root)) {
+            return List.of();
+        }
+        try (Stream<Path> directories = Files.list(root)) {
+            List<RegisteredBug> bugs = new ArrayList<>();
+            for (Path directory : directories.filter(path -> Files.isRegularFile(path.resolve(META_FILE))).sorted().toList()) {
+                bugs.add(read(directory));
+            }
+            return bugs;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not list " + root, e);
+        }
+    }
+
+    public RegisteredBug read(Path directory) {
+        try {
+            JsonNode meta = objectMapper.readTree(directory.resolve(META_FILE).toFile());
+            return new RegisteredBug(directory, meta.path("signatureId").asText(),
+                    BugSignature.Kind.valueOf(meta.path("kind").asText()), meta.path("canonical").asText(),
+                    meta.path("firstMigration").asText(), Files.readString(directory.resolve(ORIGINAL_FILE)));
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read bug " + directory, e);
+        }
+    }
+
+    /**
+     * Stores the outcome of a reduction as {@code reduction} in meta.json and, if given, the reproducer.
+     *
+     * @param reproducerSql null if no reproducer was found (e.g. flaky); an older reproducer.sql is then removed
+     */
+    public void storeReduction(Path directory, String reproducerSql, Map<String, Object> reduction) {
+        JVM_LOCK.lock();
+        try (FileChannel channel = FileChannel.open(root.resolve(LOCK_FILE),
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+             FileLock ignored = channel.lock()) {
+            Path reproducer = directory.resolve(REPRODUCER_FILE);
+            if (reproducerSql == null) {
+                Files.deleteIfExists(reproducer);
+            } else {
+                Files.writeString(reproducer, reproducerSql);
+            }
+            ObjectNode meta = (ObjectNode) objectMapper.readTree(directory.resolve(META_FILE).toFile());
+            ObjectNode node = objectMapper.valueToTree(reduction);
+            node.put("reducedAt", Instant.now().toString());
+            meta.set("reduction", node);
+            writeMeta(directory, meta);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not store reduction of " + directory, e);
+        } finally {
+            JVM_LOCK.unlock();
+        }
     }
 
     private ObjectNode newMeta(BugSignature signature, String migrationName, String details) {

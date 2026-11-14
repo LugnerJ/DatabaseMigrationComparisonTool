@@ -69,6 +69,23 @@ mvn test -Dtest='MigrationCompatibilityTest#fillBugRegistryFromKnownIssues' -Dbu
 
 `-DbugRegistry.dir=...` changes the registry location.
 
+### Minimal reproducers (oracle + mechanical reduction)
+
+`Reducer` shrinks the `original.sql` of a registered bug to `reproducer.sql` without an LLM. The `ReproducerOracle` answers one question per candidate: does it still produce the target signature, and does it still run cleanly on PostgreSQL? For `POSTGRES_ONLY_FAILURE`, only the last statement may fail. Steps:
+
+1. Run the original twice; if the outcomes differ it is marked `FLAKY` and not reduced.
+2. Drop everything after the statement where the bug appears. For state mismatches this is the shortest prefix that still shows the mismatch, found by binary search.
+3. Remove halves, then quarters, and so on, of the remaining statements (delta debugging). The bug statement is kept.
+4. Inside statements, remove CREATE TABLE columns and constraints, column clauses (`NOT NULL`, `DEFAULT`, `REFERENCES`, ...) and ALTER TABLE actions.
+
+Steps 3 and 4 repeat until nothing more can be removed, and the result is verified on two more runs. Every candidate starts on a clean database: `DatabaseResetter` drops everything a migration can add, then checks the reset by comparing a full catalog snapshot with the snapshot taken on the fresh container. If the snapshots differ, it recreates `public` and checks again; if they still differ, the run fails instead of judging a candidate on a dirty database. The outcome (status, statement counts, oracle runs, log) is stored under `reduction` in `meta.json`.
+
+```shell
+mvn test -Dtest='MigrationCompatibilityTest#reduceRegisteredBug' -DbugRegistry.reduce=true
+```
+
+Only bugs without `reproducer.sql` are reduced. `-DbugRegistry.only=<part of the signature id>` restricts the run, and `-DbugRegistry.reduceAll=true` redoes existing reproducers.
+
 ## Requirements
 
 - Java 25

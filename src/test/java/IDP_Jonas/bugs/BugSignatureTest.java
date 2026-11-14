@@ -19,6 +19,13 @@ class BugSignatureTest {
     }
 
     @Test
+    void missingCedarLicenseIsNotABug() {
+        MigrationResult cedar = failure("GRANT SELECT ON t TO r",
+                "ERROR: \"GRANT\" requires an enterprise license to be executed. See: https://cedardb.com", "0A000");
+        assertThat(BugSignature.detect(SUCCESS, cedar, StateDiff.EMPTY)).isEmpty();
+    }
+
+    @Test
     void normalizesNamesAndNumbers() {
         assertThat(BugSignature.normalizeMessage("ERROR: relation \"public.orders\" does not exist\n  Position: 15"))
                 .isEqualTo("relation \"?\" does not exist");
