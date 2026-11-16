@@ -1,0 +1,17 @@
+{
+  "signatureId" : "state_mismatch__pg_authid__value_diff__rolvaliduntil__52217954",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|pg_Authid|VALUE_DIFF|rolvaliduntil",
+  "status" : "REGISTERED",
+  "signature" : {
+    "table" : "pg_Authid",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "rolvaliduntil" ]
+  },
+  "firstMigration" : "V20260922_215151__.sql",
+  "firstSeen" : "2026-11-16T13:07:56.184126667Z",
+  "lastSeen" : "2026-11-16T20:02:28.568129942Z",
+  "hitCount" : 5,
+  "migrations" : [ "V20260922_215151__.sql", "V20260922_224531__.sql", "V20260820_162012__.sql", "V20260922_212424__.sql", "V20260821_115530__.sql" ],
+  "details" : "pg_Authid: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [rolvaliduntil] in {rolname=hr_manager_user, rolsuper=false, rolinherit=true, rolcreaterole=false, rolcreatedb=false, rolcanlogin=true, rolreplication=false, rolbypassrls=false, rolvaliduntil=292278994-08-17 00:00:00.0}\n      rolvaliduntil: postgres=292278994-08-17 00:00:00.0, cedar=null\n"
+}

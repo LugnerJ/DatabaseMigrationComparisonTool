@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__42704__create_function__language_does_not_exist__cc9efabc",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42704|CREATE FUNCTION|language \"?\" does not exist",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42704",
+    "statementType" : "CREATE FUNCTION",
+    "messagePattern" : "language \"?\" does not exist"
+  },
+  "firstMigration" : "V20260929_134655__.sql",
+  "firstSeen" : "2026-11-16T13:58:48.801815378Z",
+  "lastSeen" : "2026-11-16T20:02:00.998894410Z",
+  "hitCount" : 24,
+  "migrations" : [ "V20260929_134655__.sql", "V20260923_092355__.sql", "V20260929_145223__.sql", "V20260922_200916__.sql", "V20260929_143441__.sql", "V20260923_085309__.sql", "V20260720_230945__.sql", "V20260929_123246__.sql", "V20260923_084310__.sql", "V20260929_112122__.sql", "V20260929_140226__.sql", "V20260929_141053__.sql", "V20260929_115644__.sql", "V20260929_145452__.sql", "V20260923_092742__.sql", "V20260929_112755__.sql", "V20261001_105645__.sql", "V20261001_104051__.sql", "V20261001_100300__.sql", "V20260929_111539__.sql", "V20260929_122311__.sql", "V20260929_113719__.sql", "V20260929_131841__.sql", "V20260923_090622__.sql" ],
+  "details" : "Statement 1 of 40 failed [42704]: ERROR: language \"plpgsql\" does not exist\n  Detail: The error occurred during: CREATE OR REPLACE FUNCTION drop_role_if_exists(role_name text) RETURNS void AS $$\nBEGIN\n    IF EXIST...\n  Hint: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nCREATE OR REPLACE FUNCTION drop_role_if_exists(role_name text) RETURNS void AS $$\nBEGIN\n    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = role_name) THEN\n        BEGIN\n            EXECUTE format('REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM %I', role_name);\n        EXCEPTION WHEN OTHERS THEN\n        END;\n        BEGIN\n            EXECUTE format('REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM %I', role_name);\n        EXCEPTION WHEN OTHERS THEN\n        END;\n        BEGIN\n            EXECUTE format('REVOKE ALL PRIVILEGES ON SCHEMA public FROM %I', role_name);\n        EXCEPTION WHEN OTHERS THEN\n        END;\n        BEGIN\n            EXECUTE format('DROP USER %I', role_name);\n        EXCEPTION WHEN OTHERS THEN\n        END;\n    END IF;\nEND;\n$$ LANGUAGE plpgsql",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 40,
+    "reproducerStatements" : 1,
+    "originalLength" : 11432,
+    "reproducerLength" : 795,
+    "oracleRuns" : 5,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 40 -> 1 statements", "c. round 1: 1 -> 1 statements", "d. round 1: 796 -> 796 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 202,
+    "reducedAt" : "2026-11-16T14:02:11.632237890Z"
+  }
+}

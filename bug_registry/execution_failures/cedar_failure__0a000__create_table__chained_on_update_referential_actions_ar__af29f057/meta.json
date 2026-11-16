@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__0a000__create_table__chained_on_update_referential_actions_ar__af29f057",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0A000|CREATE TABLE|chained ON UPDATE referential actions are not supported: the referenced column is itself updated by another ON UPDATE CASCADE/SET NULL/SET DEFAULT constraint",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "0A000",
+    "statementType" : "CREATE TABLE",
+    "messagePattern" : "chained ON UPDATE referential actions are not supported: the referenced column is itself updated by another ON UPDATE CASCADE/SET NULL/SET DEFAULT constraint"
+  },
+  "firstMigration" : "V20260701_104252__.sql",
+  "firstSeen" : "2026-11-16T19:30:21.960942032Z",
+  "lastSeen" : "2026-11-16T19:30:21.960942032Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260701_104252__.sql" ],
+  "details" : "Statement 9 of 18 failed [0A000]: ERROR: chained ON UPDATE referential actions are not supported: the referenced column is itself updated by another ON UPDATE CASCADE/SET NULL/SET DEFAULT constraint\nCREATE TABLE corporate.timesheets (id bigserial PRIMARY KEY, employee_id bigint NOT NULL, project_id bigint NOT NULL, work_date date NOT NULL, hours numeric(4,2) NOT NULL CHECK (hours > 0 AND hours <= 24), description text, created_at timestamptz NOT NULL DEFAULT now(), FOREIGN KEY (employee_id, project_id) REFERENCES corporate.employee_projects(employee_id, project_id) ON UPDATE CASCADE)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 18,
+    "reproducerStatements" : 4,
+    "originalLength" : 2829,
+    "reproducerLength" : 516,
+    "oracleRuns" : 133,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 18 -> 9 statements", "c. round 1: 9 -> 7 statements", "d. statement 2: columns and constraints of CREATE TABLE 5 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 6 -> 1", "d. statement 4: columns and constraints of CREATE TABLE 8 -> 1", "d. statement 5: columns and constraints of CREATE TABLE 7 -> 1", "d. statement 6: columns and constraints of CREATE TABLE 8 -> 4", "d. statement 6: clauses of column employee_id 1 -> 0", "d. statement 6: clauses of column project_id 1 -> 0", "d. statement 7: columns and constraints of CREATE TABLE 8 -> 3", "d. statement 7: clauses of column employee_id 1 -> 0", "d. statement 7: clauses of column project_id 1 -> 0", "d. round 1: 1996 -> 714 characters", "c. round 2: 7 -> 4 statements", "d. round 2: 514 -> 514 characters", "c. round 3: 4 -> 4 statements", "d. round 3: 514 -> 514 characters", "Verified reproducer with 4 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 3038,
+    "reducedAt" : "2026-11-16T20:21:00.842200127Z"
+  }
+}

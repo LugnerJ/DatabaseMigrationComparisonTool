@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__42p01__select__relation_does_not_exist__88721b57",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42P01|SELECT|relation \"?\" does not exist",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42P01",
+    "statementType" : "SELECT",
+    "messagePattern" : "relation \"?\" does not exist"
+  },
+  "firstMigration" : "V20260918_134743__.sql",
+  "firstSeen" : "2026-11-16T15:22:45.950162270Z",
+  "lastSeen" : "2026-11-16T15:22:45.950162270Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260918_134743__.sql" ],
+  "details" : "Statement 98 of 162 failed [42P01]: ERROR: relation \"pg_stat_bgwriter\" does not exist\n  Detail: at: SELECT * FROM pg_stat_bgwriter *error* \n  Hint: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nSELECT * FROM pg_stat_bgwriter",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 162,
+    "reproducerStatements" : 1,
+    "originalLength" : 6509,
+    "reproducerLength" : 30,
+    "oracleRuns" : 16,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 162 -> 98 statements", "c. round 1: 98 -> 1 statements", "d. round 1: 31 -> 31 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 31 -> 31 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 527,
+    "reducedAt" : "2026-11-16T15:31:33.505788980Z"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "signatureId" : "state_mismatch__infoschemaelementtypes__value_diff__data_type__0e47de6e",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|InfoSchemaElementTypes|VALUE_DIFF|data_type",
+  "status" : "REGISTERED",
+  "signature" : {
+    "table" : "InfoSchemaElementTypes",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "data_type" ]
+  },
+  "firstMigration" : "V20260813_133214__.sql",
+  "firstSeen" : "2026-11-16T12:50:33.865713184Z",
+  "lastSeen" : "2026-11-16T19:20:16.708782948Z",
+  "hitCount" : 10,
+  "migrations" : [ "V20260813_133214__.sql", "V20260918_133444__.sql", "V20260918_133740__.sql", "V20260918_134029__.sql", "V20260813_115432__.sql", "V20260929_124627__.sql", "V20260929_114725__.sql", "V20260918_140702__.sql", "V20260918_140219__.sql", "V20260918_135038__.sql" ],
+  "details" : "InfoSchemaElementTypes: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [data_type, udt_name] in {object_catalog=postgres, object_schema=public, object_name=tasks, object_type=TABLE, collection_type_identifier=10, data_type=character varying, character_maximum_length=null, character_octet_length=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, collation_catalog=null, collation_schema=null, collation_name=null, numeric_precision_radix=null, datetime_precision=null, interval_type=null, interval_precision=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=varchar, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=a10}\n      data_type: postgres=character varying, cedar=text\n      udt_name: postgres=varchar, cedar=text\n"
+}

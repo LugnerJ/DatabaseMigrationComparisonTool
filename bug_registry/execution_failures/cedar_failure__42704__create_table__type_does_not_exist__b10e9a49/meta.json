@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__42704__create_table__type_does_not_exist__b10e9a49",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42704|CREATE TABLE|type \"?\" does not exist",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42704",
+    "statementType" : "CREATE TABLE",
+    "messagePattern" : "type \"?\" does not exist"
+  },
+  "firstMigration" : "V20260720_162650__.sql",
+  "firstSeen" : "2026-11-16T15:17:53.539836986Z",
+  "lastSeen" : "2026-11-16T17:42:51.574629513Z",
+  "hitCount" : 3,
+  "migrations" : [ "V20260720_162650__.sql", "V20260820_153135__.sql", "V20260701_170049__.sql" ],
+  "details" : "Statement 18 of 35 failed [42704]: ERROR: type \"timetz\" does not exist\n  Detail: at:     release_date TIME WITH TIME ZONE *error*  DEFAULT CURRENT_TIME,\n  Hint: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nCREATE TABLE product_catalog (\n    product_id UUID PRIMARY KEY,\n    sku_code VARCHAR(100) NOT NULL UNIQUE,\n    product_name VARCHAR(255) NOT NULL,\n    category VARCHAR(150) NOT NULL,\n    unit_price NUMERIC(12, 4) NOT NULL,\n    wholesale_cost NUMERIC(12, 4) NOT NULL,\n    margin_value NUMERIC(12, 4) NOT NULL DEFAULT 0.0000,\n    is_discontinued BOOLEAN NOT NULL DEFAULT FALSE,\n    release_date TIME WITH TIME ZONE DEFAULT CURRENT_TIME,\n    CONSTRAINT chk_pricing CHECK (unit_price >= wholesale_cost),\n    CONSTRAINT chk_positive_cost CHECK (wholesale_cost > 0.0000)\n)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 35,
+    "reproducerStatements" : 1,
+    "originalLength" : 10581,
+    "reproducerLength" : 69,
+    "oracleRuns" : 20,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 35 -> 18 statements", "c. round 1: 18 -> 1 statements", "d. statement 1: columns and constraints of CREATE TABLE 11 -> 1", "d. statement 1: clauses of column release_date 1 -> 0", "d. round 1: 567 -> 70 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 70 -> 70 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 698,
+    "reducedAt" : "2026-11-16T15:29:32.250187990Z"
+  }
+}

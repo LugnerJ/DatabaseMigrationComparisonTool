@@ -1,0 +1,17 @@
+{
+  "signatureId" : "cedar_failure__42p07__create_table__relation_already_exists__a8e85960",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42P07|CREATE TABLE|relation \"?\" already exists",
+  "status" : "REGISTERED",
+  "signature" : {
+    "sqlState" : "42P07",
+    "statementType" : "CREATE TABLE",
+    "messagePattern" : "relation \"?\" already exists"
+  },
+  "firstMigration" : "V20260918_140829__.sql",
+  "firstSeen" : "2026-11-16T13:33:44.918690880Z",
+  "lastSeen" : "2026-11-16T13:33:44.918690880Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260918_140829__.sql" ],
+  "details" : "Statement 14 of 91 failed [42P07]: ERROR: relation \"fk_project\" already exists\n  Detail: The error occurred during: CREATE TABLE project_tasks (\n    task_id SERIAL PRIMARY KEY,\n    project_id INTEGER NOT NULL,\n    as...\n  Hint: An object with the same name already exists. Use IF NOT EXISTS, or drop the existing object. Docs: https://cedardb.com/docs/references/objects/\nCREATE TABLE project_tasks (\n    task_id SERIAL PRIMARY KEY,\n    project_id INTEGER NOT NULL,\n    assigned_to INTEGER,\n    title VARCHAR(255) NOT NULL,\n    priority INTEGER DEFAULT 1,\n    progress INTEGER DEFAULT 0,\n    deadline TIMESTAMP WITH TIME ZONE,\n    is_completed BOOLEAN DEFAULT FALSE,\n    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT fk_project FOREIGN KEY (project_id) REFERENCES projects(project_id),\n    CONSTRAINT fk_assigned FOREIGN KEY (assigned_to) REFERENCES application_users(user_id)\n)"
+}

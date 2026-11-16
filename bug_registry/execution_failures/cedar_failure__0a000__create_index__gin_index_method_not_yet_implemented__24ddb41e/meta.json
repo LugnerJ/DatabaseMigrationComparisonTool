@@ -1,0 +1,17 @@
+{
+  "signatureId" : "cedar_failure__0a000__create_index__gin_index_method_not_yet_implemented__24ddb41e",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0A000|CREATE INDEX|gin index method not yet implemented",
+  "status" : "REGISTERED",
+  "signature" : {
+    "sqlState" : "0A000",
+    "statementType" : "CREATE INDEX",
+    "messagePattern" : "gin index method not yet implemented"
+  },
+  "firstMigration" : "V20261112_155212__.sql",
+  "firstSeen" : "2026-11-16T12:45:41.188479880Z",
+  "lastSeen" : "2026-11-16T19:36:16.729501268Z",
+  "hitCount" : 16,
+  "migrations" : [ "V20261112_155212__.sql", "V20261112_155012__.sql", "V20261112_151112__.sql", "V20261112_152809__.sql", "V20261112_153248__.sql", "V20261112_154109__.sql", "V20261112_153717__.sql", "V20261112_152643__.sql", "V20261112_154850__.sql", "V20261112_153331__.sql", "V20260820_152427__.sql", "V20260820_154239__.sql", "V20260820_153108__.sql", "V20260804_145737__.sql", "V20260820_174533__.sql", "V20260813_134846__.sql" ],
+  "details" : "Statement 28 of 50 failed [0A000]: ERROR: gin index method not yet implemented\n  Detail: The error occurred during: CREATE INDEX IF NOT EXISTS idx_employees_profile_gin ON app_core.employees USING GIN (profile);\nCREATE INDEX IF NOT EXISTS idx_employees_profile_gin ON app_core.employees USING GIN (profile)"
+}

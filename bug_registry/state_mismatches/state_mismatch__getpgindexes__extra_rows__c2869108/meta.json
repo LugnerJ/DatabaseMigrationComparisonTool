@@ -1,0 +1,17 @@
+{
+  "signatureId" : "state_mismatch__getpgindexes__extra_rows__c2869108",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|getPGIndexes|EXTRA_ROWS|",
+  "status" : "REGISTERED",
+  "signature" : {
+    "table" : "getPGIndexes",
+    "diffKind" : "EXTRA_ROWS",
+    "columns" : [ ]
+  },
+  "firstMigration" : "V20260918_164700__.sql",
+  "firstSeen" : "2026-11-16T12:46:13.912360635Z",
+  "lastSeen" : "2026-11-16T20:08:48.715159659Z",
+  "hitCount" : 32,
+  "migrations" : [ "V20260918_164700__.sql", "V20260820_160614__.sql", "V20260918_192056__.sql", "V20260918_154951__.sql", "V20260918_192850__.sql", "V20260918_155156__.sql", "V20260918_190510__.sql", "V20260918_195040__.sql", "test.sql", "V20260918_155127__.sql", "V20260923_083850__.sql", "V20260918_145319__.sql", "V20260702_152120__.sql", "V20260918_150107__.sql", "V20260918_190455__.sql", "V20260820_174336__.sql", "V20260918_191618__.sql", "V20260820_171608__.sql", "V20260820_161513__.sql", "V20260720_135908__.sql", "V20260720_134337__.sql", "V20260918_192745__.sql", "V20260820_160628__.sql", "V20260820_160821__.sql", "V20260918_194301__.sql", "V20260702_150059__.sql", "V20260820_170821__.sql", "V20260918_170435__.sql", "V20260918_192901__.sql", "V20260918_190523__.sql", "V20260918_191352__.sql", "V20260918_194424__.sql" ],
+  "details" : "getPGIndexes: 0 missing in Cedar, 1 extra in Cedar, 0 with different values\n  + only in Cedar:    {schemaname=public, tablename=customer_addresses, indexname=customer_addresses_customer_id_address_type_address_line_one_postal_code_key, tablespace=null}\n"
+}

@@ -57,11 +57,19 @@ Every divergence between PostgreSQL and CedarDB is reduced to a `BugSignature` t
 | --- | --- |
 | `CEDAR_FAILURE` (Cedar fails, Postgres succeeds) | SQLSTATE + first line of the error with quoted names, literals and numbers replaced by `?` + statement type (`CREATE INDEX`, `ALTER TABLE ADD COLUMN`, ...) |
 | `POSTGRES_ONLY_FAILURE` (Postgres fails, Cedar succeeds) | same fields, taken from the PostgreSQL error |
-| `STATE_MISMATCH` (both succeed, catalog delta differs) | system table + diff kind (`MISSING_ROWS`, `EXTRA_ROWS`, `VALUE_DIFF`) + differing columns, e.g. `pg_attribute / VALUE_DIFF / [attnotnull]` |
+| `STATE_MISMATCH` (both succeed, catalog delta differs) | system table + diff kind (`MISSING_ROWS`, `EXTRA_ROWS`, `VALUE_DIFF`) + for value diffs one differing column, e.g. `pg_attribute / VALUE_DIFF / [attnotnull]` |
 
-`DatabaseState.diff()` reports every differing system table. Rows are compared as multisets; a PostgreSQL row and a CedarDB row with the same key columns (`SystemCatalogQuery` key columns) are reported as a `VALUE_DIFF` instead of one missing and one extra row.
+`DatabaseState.diff()` reports every differing system table. Rows are compared as multisets; a PostgreSQL row and a CedarDB row with the same key columns (`SystemCatalogQuery` key columns) are reported as a `VALUE_DIFF` instead of one missing and one extra row. One system table can therefore yield several signatures: one for missing rows, one for extra rows and one per differing column. A column that differs in many rows, or together with other columns, is still one signature, so every type of mismatch gets exactly one reproducer.
 
-Each signature gets one folder `bug_registry/<signature-id>/` with `meta.json` (signature, hit counter, all migrations that hit it, error/diff of the first hit) and `original.sql` (the first migration that hit it). `Files.createDirectory` is the claim, so only the first migration with a new signature is stored, even with parallel tests; later hits only add to the counter. The compatibility test registers every divergence automatically. To (re)fill the registry from `known_issues/` without moving files:
+Each signature gets one folder, separated by category:
+
+```
+bug_registry/
+  execution_failures/<signature-id>/   CEDAR_FAILURE, POSTGRES_ONLY_FAILURE
+  state_mismatches/<signature-id>/     STATE_MISMATCH
+```
+
+Each folder holds `meta.json` (signature, hit counter, all migrations that hit it, error or the diff rows of exactly this mismatch from the first hit) and `original.sql` (the first migration that hit it). `Files.createDirectory` is the claim, so only the first migration with a new signature is stored, even with parallel tests; later hits only add to the counter. The compatibility test registers every divergence automatically. To (re)fill the registry from `known_issues/` without moving files:
 
 ```shell
 mvn test -Dtest='MigrationCompatibilityTest#fillBugRegistryFromKnownIssues' -DbugRegistry.fill=true
@@ -80,11 +88,19 @@ mvn test -Dtest='MigrationCompatibilityTest#fillBugRegistryFromKnownIssues' -Dbu
 
 Steps 3 and 4 repeat until nothing more can be removed, and the result is verified on two more runs. Every candidate starts on a clean database: `DatabaseResetter` drops everything a migration can add, then checks the reset by comparing a full catalog snapshot with the snapshot taken on the fresh container. If the snapshots differ, it recreates `public` and checks again; if they still differ, the run fails instead of judging a candidate on a dirty database. The outcome (status, statement counts, oracle runs, log) is stored under `reduction` in `meta.json`.
 
+**Automatic reduction.** When the compatibility test (or the `known_issues` fill) registers a *new* signature, it reduces that bug right away on the same containers, after the test's own checks. The baseline for the reset is taken before the migration runs. A failed reduction is logged and stored in `meta.json`, but does not change the test's result. Turn it off with `-DbugRegistry.autoReduce=false`. Add `-DbugRegistry.llm=true` to include the LLM loop.
+
+To reduce registered bugs by hand, for example after an automatic run timed out or was turned off:
+
 ```shell
 mvn test -Dtest='MigrationCompatibilityTest#reduceRegisteredBug' -DbugRegistry.reduce=true
 ```
 
 Only bugs without `reproducer.sql` are reduced. `-DbugRegistry.only=<part of the signature id>` restricts the run, and `-DbugRegistry.reduceAll=true` redoes existing reproducers.
+
+**LLM reduction loop (opt-in, `-DbugRegistry.llm=true`).** Once steps 3 and 4 stop shrinking the reproducer, `LlmCandidateProposer` asks the generator's `LlmClient` (provider and model from `application.yaml`, overridable with e.g. `-Dllm.provider=openrouter -Dopenrouter.model=...`; the OpenRouter key can also come from `OPENROUTER_API_KEY`) for a smaller migration. The oracle checks every answer, and an accepted one is shrunk mechanically again. Limits: only strictly smaller candidates are tested (fewer statements, or as many with less text), already tested candidates are answered from the cache, at most 8 calls, stop after 3 calls in a row without progress, stop at 4 statements or fewer, and a time limit per bug (`-DbugRegistry.timeLimit=20m`). The rejected attempts and their reasons go back into the next prompt.
+
+**Final check.** A reproducer that was verified twice is run once more in newly started containers. Only then is it written as `reproducer.sql` and `meta.json` gets `"status": "DONE"`. Other outcomes are `FLAKY`, `NOT_REPRODUCED`, `NOT_VERIFIED` and `FRESH_CHECK_FAILED`; for the last two the candidate is kept as `reproducer.unverified.sql`. Newly registered bugs have the status `REGISTERED`.
 
 ## Requirements
 

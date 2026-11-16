@@ -85,4 +85,25 @@ class BugSignatureTest {
         assertThat(BugSignature.mismatch("pg_attribute", StateDiff.DiffKind.VALUE_DIFF, List.of("attnotnull")).id())
                 .startsWith("state_mismatch__pg_attribute__value_diff__attnotnull__");
     }
+
+    @Test
+    void oneSignaturePerDifferingColumnEvenWhenColumnsDifferTogether() {
+        StateDiff diff = StateDiff.compute(
+                Map.of("pg_attribute", List.of(
+                        Map.of("relname", "t", "attnum", 1, "attnotnull", true, "atthasdef", false),
+                        Map.of("relname", "t", "attnum", 2, "attnotnull", true, "atthasdef", true))),
+                Map.of("pg_attribute", List.of(
+                        Map.of("relname", "t", "attnum", 1, "attnotnull", false, "atthasdef", false),
+                        Map.of("relname", "t", "attnum", 2, "attnotnull", false, "atthasdef", false))),
+                table -> List.of("relname", "attnum"));
+
+        List<BugSignature> signatures = BugSignature.detect(SUCCESS, SUCCESS, diff);
+        assertThat(signatures).containsExactly(
+                BugSignature.mismatch("pg_attribute", StateDiff.DiffKind.VALUE_DIFF, List.of("atthasdef")),
+                BugSignature.mismatch("pg_attribute", StateDiff.DiffKind.VALUE_DIFF, List.of("attnotnull")));
+
+        String atthasdefEvidence = signatures.get(0).evidence(diff);
+        assertThat(atthasdefEvidence).contains("0 missing in Cedar, 0 extra in Cedar, 1 with different values");
+        assertThat(signatures.get(1).evidence(diff)).contains("2 with different values");
+    }
 }

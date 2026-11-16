@@ -1,0 +1,17 @@
+{
+  "signatureId" : "state_mismatch__pg_attribute__value_diff__atthasdef__a430e497",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|pg_attribute|VALUE_DIFF|atthasdef",
+  "status" : "REGISTERED",
+  "signature" : {
+    "table" : "pg_attribute",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "atthasdef" ]
+  },
+  "firstMigration" : "V20260929_142226__.sql",
+  "firstSeen" : "2026-11-16T12:48:28.407881712Z",
+  "lastSeen" : "2026-11-16T19:27:21.990517684Z",
+  "hitCount" : 9,
+  "migrations" : [ "V20260929_142226__.sql", "V20261001_100702__.sql", "V20260923_085021__.sql", "V20260929_135330__.sql", "V20260929_141557__.sql", "V20260923_085126__.sql", "V20260929_115836__.sql", "V20260720_230722__.sql", "V20260923_093609__.sql" ],
+  "details" : "pg_attribute: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [atthasdef] in {nspname=public, relname=employees, attnum=6, attnotnull=false, atthasdef=true, attidentity=, attgenerated=, attisdropped=false}\n      atthasdef: postgres=true, cedar=false\n"
+}

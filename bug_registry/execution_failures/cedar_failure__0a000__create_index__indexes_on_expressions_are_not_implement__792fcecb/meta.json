@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__0a000__create_index__indexes_on_expressions_are_not_implement__792fcecb",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0A000|CREATE INDEX|indexes on expressions are not implemented yet",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "0A000",
+    "statementType" : "CREATE INDEX",
+    "messagePattern" : "indexes on expressions are not implemented yet"
+  },
+  "firstMigration" : "V20260918_170855__.sql",
+  "firstSeen" : "2026-11-16T13:53:33.265463788Z",
+  "lastSeen" : "2026-11-16T20:17:49.645960932Z",
+  "hitCount" : 98,
+  "migrations" : [ "V20260918_170855__.sql", "V20260918_150131__.sql", "V20260918_145823__.sql", "V20260918_145801__.sql", "V20260820_172314__.sql", "V20260918_165500__.sql", "V20260820_152912__.sql", "V20260820_154310__.sql", "V20260820_171932__.sql", "V20260820_173056__.sql", "V20260820_173309__.sql", "V20260918_144859__.sql", "V20260820_152656__.sql", "V20260918_171048__.sql", "V20260918_155731__.sql", "V20260918_163421__.sql", "V20260813_134935__.sql", "V20260702_180914__.sql", "V20260918_185132__.sql", "V20260820_174821__.sql", "V20260820_173235__.sql", "V20260918_144735__.sql", "V20260820_151716__.sql", "V20260820_151828__.sql", "V20260820_153311__.sql", "V20260918_185512__.sql", "V20260702_181455__.sql", "V20260918_164028__.sql", "V20260918_162055__.sql", "V20260918_145140__.sql", "V20260918_161201__.sql", "V20260918_140020__.sql", "V20260820_152205__.sql", "V20260820_152724__.sql", "V20260701_103746__.sql", "V20260918_162140__.sql", "V20260918_163217__.sql", "V20260918_163244__.sql", "V20260918_155546__.sql", "V20260918_171127__.sql", "V20260918_145741__.sql", "V20260820_173754__.sql", "V20260820_153743__.sql", "V20260918_145656__.sql", "V20260918_170306__.sql", "V20260918_160013__.sql", "V20260701_170702__.sql", "V20260820_153652__.sql", "V20260918_170558__.sql", "V20260820_174444__.sql", "V20260820_153433__.sql", "V20260918_161832__.sql", "V20260918_165936__.sql", "V20260918_161811__.sql", "V20260918_165915__.sql", "V20260813_134817__.sql", "V20260820_172655__.sql", "V20260820_153212__.sql", "V20260918_163633__.sql", "V20260820_151921__.sql", "V20260918_185655__.sql", "V20260820_153528__.sql", "V20260918_170629__.sql", "V20260820_174120__.sql", "V20260918_164811__.sql", "V20260918_163914__.sql", "V20260918_170737__.sql", "V20260918_165804__.sql", "V20260820_152937__.sql", "V20260702_184717__.sql", "V20260820_173904__.sql", "V20260918_160642__.sql", "V20260918_164358__.sql", "V20260820_172213__.sql", "V20260820_172900__.sql", "V20260820_151619__.sql", "V20260820_173940__.sql", "V20260918_145907__.sql", "V20260701_170159__.sql", "V20260918_163612__.sql", "V20260918_154732__.sql", "V20260918_161128__.sql", "V20260918_160917__.sql", "V20260804_145630__.sql", "V20260820_152747__.sql", "V20260918_165418__.sql", "V20260813_135048__.sql", "V20260702_144245__.sql", "V20260918_161750__.sql", "V20260918_171319__.sql", "V20260813_135204__.sql", "V20260820_173645__.sql", "V20260918_154826__.sql", "V20260820_172037__.sql", "V20260918_145947__.sql", "V20260918_164634__.sql", "V20260820_152458__.sql", "V20260918_145616__.sql" ],
+  "details" : "Statement 25 of 46 failed [0A000]: ERROR: indexes on expressions are not implemented yet\nCREATE INDEX customers_email_lower_idx\n    ON public.customers (lower(email))",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 46,
+    "reproducerStatements" : 2,
+    "originalLength" : 13479,
+    "reproducerLength" : 135,
+    "oracleRuns" : 39,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 46 -> 25 statements", "c. round 1: 25 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 16 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 20 -> 1", "d. statement 2: clauses of column email 1 -> 0", "d. round 1: 2269 -> 215 characters", "c. round 2: 3 -> 2 statements", "d. round 2: 135 -> 135 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 135 -> 135 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 1217,
+    "reducedAt" : "2026-11-16T14:13:50.903581734Z"
+  }
+}

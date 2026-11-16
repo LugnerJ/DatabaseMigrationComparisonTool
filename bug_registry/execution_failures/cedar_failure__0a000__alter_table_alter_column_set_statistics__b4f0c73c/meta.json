@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__0a000__alter_table_alter_column_set_statistics__b4f0c73c",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0A000|ALTER TABLE ALTER COLUMN SET STATISTICS|ALTER COLUMN ... SET STATISTICS not implemented yet",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "0A000",
+    "statementType" : "ALTER TABLE ALTER COLUMN SET STATISTICS",
+    "messagePattern" : "ALTER COLUMN ... SET STATISTICS not implemented yet"
+  },
+  "firstMigration" : "V20260918_134523__.sql",
+  "firstSeen" : "2026-11-16T17:08:24.962597276Z",
+  "lastSeen" : "2026-11-16T17:08:24.962597276Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260918_134523__.sql" ],
+  "details" : "Statement 29 of 55 failed [0A000]: ERROR: ALTER COLUMN ... SET STATISTICS not implemented yet\nALTER TABLE users ALTER COLUMN username SET STATISTICS 1000",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 55,
+    "reproducerStatements" : 2,
+    "originalLength" : 5182,
+    "reproducerLength" : 108,
+    "oracleRuns" : 22,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 55 -> 29 statements", "c. round 1: 29 -> 2 statements", "d. statement 1: columns and constraints of CREATE TABLE 7 -> 1", "d. statement 1: clauses of column username 2 -> 0", "d. round 1: 338 -> 108 characters", "c. round 2: 2 -> 2 statements", "d. round 2: 108 -> 108 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 628,
+    "reducedAt" : "2026-11-16T17:18:53.884674943Z"
+  }
+}

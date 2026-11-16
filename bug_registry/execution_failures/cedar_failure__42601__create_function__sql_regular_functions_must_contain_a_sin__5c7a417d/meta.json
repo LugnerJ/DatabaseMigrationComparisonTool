@@ -1,0 +1,17 @@
+{
+  "signatureId" : "cedar_failure__42601__create_function__sql_regular_functions_must_contain_a_sin__5c7a417d",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42601|CREATE FUNCTION|SQL regular functions must contain a single scalar select expression",
+  "status" : "REGISTERED",
+  "signature" : {
+    "sqlState" : "42601",
+    "statementType" : "CREATE FUNCTION",
+    "messagePattern" : "SQL regular functions must contain a single scalar select expression"
+  },
+  "firstMigration" : "V20260820_152052__.sql",
+  "firstSeen" : "2026-11-16T12:47:40.167441851Z",
+  "lastSeen" : "2026-11-16T14:07:52.044662462Z",
+  "hitCount" : 4,
+  "migrations" : [ "V20260820_152052__.sql", "V20261112_153949__.sql", "V20260820_172423__.sql", "V20260820_153605__.sql" ],
+  "details" : "Statement 47 of 100 failed [42601]: ERROR: SQL regular functions must contain a single scalar select expression\n  Detail: The error occurred during: CREATE OR REPLACE FUNCTION calculate_order_total(input_order_id bigint)\nRETURNS numeric\nLANGUAGE SQL...\nCREATE OR REPLACE FUNCTION calculate_order_total(input_order_id bigint)\nRETURNS numeric\nLANGUAGE SQL\nSTABLE\nRETURNS NULL ON NULL INPUT\nAS $function$\n    SELECT COALESCE(\n        SUM(\n            (\n                (oi.quantity::numeric * oi.unit_price)\n                - oi.discount_amount\n                + oi.tax_amount\n            )\n        ),\n        0.00\n    )::numeric(16,2)\n    FROM order_items AS oi\n    WHERE oi.order_id = input_order_id\n$function$"
+}

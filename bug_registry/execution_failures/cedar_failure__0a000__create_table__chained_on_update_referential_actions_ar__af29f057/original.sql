@@ -1,0 +1,18 @@
+CREATE SCHEMA corporate;
+CREATE TABLE corporate.companies (id bigserial PRIMARY KEY, name text NOT NULL, established_year smallint, industry text, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE corporate.departments (id bigserial PRIMARY KEY, company_id bigint NOT NULL REFERENCES corporate.companies(id) ON UPDATE CASCADE, name text NOT NULL, budget numeric(14,2) NOT NULL DEFAULT 0, lead varchar(200), active boolean NOT NULL DEFAULT true);
+CREATE TABLE corporate.employees (id bigserial PRIMARY KEY, department_id bigint NOT NULL REFERENCES corporate.departments(id) ON UPDATE CASCADE, first_name varchar(80) NOT NULL, last_name varchar(80) NOT NULL, email varchar(150) NOT NULL UNIQUE, hire_date date NOT NULL DEFAULT CURRENT_DATE, role text NOT NULL, salary numeric(12,2) NOT NULL DEFAULT 0);
+CREATE UNIQUE INDEX idx_employees_email ON corporate.employees (email);
+CREATE TABLE corporate.projects (id bigserial PRIMARY KEY, title text NOT NULL, company_id bigint NOT NULL REFERENCES corporate.companies(id) ON UPDATE CASCADE, start_date date NOT NULL, end_date date, status text NOT NULL DEFAULT 'planning' CHECK (status IN ('planning', 'active', 'paused', 'completed')), budget numeric(14,2) NOT NULL DEFAULT 0);
+CREATE UNIQUE INDEX idx_projects_company_title ON corporate.projects (company_id, title);
+CREATE TABLE corporate.employee_projects (employee_id bigint NOT NULL, project_id bigint NOT NULL, allocation_percent integer NOT NULL CHECK (allocation_percent BETWEEN 1 AND 100), assigned_on date NOT NULL DEFAULT CURRENT_DATE, role_on_project text, PRIMARY KEY (employee_id, project_id), FOREIGN KEY (employee_id) REFERENCES corporate.employees(id) ON UPDATE CASCADE, FOREIGN KEY (project_id) REFERENCES corporate.projects(id) ON UPDATE CASCADE);
+CREATE TABLE corporate.timesheets (id bigserial PRIMARY KEY, employee_id bigint NOT NULL, project_id bigint NOT NULL, work_date date NOT NULL, hours numeric(4,2) NOT NULL CHECK (hours > 0 AND hours <= 24), description text, created_at timestamptz NOT NULL DEFAULT now(), FOREIGN KEY (employee_id, project_id) REFERENCES corporate.employee_projects(employee_id, project_id) ON UPDATE CASCADE);
+CREATE UNIQUE INDEX idx_timesheets_employee_day ON corporate.timesheets (employee_id, work_date, project_id);
+CREATE ROLE corp_reader LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE ROLE corp_writer LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+GRANT USAGE ON SCHEMA corporate TO corp_reader, corp_writer;
+GRANT SELECT ON ALL TABLES IN SCHEMA corporate TO corp_reader;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA corporate TO corp_writer;
+GRANT SELECT, USAGE ON ALL SEQUENCES IN SCHEMA corporate TO corp_reader, corp_writer;
+GRANT SELECT ON corporate.companies TO corp_reader;
+GRANT INSERT, UPDATE, SELECT ON corporate.projects TO corp_writer;

@@ -23,20 +23,20 @@ import java.util.concurrent.TimeUnit;
 @ConditionalOnProperty(name = "llm.provider", havingValue = "claude-code")
 public class ClaudeCodeLlmClient implements LlmClient {
 
-    @Value("${claude-code.executable}")
-    private String executable;
-
-    @Value("${claude-code.model}")
-    private String model;
-
-    @Value("${claude-code.timeout}")
-    private Duration timeout;
+    private final String executable;
+    private final String model;
+    private final Duration timeout;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     // an empty working directory keeps the CLI from loading this project's CLAUDE.md and settings
     private final Path workingDirectory;
 
-    public ClaudeCodeLlmClient() throws IOException {
+    public ClaudeCodeLlmClient(@Value("${claude-code.executable}") String executable,
+                               @Value("${claude-code.model}") String model,
+                               @Value("${claude-code.timeout}") Duration timeout) throws IOException {
+        this.executable = executable;
+        this.model = model;
+        this.timeout = timeout;
         this.workingDirectory = Files.createTempDirectory("claude-code-llm");
         this.workingDirectory.toFile().deleteOnExit();
     }

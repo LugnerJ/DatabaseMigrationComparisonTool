@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -48,13 +47,28 @@ public record StateDiff(List<TableDiff> tables) {
             return missingRows.isEmpty() && extraRows.isEmpty() && valueDiffs.isEmpty();
         }
 
-        /** Distinct sets of differing columns, e.g. {@code [{attnotnull}, {atthasdef, attnotnull}]}. */
-        public Set<SortedSet<String>> valueDiffColumnSets() {
-            Set<SortedSet<String>> result = new LinkedHashSet<>();
+        /** Every column that differs in at least one row, e.g. {@code [atthasdef, attnotnull]}. */
+        public SortedSet<String> valueDiffColumns() {
+            SortedSet<String> result = new TreeSet<>();
             for (RowValueDiff valueDiff : valueDiffs) {
-                result.add(valueDiff.columns());
+                result.addAll(valueDiff.columns());
             }
             return result;
+        }
+
+        /**
+         * Only the part of this diff of one mismatch type.
+         *
+         * @param column for {@link DiffKind#VALUE_DIFF}: the rows where this column differs; ignored otherwise
+         */
+        public TableDiff only(DiffKind kind, String column) {
+            return switch (kind) {
+                case MISSING_ROWS -> new TableDiff(table, missingRows, List.of(), List.of());
+                case EXTRA_ROWS -> new TableDiff(table, List.of(), extraRows, List.of());
+                case VALUE_DIFF -> new TableDiff(table, List.of(), List.of(), valueDiffs.stream()
+                        .filter(valueDiff -> column == null || valueDiff.columns().contains(column))
+                        .toList());
+            };
         }
 
         public String describe() {

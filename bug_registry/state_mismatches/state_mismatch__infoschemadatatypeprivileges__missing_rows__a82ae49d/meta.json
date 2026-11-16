@@ -1,0 +1,17 @@
+{
+  "signatureId" : "state_mismatch__infoschemadatatypeprivileges__missing_rows__a82ae49d",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|infoSchemaDataTypePrivileges|MISSING_ROWS|",
+  "status" : "REGISTERED",
+  "signature" : {
+    "table" : "infoSchemaDataTypePrivileges",
+    "diffKind" : "MISSING_ROWS",
+    "columns" : [ ]
+  },
+  "firstMigration" : "V20260820_153405__.sql",
+  "firstSeen" : "2026-11-16T12:50:37.948887176Z",
+  "lastSeen" : "2026-11-16T12:50:37.948887176Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260820_153405__.sql" ],
+  "details" : "infoSchemaDataTypePrivileges: 7 missing in Cedar, 0 extra in Cedar, 0 with different values\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=2}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=3}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=4}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=5}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=6}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=7}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=8}\n"
+}

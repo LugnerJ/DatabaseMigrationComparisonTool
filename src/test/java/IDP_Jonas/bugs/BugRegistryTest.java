@@ -38,7 +38,7 @@ class BugRegistryTest {
         assertThat(second.hitCount()).isEqualTo(2);
         assertThat(rerun.hitCount()).isEqualTo(2);
 
-        Path directory = root.resolve(SIGNATURE.id());
+        Path directory = root.resolve(BugRegistry.STATE_MISMATCHES_DIR).resolve(SIGNATURE.id());
         assertThat(Files.readString(directory.resolve(BugRegistry.ORIGINAL_FILE))).isEqualTo("CREATE TABLE a (x int);");
         JsonNode meta = new ObjectMapper().readTree(directory.resolve(BugRegistry.META_FILE).toFile());
         assertThat(meta.get("hitCount").asInt()).isEqualTo(2);
@@ -69,8 +69,43 @@ class BugRegistryTest {
         } finally {
             executor.shutdownNow();
         }
-        JsonNode meta = new ObjectMapper().readTree(root.resolve(SIGNATURE.id()).resolve(BugRegistry.META_FILE).toFile());
+        JsonNode meta = new ObjectMapper().readTree(root.resolve(BugRegistry.STATE_MISMATCHES_DIR).resolve(SIGNATURE.id()).resolve(BugRegistry.META_FILE).toFile());
         assertThat(meta.get("hitCount").asInt()).isEqualTo(hits);
         assertThat(meta.get("migrations")).hasSize(hits);
+    }
+
+    @Test
+    void onlyDoneReductionsBecomeReproducerSql() throws Exception {
+        BugRegistry registry = new BugRegistry(root);
+        Path directory = registry.register(SIGNATURE, "V1__.sql", "CREATE TABLE a (x int);", "diff").directory();
+        assertThat(registry.read(directory).status()).isEqualTo(BugRegistry.STATUS_REGISTERED);
+        assertThat(registry.read(directory).details()).isEqualTo("diff");
+
+        registry.storeReduction(directory, "FRESH_CHECK_FAILED", "CREATE TABLE a ();", java.util.Map.of("x", 1));
+        assertThat(directory.resolve(BugRegistry.REPRODUCER_FILE)).doesNotExist();
+        assertThat(directory.resolve(BugRegistry.UNVERIFIED_REPRODUCER_FILE)).hasContent("CREATE TABLE a ();");
+        assertThat(registry.read(directory).status()).isEqualTo("FRESH_CHECK_FAILED");
+
+        registry.storeReduction(directory, BugRegistry.STATUS_DONE, "CREATE TABLE a ();", java.util.Map.of("x", 2));
+        assertThat(directory.resolve(BugRegistry.REPRODUCER_FILE)).hasContent("CREATE TABLE a ();");
+        assertThat(directory.resolve(BugRegistry.UNVERIFIED_REPRODUCER_FILE)).doesNotExist();
+        assertThat(registry.read(directory).status()).isEqualTo(BugRegistry.STATUS_DONE);
+    }
+
+    @Test
+    void executionFailuresAndStateMismatchesLiveInSeparateFolders() {
+        BugRegistry registry = new BugRegistry(root);
+        BugSignature failure = new BugSignature(BugSignature.Kind.CEDAR_FAILURE, "0A000", "boom", "CREATE INDEX",
+                null, null, List.of());
+
+        Path failureDir = registry.register(failure, "V1__.sql", "CREATE INDEX i ON t (x);", "error").directory();
+        Path mismatchDir = registry.register(SIGNATURE, "V1__.sql", "CREATE TABLE a (x int);", "diff").directory();
+
+        assertThat(failureDir).isEqualTo(root.resolve(BugRegistry.EXECUTION_FAILURES_DIR).resolve(failure.id()));
+        assertThat(mismatchDir).isEqualTo(root.resolve(BugRegistry.STATE_MISMATCHES_DIR).resolve(SIGNATURE.id()));
+        assertThat(registry.directoryOf(failure.id())).isEqualTo(failureDir);
+        assertThat(registry.directoryOf(SIGNATURE.id())).isEqualTo(mismatchDir);
+        assertThat(registry.list()).extracting(BugRegistry.RegisteredBug::signatureId)
+                .containsExactly(failure.id(), SIGNATURE.id());
     }
 }

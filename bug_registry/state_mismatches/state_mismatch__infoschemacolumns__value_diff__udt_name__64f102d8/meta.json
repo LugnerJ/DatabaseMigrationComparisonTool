@@ -1,0 +1,17 @@
+{
+  "signatureId" : "state_mismatch__infoschemacolumns__value_diff__udt_name__64f102d8",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|infoSchemaColumns|VALUE_DIFF|udt_name",
+  "status" : "REGISTERED",
+  "signature" : {
+    "table" : "infoSchemaColumns",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "udt_name" ]
+  },
+  "firstMigration" : "V20260929_133254__.sql",
+  "firstSeen" : "2026-11-16T12:44:50.585998867Z",
+  "lastSeen" : "2026-11-16T20:18:10.317056362Z",
+  "hitCount" : 27,
+  "migrations" : [ "V20260929_133254__.sql", "V20261001_105941__.sql", "V20261112_154157__.sql", "V20260929_124027__.sql", "V20260929_114408__.sql", "V20260929_135946__.sql", "V20260929_130825__.sql", "V20260929_142552__.sql", "V20261112_154453__.sql", "V20260813_135139__.sql", "V20260929_135240__.sql", "V20260929_120003__.sql", "V20261112_152913__.sql", "V20260929_140456__.sql", "V20260929_113310__.sql", "V20260929_112213__.sql", "V20260918_170658__.sql", "V20260929_120201__.sql", "V20260929_144358__.sql", "V20260929_111328__.sql", "V20261001_103617__.sql", "V20260720_163911__.sql", "V20261112_154700__.sql", "V20260918_160744__.sql", "V20260929_124222__.sql", "V20260918_170807__.sql", "V20260720_161919__.sql" ],
+  "details" : "infoSchemaColumns: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [numeric_precision_radix, numeric_scale, udt_name] in {table_catalog=postgres, table_schema=public, table_name=order_details_summary, column_name=processing_days, ordinal_position=13, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=10, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=numeric, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=13, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=NO}\n      numeric_precision_radix: postgres=10, cedar=2\n      numeric_scale: postgres=null, cedar=0\n      udt_name: postgres=numeric, cedar=int4\n"
+}

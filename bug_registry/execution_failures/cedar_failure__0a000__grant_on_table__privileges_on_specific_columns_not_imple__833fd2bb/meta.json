@@ -1,0 +1,17 @@
+{
+  "signatureId" : "cedar_failure__0a000__grant_on_table__privileges_on_specific_columns_not_imple__833fd2bb",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0A000|GRANT ON TABLE|privileges on specific columns not implemented yet",
+  "status" : "REGISTERED",
+  "signature" : {
+    "sqlState" : "0A000",
+    "statementType" : "GRANT ON TABLE",
+    "messagePattern" : "privileges on specific columns not implemented yet"
+  },
+  "firstMigration" : "V20261028_104956__.sql",
+  "firstSeen" : "2026-11-16T13:45:06.671104312Z",
+  "lastSeen" : "2026-11-16T20:19:06.603504929Z",
+  "hitCount" : 40,
+  "migrations" : [ "V20261028_104956__.sql", "V20260918_140709__.sql", "V20260813_114601__.sql", "V20260918_140437__.sql", "V20260813_113641__.sql", "V20260918_135645__.sql", "V20260918_145300__.sql", "V20260813_134911__.sql", "V20260918_165740__.sql", "V20260813_115854__.sql", "V20260922_205305__.sql", "V20260922_211710__.sql", "V20260821_113706__.sql", "V20260821_143650__.sql", "V20260821_143610__.sql", "V20260820_172934__.sql", "V20260813_133003__.sql", "V20260922_203853__.sql", "V20260918_135624__.sql", "V20260820_172244__.sql", "V20260813_133922__.sql", "V20260821_122448__.sql", "V20260821_115218__.sql", "V20260922_224837__.sql", "V20260918_161630__.sql", "V20260821_144637__.sql", "V20260922_213719__.sql", "V20260922_204325__.sql", "V20260922_221113__.sql", "V20260701_171319__.sql", "V20260821_115616__.sql", "V20260918_135243__.sql", "V20260922_205916__.sql", "V20260821_140736__.sql", "V20260821_142458__.sql", "V20260918_135201__.sql", "V20260821_144448__.sql", "V20260813_123203__.sql", "V20260922_221709__.sql", "V20260918_135523__.sql" ],
+  "details" : "Statement 24 of 115 failed [0A000]: ERROR: privileges on specific columns not implemented yet\nGRANT SELECT, UPDATE(status, progress_percent) ON TABLE project_tasks TO developer_user"
+}

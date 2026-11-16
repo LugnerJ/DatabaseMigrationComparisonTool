@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__0a000__insert__not_yet_supported_format_pattern_yyyymmd__2a7454d1",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0A000|INSERT|Not yet supported format pattern: YYYYMMDDHH24MISS*error: US*",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "0A000",
+    "statementType" : "INSERT",
+    "messagePattern" : "Not yet supported format pattern: YYYYMMDDHH24MISS*error: US*"
+  },
+  "firstMigration" : "V20260702_153600__.sql",
+  "firstSeen" : "2026-11-16T16:47:37.924031274Z",
+  "lastSeen" : "2026-11-16T16:47:37.924031274Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260702_153600__.sql" ],
+  "details" : "Statement 61 of 88 failed [0A000]: ERROR: Not yet supported format pattern: YYYYMMDDHH24MISS*error: US*\n  Detail: The error occurred during: INSERT INTO app_core.organization (\n    external_key,\n    name,\n    slug,\n    status,\n    billing_em...\nINSERT INTO app_core.organization (\n    external_key,\n    name,\n    slug,\n    status,\n    billing_email,\n    created_at,\n    updated_at\n)\nSELECT\n    md5('Acme Corporation' || ':' || to_char(clock_timestamp(), 'YYYYMMDDHH24MISSUS')),\n    'Acme Corporation',\n    regexp_replace(lower(trim('Acme Corporation')), '[^a-z0-9]+', '-', 'g'),\n    'active',\n    'billing@acme.example',\n    now() - interval '4 days',\n    now() - interval '1 day'",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 88,
+    "reproducerStatements" : 3,
+    "originalLength" : 17397,
+    "reproducerLength" : 648,
+    "oracleRuns" : 165,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 88 -> 61 statements", "c. round 1: 61 -> 3 statements", "d. statement 2: columns and constraints of CREATE TABLE 8 -> 7", "d. statement 2: clauses of column external_key 2 -> 0", "d. statement 2: clauses of column name 1 -> 0", "d. statement 2: clauses of column slug 2 -> 0", "d. statement 2: clauses of column status 2 -> 0", "d. statement 2: clauses of column created_at 2 -> 0", "d. statement 2: clauses of column updated_at 2 -> 0", "d. round 1: 803 -> 647 characters", "c. round 2: 3 -> 3 statements", "d. round 2: 647 -> 647 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 4411,
+    "reducedAt" : "2026-11-16T18:01:09.652287990Z"
+  }
+}

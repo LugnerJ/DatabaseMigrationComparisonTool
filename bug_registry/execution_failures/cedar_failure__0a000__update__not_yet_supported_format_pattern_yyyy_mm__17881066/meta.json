@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__0a000__update__not_yet_supported_format_pattern_yyyy_mm__17881066",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0A000|UPDATE|Not yet supported format pattern: YYYY-MM-DD HH24:MI:SS *error: TZ*",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "0A000",
+    "statementType" : "UPDATE",
+    "messagePattern" : "Not yet supported format pattern: YYYY-MM-DD HH24:MI:SS *error: TZ*"
+  },
+  "firstMigration" : "V20260929_144837__.sql",
+  "firstSeen" : "2026-11-16T17:46:29.782622957Z",
+  "lastSeen" : "2026-11-16T17:46:29.782622957Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260929_144837__.sql" ],
+  "details" : "Statement 29 of 56 failed [0A000]: ERROR: Not yet supported format pattern: YYYY-MM-DD HH24:MI:SS *error: TZ*\n  Detail: The error occurred during: UPDATE audit_logs\nSET old_values_summary = CONCAT(\n    'Action: ', action_performed, \n    ' | Table:...\nUPDATE audit_logs\nSET old_values_summary = CONCAT(\n    'Action: ', action_performed, \n    ' | Table: ', table_affected, \n    ' | Executed at: ', TO_CHAR(action_timestamp, 'YYYY-MM-DD HH24:MI:SS TZ'),\n    ' | Delay: ', COALESCE(execution_duration_ms::TEXT, 'N/A'), 'ms'\n)\nWHERE old_values_summary IS NULL",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 56,
+    "reproducerStatements" : 2,
+    "originalLength" : 13459,
+    "reproducerLength" : 506,
+    "oracleRuns" : 131,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 56 -> 29 statements", "c. round 1: 29 -> 4 statements", "d. statement 1: columns and constraints of CREATE TABLE 13 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 18 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 11 -> 5", "d. statement 3: clauses of column action_performed 1 -> 0", "d. statement 3: clauses of column table_affected 1 -> 0", "d. statement 3: clauses of column action_timestamp 2 -> 0", "d. round 1: 2530 -> 638 characters", "c. round 2: 4 -> 2 statements", "d. round 2: 506 -> 506 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 506 -> 506 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 3400,
+    "reducedAt" : "2026-11-16T18:43:10.603297462Z"
+  }
+}

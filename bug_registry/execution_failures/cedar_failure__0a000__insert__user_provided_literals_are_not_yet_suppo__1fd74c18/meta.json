@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__0a000__insert__user_provided_literals_are_not_yet_suppo__1fd74c18",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0A000|INSERT|User provided literals are not yet supported: YYYYMMDD*error*_HH24MISS",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "0A000",
+    "statementType" : "INSERT",
+    "messagePattern" : "User provided literals are not yet supported: YYYYMMDD*error*_HH24MISS"
+  },
+  "firstMigration" : "V20260720_161304__.sql",
+  "firstSeen" : "2026-11-16T16:46:11.173505182Z",
+  "lastSeen" : "2026-11-16T16:46:11.173505182Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260720_161304__.sql" ],
+  "details" : "Statement 35 of 56 failed [0A000]: ERROR: User provided literals are not yet supported: YYYYMMDD*error*_HH24MISS\n  Detail: The error occurred during: INSERT INTO user_activity_metrics (user_name, action_performed, session_duration_minutes, requests_p...\nINSERT INTO user_activity_metrics (user_name, action_performed, session_duration_minutes, requests_processed, anomaly_detected, payload_metadata)\nVALUES (\n    'application_user',\n    UPPER('inventory_sync_' || TO_CHAR(CURRENT_TIMESTAMP, 'YYYYMMDD_HH24MISS')),\n    95,\n    CAST(ABS(ROUND(CAST(SIN(EXTRACT(EPOCH FROM CURRENT_TIMESTAMP)) * 1000.00 AS numeric), 2)) AS NUMERIC),\n    CASE \n        WHEN ABS(ROUND(CAST(SIN(EXTRACT(EPOCH FROM CURRENT_TIMESTAMP)) * 1000.00 AS numeric), 2)) > 800.00 THEN TRUE \n        ELSE FALSE \n    END,\n    CAST('{\"engine\": \"PostgreSQL 16\", \"process_pid\": ' || pg_backend_pid() || '}' AS json)\n)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 56,
+    "reproducerStatements" : 2,
+    "originalLength" : 13493,
+    "reproducerLength" : 860,
+    "oracleRuns" : 83,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 56 -> 35 statements", "c. round 1: 35 -> 2 statements", "d. statement 1: columns and constraints of CREATE TABLE 8 -> 6", "d. statement 1: clauses of column user_name 1 -> 0", "d. statement 1: clauses of column action_performed 1 -> 0", "d. statement 1: clauses of column anomaly_detected 1 -> 0", "d. round 1: 979 -> 860 characters", "c. round 2: 2 -> 2 statements", "d. round 2: 860 -> 860 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 2180,
+    "reducedAt" : "2026-11-16T17:22:31.508890777Z"
+  }
+}

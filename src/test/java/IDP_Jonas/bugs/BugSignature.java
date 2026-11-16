@@ -73,7 +73,11 @@ public record BugSignature(Kind kind,
         return new BugSignature(Kind.STATE_MISMATCH, null, null, null, table, diffKind, List.copyOf(columns));
     }
 
-    /** One signature per differing table and diff kind; value diffs get one per distinct set of differing columns. */
+    /**
+     * One signature per type of mismatch: per differing table, one for missing rows, one for extra rows and one per
+     * differing column. A table can therefore yield several signatures, but a column that differs in many rows (or
+     * together with other columns) is still a single signature, so every mismatch type gets exactly one reproducer.
+     */
     public static List<BugSignature> fromDiff(StateDiff diff) {
         List<BugSignature> signatures = new ArrayList<>();
         for (StateDiff.TableDiff tableDiff : diff.tables()) {
@@ -83,11 +87,23 @@ public record BugSignature(Kind kind,
             if (!tableDiff.extraRows().isEmpty()) {
                 signatures.add(mismatch(tableDiff.table(), StateDiff.DiffKind.EXTRA_ROWS, List.of()));
             }
-            for (Collection<String> columns : tableDiff.valueDiffColumnSets()) {
-                signatures.add(mismatch(tableDiff.table(), StateDiff.DiffKind.VALUE_DIFF, columns));
+            for (String column : tableDiff.valueDiffColumns()) {
+                signatures.add(mismatch(tableDiff.table(), StateDiff.DiffKind.VALUE_DIFF, List.of(column)));
             }
         }
         return signatures;
+    }
+
+    /** The part of {@code diff} that belongs to this (state mismatch) signature, as human-readable evidence. */
+    public String evidence(StateDiff diff) {
+        if (kind != Kind.STATE_MISMATCH) {
+            throw new IllegalStateException("Only state mismatches have diff evidence");
+        }
+        return diff.tables().stream()
+                .filter(tableDiff -> tableDiff.table().equals(table))
+                .map(tableDiff -> tableDiff.only(diffKind, columns.isEmpty() ? null : columns.get(0)).describe())
+                .findFirst()
+                .orElse(diff.describe());
     }
 
     /**

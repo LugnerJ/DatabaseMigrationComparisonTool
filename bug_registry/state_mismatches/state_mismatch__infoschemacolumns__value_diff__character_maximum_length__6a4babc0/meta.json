@@ -1,0 +1,17 @@
+{
+  "signatureId" : "state_mismatch__infoschemacolumns__value_diff__character_maximum_length__6a4babc0",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|infoSchemaColumns|VALUE_DIFF|character_maximum_length",
+  "status" : "REGISTERED",
+  "signature" : {
+    "table" : "infoSchemaColumns",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "character_maximum_length" ]
+  },
+  "firstMigration" : "V20260720_163911__.sql",
+  "firstSeen" : "2026-11-16T13:38:53.854753477Z",
+  "lastSeen" : "2026-11-16T13:38:53.854753477Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260720_163911__.sql" ],
+  "details" : "infoSchemaColumns: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [character_maximum_length, udt_name] in {table_catalog=postgres, table_schema=public, table_name=v_employee_project_summary, column_name=latest_active_project, ordinal_position=8, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=text, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=8, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=NO}\n      character_maximum_length: postgres=null, cedar=200\n      udt_name: postgres=text, cedar=varchar\n"
+}

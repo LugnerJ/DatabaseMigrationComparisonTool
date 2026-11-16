@@ -4,6 +4,7 @@ package IDP_Jonas.service;
 import IDP_Jonas.execution.MigrationExecutor;
 import IDP_Jonas.execution.MigrationResult;
 import IDP_Jonas.llm.LlmClient;
+import IDP_Jonas.llm.LlmResponses;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -77,7 +78,7 @@ public class MigrationSqlGenerationService {
                 rawSql = askLlmToFixSql(cleanSql, errorMessage, targetModel);
             }
 
-            cleanSql = sanitizeSqlOutput(rawSql);
+            cleanSql = LlmResponses.extractSql(rawSql);
             errorMessage = validateSqlAgainstPostgres(cleanSql);
 
             if (errorMessage == null) {
@@ -119,19 +120,6 @@ public class MigrationSqlGenerationService {
         );
         log.info("Prompt to fix broken SQL:\n{}", prompt);
         return llmClient.complete(systemPrompt, prompt, targetModel);
-    }
-
-    private String sanitizeSqlOutput(String rawOutput) {
-        String cleaned = rawOutput.trim();
-        if (cleaned.startsWith("```sql")) {
-            cleaned = cleaned.substring(6);
-        } else if (cleaned.startsWith("```")) {
-            cleaned = cleaned.substring(3);
-        }
-        if (cleaned.endsWith("```")) {
-            cleaned = cleaned.substring(0, cleaned.length() - 3);
-        }
-        return cleaned.trim();
     }
 
     private void saveSqlToFile(String sql) {

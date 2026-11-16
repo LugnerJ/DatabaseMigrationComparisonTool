@@ -2,6 +2,7 @@ package IDP_Jonas.reduce;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -143,5 +144,121 @@ class ReducerTest {
         Reducer.Result result = new Reducer(statements -> new Reducer.Verdict(false, -1, "same"), message -> { })
                 .reduce(List.of("x"));
         assertThat(result.status()).isEqualTo(Reducer.Status.NOT_REPRODUCED);
+    }
+
+    /** Oracle for the LLM tests: the bug needs "t" and "bug", "bug" has to be the last statement. */
+    private static final Reducer.Oracle NEEDS_T_AND_BUG = statements -> {
+        int bug = statements.indexOf("bug");
+        boolean reproduces = bug >= 0 && statements.contains("t");
+        return new Reducer.Verdict(reproduces, reproduces ? bug : -1, reproduces ? "bug at " + bug : "ok");
+    };
+
+    /** Mechanically irreducible: "a1".."a6" have to stay together unless the proposer merges them. */
+    private static Reducer.Oracle needsAllOrMerged(List<String> group) {
+        return statements -> {
+            int bug = statements.indexOf("bug");
+            boolean reproduces = bug >= 0 && (statements.containsAll(group) || statements.contains("merged"));
+            return new Reducer.Verdict(reproduces, reproduces ? bug : -1, reproduces ? "bug" : "ok");
+        };
+    }
+
+    @Test
+    void llmProposalsAreOnlyUsedAfterMechanicalReductionAndShrunkAgain() {
+        List<String> group = List.of("a1", "a2", "a3", "a4", "a5", "a6");
+        List<String> migration = new ArrayList<>(group);
+        migration.add("bug");
+        List<List<String>> asked = new ArrayList<>();
+        Reducer.CandidateProposer proposer = (current, rejected) -> {
+            asked.add(current);
+            return List.of("noise", "merged", "bug");
+        };
+
+        Reducer.Result result = new Reducer(needsAllOrMerged(group), message -> { }, proposer, Reducer.LlmLimits.DEFAULT)
+                .reduce(migration);
+
+        assertThat(asked).containsExactly(migration);
+        assertThat(result.reproducer()).containsExactly("merged", "bug");
+        assertThat(result.llm()).isEqualTo(new Reducer.LlmStats(1, 1, "reached 2 statements"));
+        assertThat(result.verified()).isTrue();
+    }
+
+    @Test
+    void llmLoopStopsAfterAttemptsWithoutProgressAndOnlyTestsSmallerCandidates() {
+        List<String> group = List.of("a1", "a2", "a3", "a4", "a5", "a6");
+        List<String> migration = new ArrayList<>(group);
+        migration.add("bug");
+        AtomicInteger oracleRuns = new AtomicInteger();
+        Reducer.Oracle oracle = statements -> {
+            oracleRuns.incrementAndGet();
+            return needsAllOrMerged(group).test(statements);
+        };
+        List<Integer> rejectionsSeen = new ArrayList<>();
+        Reducer.CandidateProposer proposer = (current, rejected) -> {
+            rejectionsSeen.add(rejected.size());
+            return rejected.size() == 0
+                    ? List.of("x1", "x2", "x3", "x4", "x5", "x6", "x7", "bug") // bigger, never tested
+                    : List.of("a1", "bug");                                   // smaller, but does not reproduce
+        };
+        Reducer mechanicalOnly = new Reducer(oracle, message -> { });
+        mechanicalOnly.reduce(migration);
+        int mechanicalRuns = oracleRuns.getAndSet(0);
+
+        Reducer.Result result = new Reducer(oracle, message -> { }, proposer, Reducer.LlmLimits.DEFAULT).reduce(migration);
+
+        assertThat(rejectionsSeen).containsExactly(0, 1, 2);
+        assertThat(result.llm().calls()).isEqualTo(3);
+        assertThat(result.llm().accepted()).isZero();
+        assertThat(result.llm().stopReason()).isEqualTo("3 calls in a row without progress");
+        assertThat(result.reproducer()).isEqualTo(migration);
+        // "a1; bug" is tested once (or answered from the cache), the bigger candidate never
+        assertThat(oracleRuns.get()).isLessThanOrEqualTo(mechanicalRuns + 1);
+    }
+
+    @Test
+    void llmLoopRespectsCallLimitTimeLimitAndTarget() {
+        List<String> big = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            big.add("a" + i);
+        }
+        big.add("bug");
+        List<String> group = big.subList(0, 10);
+        AtomicInteger calls = new AtomicInteger();
+        // every call merges one statement more, so there is always progress
+        Reducer.CandidateProposer merging = (current, rejected) -> {
+            calls.incrementAndGet();
+            List<String> next = new ArrayList<>(current.subList(2, current.size()));
+            next.add(0, "merged");
+            return next;
+        };
+
+        Reducer.Result byCalls = new Reducer(needsAllOrMerged(group), message -> { }, merging,
+                new Reducer.LlmLimits(2, 3, Duration.ofMinutes(5), 0)).reduce(big);
+        assertThat(byCalls.llm().stopReason()).isEqualTo("used all 2 calls");
+
+        Reducer.Result byTime = new Reducer(needsAllOrMerged(group), message -> { }, merging,
+                new Reducer.LlmLimits(8, 3, Duration.ZERO, 0)).reduce(big);
+        assertThat(byTime.llm().calls()).isZero();
+        assertThat(byTime.llm().stopReason()).startsWith("time limit");
+
+        Reducer.Result byTarget = new Reducer(NEEDS_T_AND_BUG, message -> { }, merging, Reducer.LlmLimits.DEFAULT)
+                .reduce(List.of("x", "t", "y", "bug"));
+        assertThat(byTarget.reproducer()).containsExactly("t", "bug");
+        assertThat(byTarget.llm()).isEqualTo(new Reducer.LlmStats(0, 0, "reached 2 statements"));
+    }
+
+    @Test
+    void failingProposerCountsAsNoProgress() {
+        List<String> group = List.of("a1", "a2", "a3", "a4", "a5", "a6");
+        List<String> migration = new ArrayList<>(group);
+        migration.add("bug");
+        Reducer.CandidateProposer failing = (current, rejected) -> {
+            throw new IllegalStateException("rate limited");
+        };
+
+        Reducer.Result result = new Reducer(needsAllOrMerged(group), message -> { }, failing, Reducer.LlmLimits.DEFAULT)
+                .reduce(migration);
+
+        assertThat(result.llm()).isEqualTo(new Reducer.LlmStats(3, 0, "3 calls in a row without progress"));
+        assertThat(result.reproducer()).isEqualTo(migration);
     }
 }

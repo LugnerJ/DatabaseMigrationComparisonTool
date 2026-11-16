@@ -1,0 +1,17 @@
+{
+  "signatureId" : "cedar_failure__3f000__drop_function__schema_does_not_exist__bde49421",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|3F000|DROP FUNCTION|schema \"?\" does not exist",
+  "status" : "REGISTERED",
+  "signature" : {
+    "sqlState" : "3F000",
+    "statementType" : "DROP FUNCTION",
+    "messagePattern" : "schema \"?\" does not exist"
+  },
+  "firstMigration" : "V20261112_145445__.sql",
+  "firstSeen" : "2026-11-16T13:20:19.037296780Z",
+  "lastSeen" : "2026-11-16T18:48:33.311700743Z",
+  "hitCount" : 7,
+  "migrations" : [ "V20261112_145445__.sql", "V20261112_150531__.sql", "V20260820_154016__.sql", "V20260820_174414__.sql", "V20260820_172614__.sql", "V20260813_135115__.sql", "V20260820_172752__.sql" ],
+  "details" : "Statement 3 of 85 failed [3F000]: ERROR: schema \"app_core\" does not exist\n  Detail: at: DROP FUNCTION IF EXISTS app_core.fn_order_total(bigint) *error* \n  Hint: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nDROP FUNCTION IF EXISTS app_core.fn_order_total(bigint)"
+}

@@ -1,0 +1,17 @@
+{
+  "signatureId" : "cedar_failure__0lp01__revoke_on_table__invalid_privilege_type_insert_delete_tru__d31a808a",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0LP01|REVOKE ON TABLE|invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER",
+  "status" : "REGISTERED",
+  "signature" : {
+    "sqlState" : "0LP01",
+    "statementType" : "REVOKE ON TABLE",
+    "messagePattern" : "invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER"
+  },
+  "firstMigration" : "V20260918_155655__.sql",
+  "firstSeen" : "2026-11-16T20:09:57.823930387Z",
+  "lastSeen" : "2026-11-16T20:09:57.823930387Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260918_155655__.sql" ],
+  "details" : "Statement 50 of 53 failed [0LP01]: ERROR: invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER\n  Detail: at: REVOKE ALL PRIVILEGES *error*  ON\nREVOKE ALL PRIVILEGES ON\n    public.organizations_organization_id_seq,\n    public.addresses_address_id_seq,\n    public.customers_customer_id_seq,\n    public.categories_category_id_seq,\n    public.products_product_id_seq,\n    public.warehouses_warehouse_id_seq,\n    public.inventory_movements_movement_id_seq,\n    public.orders_order_id_seq,\n    public.order_items_order_item_id_seq,\n    public.audit_events_audit_event_id_seq\nFROM app_reader"
+}

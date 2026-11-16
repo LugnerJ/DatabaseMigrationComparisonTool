@@ -23,8 +23,10 @@ import java.util.stream.Stream;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * One folder per bug signature: {@code <root>/<signature-id>/} with {@code meta.json}, {@code original.sql} and later
- * {@code reproducer.sql}.
+ * One folder per bug signature: {@code <root>/<category>/<signature-id>/} with {@code meta.json},
+ * {@code original.sql} and later {@code reproducer.sql}. The category separates failed executions
+ * ({@value #EXECUTION_FAILURES_DIR}: Cedar or only Postgres fails) from system table mismatches
+ * ({@value #STATE_MISMATCHES_DIR}: both succeed, catalog delta differs).
  * <p>
  * {@link Files#createDirectory} is the claim: only the first migration with a new signature creates the folder and
  * stores its SQL. Later hits only add their migration name to meta.json and increase the counter (each migration is
@@ -36,6 +38,16 @@ public class BugRegistry {
     public static final String META_FILE = "meta.json";
     public static final String ORIGINAL_FILE = "original.sql";
     public static final String REPRODUCER_FILE = "reproducer.sql";
+    /** Reduced, but did not reproduce in fresh containers; kept for debugging, never counts as a reproducer. */
+    public static final String UNVERIFIED_REPRODUCER_FILE = "reproducer.unverified.sql";
+    /** Status of a bug that has not been reduced yet; afterwards meta.json holds the outcome, DONE on success. */
+    public static final String STATUS_REGISTERED = "REGISTERED";
+    public static final String STATUS_DONE = "DONE";
+    /** Parent folder of {@link BugSignature.Kind#CEDAR_FAILURE} and {@link BugSignature.Kind#POSTGRES_ONLY_FAILURE}. */
+    public static final String EXECUTION_FAILURES_DIR = "execution_failures";
+    /** Parent folder of {@link BugSignature.Kind#STATE_MISMATCH}. */
+    public static final String STATE_MISMATCHES_DIR = "state_mismatches";
+    private static final List<String> CATEGORY_DIRS = List.of(EXECUTION_FAILURES_DIR, STATE_MISMATCHES_DIR);
     private static final String LOCK_FILE = ".lock";
 
     /** FileLock is per process, so threads of the same JVM have to be serialized separately. */
@@ -52,6 +64,24 @@ public class BugRegistry {
         return root;
     }
 
+    public static String categoryOf(BugSignature.Kind kind) {
+        return kind == BugSignature.Kind.STATE_MISMATCH ? STATE_MISMATCHES_DIR : EXECUTION_FAILURES_DIR;
+    }
+
+    /** Folder of a signature, whether or not it is registered yet. */
+    public Path directoryOf(BugSignature signature) {
+        return root.resolve(categoryOf(signature.kind())).resolve(signature.id());
+    }
+
+    /** Folder of a registered signature id, searched in all categories. */
+    public Path directoryOf(String signatureId) {
+        return CATEGORY_DIRS.stream()
+                .map(category -> root.resolve(category).resolve(signatureId))
+                .filter(Files::isDirectory)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unknown bug " + signatureId + " in " + root));
+    }
+
     /**
      * @param isNew    true if this call claimed the signature
      * @param hitCount number of distinct migrations that hit this signature so far
@@ -66,10 +96,10 @@ public class BugRegistry {
      */
     public Registration register(BugSignature signature, String migrationName, String sql, String details) {
         String id = signature.id();
-        Path directory = root.resolve(id);
+        Path directory = directoryOf(signature);
         JVM_LOCK.lock();
         try {
-            Files.createDirectories(root);
+            Files.createDirectories(directory.getParent());
             try (FileChannel channel = FileChannel.open(root.resolve(LOCK_FILE),
                     StandardOpenOption.CREATE, StandardOpenOption.WRITE);
                  FileLock ignored = channel.lock()) {
@@ -118,23 +148,26 @@ public class BugRegistry {
 
     /** A registered bug as stored on disk. */
     public record RegisteredBug(Path directory, String signatureId, BugSignature.Kind kind, String canonical,
-                                String firstMigration, String originalSql) {
+                                String firstMigration, String details, String status, String originalSql) {
     }
 
-    /** All registered bugs, sorted by signature id. */
+    /** All registered bugs: execution failures first, then state mismatches, each sorted by signature id. */
     public List<RegisteredBug> list() {
-        if (!Files.isDirectory(root)) {
-            return List.of();
-        }
-        try (Stream<Path> directories = Files.list(root)) {
-            List<RegisteredBug> bugs = new ArrayList<>();
-            for (Path directory : directories.filter(path -> Files.isRegularFile(path.resolve(META_FILE))).sorted().toList()) {
-                bugs.add(read(directory));
+        List<RegisteredBug> bugs = new ArrayList<>();
+        for (String category : CATEGORY_DIRS) {
+            Path categoryDir = root.resolve(category);
+            if (!Files.isDirectory(categoryDir)) {
+                continue;
             }
-            return bugs;
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not list " + root, e);
+            try (Stream<Path> directories = Files.list(categoryDir)) {
+                for (Path directory : directories.filter(path -> Files.isRegularFile(path.resolve(META_FILE))).sorted().toList()) {
+                    bugs.add(read(directory));
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException("Could not list " + categoryDir, e);
+            }
         }
+        return bugs;
     }
 
     public RegisteredBug read(Path directory) {
@@ -142,29 +175,35 @@ public class BugRegistry {
             JsonNode meta = objectMapper.readTree(directory.resolve(META_FILE).toFile());
             return new RegisteredBug(directory, meta.path("signatureId").asText(),
                     BugSignature.Kind.valueOf(meta.path("kind").asText()), meta.path("canonical").asText(),
-                    meta.path("firstMigration").asText(), Files.readString(directory.resolve(ORIGINAL_FILE)));
+                    meta.path("firstMigration").asText(), meta.path("details").asText(""),
+                    meta.path("status").asText(STATUS_REGISTERED), Files.readString(directory.resolve(ORIGINAL_FILE)));
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read bug " + directory, e);
         }
     }
 
     /**
-     * Stores the outcome of a reduction as {@code reduction} in meta.json and, if given, the reproducer.
+     * Stores the outcome of a reduction as {@code reduction} in meta.json, sets {@code status} and writes the
+     * reproducer. Only with status {@link #STATUS_DONE} it becomes reproducer.sql; any other status removes an older
+     * reproducer.sql and keeps the SQL, if given, as reproducer.unverified.sql.
      *
-     * @param reproducerSql null if no reproducer was found (e.g. flaky); an older reproducer.sql is then removed
+     * @param status        {@link #STATUS_DONE} once the reproducer passed the final check in fresh containers
+     * @param reproducerSql null if no reproducer was found (e.g. flaky)
      */
-    public void storeReduction(Path directory, String reproducerSql, Map<String, Object> reduction) {
+    public void storeReduction(Path directory, String status, String reproducerSql, Map<String, Object> reduction) {
         JVM_LOCK.lock();
         try (FileChannel channel = FileChannel.open(root.resolve(LOCK_FILE),
                 StandardOpenOption.CREATE, StandardOpenOption.WRITE);
              FileLock ignored = channel.lock()) {
             Path reproducer = directory.resolve(REPRODUCER_FILE);
-            if (reproducerSql == null) {
-                Files.deleteIfExists(reproducer);
-            } else {
-                Files.writeString(reproducer, reproducerSql);
+            Path unverified = directory.resolve(UNVERIFIED_REPRODUCER_FILE);
+            Files.deleteIfExists(reproducer);
+            Files.deleteIfExists(unverified);
+            if (reproducerSql != null) {
+                Files.writeString(STATUS_DONE.equals(status) ? reproducer : unverified, reproducerSql);
             }
             ObjectNode meta = (ObjectNode) objectMapper.readTree(directory.resolve(META_FILE).toFile());
+            meta.put("status", status);
             ObjectNode node = objectMapper.valueToTree(reduction);
             node.put("reducedAt", Instant.now().toString());
             meta.set("reduction", node);
@@ -181,6 +220,7 @@ public class BugRegistry {
         meta.put("signatureId", signature.id());
         meta.put("kind", signature.kind().name());
         meta.put("canonical", signature.canonical());
+        meta.put("status", STATUS_REGISTERED);
         ObjectNode fields = meta.putObject("signature");
         if (signature.kind() == BugSignature.Kind.STATE_MISMATCH) {
             fields.put("table", signature.table());

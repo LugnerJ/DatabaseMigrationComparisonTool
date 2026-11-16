@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__42883__create_table__unsupported_argument_types_unknown_times__bdf55875",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42883|CREATE TABLE|unsupported argument types (unknown, timestamptz) in call to date_part",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42883",
+    "statementType" : "CREATE TABLE",
+    "messagePattern" : "unsupported argument types (unknown, timestamptz) in call to date_part"
+  },
+  "firstMigration" : "V20260711_154014__.sql",
+  "firstSeen" : "2026-11-16T13:57:22.948532204Z",
+  "lastSeen" : "2026-11-16T13:57:22.948532204Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260711_154014__.sql" ],
+  "details" : "Statement 21 of 38 failed [42883]: ERROR: unsupported argument types (unknown, timestamptz) in call to date_part\n  Detail: at:             WHEN date_part('hour', now()) *error*  BETWEEN 6 AND 18 THEN 'day'\n  Hint: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nCREATE TABLE public.event_logs (\n    event_id BIGSERIAL PRIMARY KEY,\n    session_id UUID NOT NULL REFERENCES public.sessions(session_id),\n    event_name TEXT NOT NULL,\n    payload JSON,\n    recorded_at TIMESTAMPTZ NOT NULL DEFAULT now(),\n    severity INTEGER NOT NULL DEFAULT (1 + floor(random() * 5)::int),\n    region TEXT NOT NULL DEFAULT (\n        CASE\n            WHEN date_part('hour', now()) BETWEEN 6 AND 18 THEN 'day'\n            ELSE 'night'\n        END\n    ),\n    meta_hash TEXT NOT NULL DEFAULT md5(clock_timestamp()::text || random()::text),\n    supplemental_info TEXT,\n    source_system TEXT NOT NULL DEFAULT 'migration',\n    is_suppressed BOOLEAN NOT NULL DEFAULT FALSE,\n    notes TEXT,\n    calculated_metric NUMERIC(9,6) NOT NULL DEFAULT round((\n        (\n            (random() * 2)::numeric\n            + ((extract(epoch FROM now())::numeric / 86400)::numeric)\n            - ((floor(random() * 10)::numeric) / 7)\n        )::numeric\n    )::numeric, 6),\n    aggregated_flag BOOLEAN NOT NULL DEFAULT FALSE,\n    CONSTRAINT event_logs_severity_range CHECK (severity BETWEEN 1 AND 5)\n)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 38,
+    "reproducerStatements" : 1,
+    "originalLength" : 10256,
+    "reproducerLength" : 186,
+    "oracleRuns" : 48,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 38 -> 21 statements", "c. round 1: 21 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 14 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 11 -> 1", "d. statement 2: clauses of column session_id 2 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 15 -> 1", "d. statement 3: clauses of column region 2 -> 1", "d. round 1: 2976 -> 320 characters", "c. round 2: 3 -> 1 statements", "d. round 2: 187 -> 187 characters", "c. round 3: 1 -> 1 statements", "d. round 3: 187 -> 187 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 1526,
+    "reducedAt" : "2026-11-16T14:22:49.107880441Z"
+  }
+}

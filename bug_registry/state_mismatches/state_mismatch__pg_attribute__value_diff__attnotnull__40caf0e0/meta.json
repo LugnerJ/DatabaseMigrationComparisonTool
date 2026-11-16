@@ -1,0 +1,17 @@
+{
+  "signatureId" : "state_mismatch__pg_attribute__value_diff__attnotnull__40caf0e0",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|pg_attribute|VALUE_DIFF|attnotnull",
+  "status" : "REGISTERED",
+  "signature" : {
+    "table" : "pg_attribute",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "attnotnull" ]
+  },
+  "firstMigration" : "V20260813_123426__.sql",
+  "firstSeen" : "2026-11-16T13:06:56.015845954Z",
+  "lastSeen" : "2026-11-16T13:06:56.015845954Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260813_123426__.sql" ],
+  "details" : "pg_attribute: 0 missing in Cedar, 0 extra in Cedar, 3 with different values\n  ~ [attnotnull] in {nspname=public, relname=archive_employees, attnum=1, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n      attnotnull: postgres=false, cedar=true\n  ~ [attnotnull] in {nspname=public, relname=archive_projects, attnum=1, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n      attnotnull: postgres=false, cedar=true\n  ~ [attnotnull] in {nspname=public, relname=archive_projects, attnum=2, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n      attnotnull: postgres=false, cedar=true\n"
+}

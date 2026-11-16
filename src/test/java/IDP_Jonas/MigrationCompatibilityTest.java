@@ -7,7 +7,10 @@ import IDP_Jonas.execution.MigrationResult;
 import IDP_Jonas.execution.MigrationExecutionException;
 import IDP_Jonas.execution.MigrationExecutor;
 import IDP_Jonas.execution.SqlScriptSplitter;
+import IDP_Jonas.llm.LlmClient;
 import IDP_Jonas.reduce.DatabaseResetter;
+import IDP_Jonas.reduce.LlmCandidateProposer;
+import IDP_Jonas.reduce.LlmClients;
 import IDP_Jonas.reduce.Reducer;
 import IDP_Jonas.reduce.ReproducerOracle;
 import IDP_Jonas.state.DatabaseState;
@@ -19,6 +22,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.convert.DurationStyle;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.containers.GenericContainer;
@@ -47,23 +51,39 @@ class MigrationCompatibilityTest {
     private static final Duration STATEMENT_TIMEOUT = Duration.ofSeconds(120);
     private static final Duration REDUCTION_STATEMENT_TIMEOUT = Duration.ofSeconds(30);
     private static final Pattern MISSING_TYPE = Pattern.compile("type \"[^\"]*\" does not exist");
-    private static final BugRegistry BUG_REGISTRY = new BugRegistry(Paths.get(System.getProperty("bugRegistry.dir", "bug_registry")));
+    /** Reduce a new bug right after it was found; {@code -DbugRegistry.autoReduce=false} turns it off. */
+    private static final boolean AUTO_REDUCE =
+            !"false".equalsIgnoreCase(System.getProperty("bugRegistry.autoReduce", "true"));
+    private static final BugRegistry BUG_REGISTRY =new BugRegistry(Paths.get(System.getProperty("bugRegistry.dir", "bug_registry")));
 
     private final String dbPassword = System.getenv().getOrDefault("CEDAR_PASSWORD", "iAmAHighlySecure!Password!1");
     private final String licenseKey = System.getenv("MY_LICENSE_KEY");
 
-    PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
-            .withDatabaseName("postgres")
-            .withUsername("postgres")
-            .withPassword("iAmAHighlySecure!Password!1")
-            .withTmpFs(Map.of("/var/lib/postgresql/data", "rw"))
-            .withCommand("postgres", "-c", "fsync=off", "-c", "full_page_writes=off");
-    GenericContainer<?> cedar = new GenericContainer<>(DockerImageName.parse("cedardb/cedardb"))
-            .withExposedPorts(5432)
-            .withEnv("CEDAR_PASSWORD", dbPassword)
-            .withEnv("LICENSE_KEY", licenseKey)
-            .withStartupTimeout(Duration.ofSeconds(30))
-            .waitingFor(Wait.forListeningPort());
+    PostgreSQLContainer<?> postgres = newPostgresContainer();
+    GenericContainer<?> cedar = newCedarContainer();
+
+    private static PostgreSQLContainer<?> newPostgresContainer() {
+        return new PostgreSQLContainer<>("postgres:16-alpine")
+                .withDatabaseName("postgres")
+                .withUsername("postgres")
+                .withPassword("iAmAHighlySecure!Password!1")
+                .withTmpFs(Map.of("/var/lib/postgresql/data", "rw"))
+                .withCommand("postgres", "-c", "fsync=off", "-c", "full_page_writes=off");
+    }
+
+    private GenericContainer<?> newCedarContainer() {
+        return new GenericContainer<>(DockerImageName.parse("cedardb/cedardb"))
+                .withExposedPorts(5432)
+                .withEnv("CEDAR_PASSWORD", dbPassword)
+                .withEnv("LICENSE_KEY", licenseKey)
+                .withStartupTimeout(Duration.ofSeconds(30))
+                .waitingFor(Wait.forListeningPort());
+    }
+
+    private String cedarJdbcUrl(GenericContainer<?> cedarContainer) {
+        return "jdbc:postgresql://" + cedarContainer.getHost() + ":" + cedarContainer.getFirstMappedPort()
+                + "/postgres?user=postgres&password=" + dbPassword;
+    }
 
     private NamedParameterJdbcTemplate postgresTemplate;
     private NamedParameterJdbcTemplate cedarTemplate;
@@ -73,9 +93,8 @@ class MigrationCompatibilityTest {
     @BeforeEach
     void setUpDatabases() {
         Startables.deepStart(postgres, cedar).join();
-        String cedarJdbcUrl = "jdbc:postgresql://" + cedar.getHost() + ":" + cedar.getFirstMappedPort() + "/postgres?user=postgres&password=" + dbPassword;
         DriverManagerDataSource postgresDataSource = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
-        DriverManagerDataSource cedarDataSource = new DriverManagerDataSource(cedarJdbcUrl);
+        DriverManagerDataSource cedarDataSource = new DriverManagerDataSource(cedarJdbcUrl(cedar));
 
         postgresTemplate = new NamedParameterJdbcTemplate(postgresDataSource);
         cedarTemplate = new NamedParameterJdbcTemplate(cedarDataSource);
@@ -175,27 +194,70 @@ class MigrationCompatibilityTest {
         System.out.println("Current test file: " + sqlFilePath);
 
         String sqlQuery = Files.readString(sqlFilePath);
+        Resetters resetters = captureBaselineForAutoReduction();
         Detection detection = runAndDetect(sqlQuery);
-        registerBugs(sqlFilePath, sqlQuery, detection);
+        List<BugRegistry.Registration> registrations = registerBugs(sqlFilePath, sqlQuery, detection);
 
-        MigrationResult postgresResult = detection.postgres();
-        MigrationResult cedarResult = detection.cedar();
-        if (!postgresResult.isSuccessful()) {
-            if (!cedarResult.isSuccessful()) {
-                // invalid migration, not a Cedar bug
-                throw new MigrationExecutionException(postgresResult);
+        try {
+            MigrationResult postgresResult = detection.postgres();
+            MigrationResult cedarResult = detection.cedar();
+            if (!postgresResult.isSuccessful()) {
+                if (!cedarResult.isSuccessful()) {
+                    // invalid migration, not a Cedar bug
+                    throw new MigrationExecutionException(postgresResult);
+                }
+                Assertions.fail("Postgres failed but Cedar succeeded: " + postgresResult.errorDescription());
             }
-            Assertions.fail("Postgres failed but Cedar succeeded: " + postgresResult.errorDescription());
-        }
-        if (!cedarResult.isSuccessful()) {
-            handleCedarFailure(sqlFilePath, cedarResult);
-        }
+            if (!cedarResult.isSuccessful()) {
+                handleCedarFailure(sqlFilePath, cedarResult);
+            }
 
-        assertDatabaseStability(cedarTemplate, "cedar");
-        assertDatabaseStability(postgresTemplate, "postgres");
-        assertNoDiff(detection.diff());
+            assertDatabaseStability(cedarTemplate, "cedar");
+            assertDatabaseStability(postgresTemplate, "postgres");
+            assertNoDiff(detection.diff());
 
-        moveSqlFile(sqlFilePath, "migrations_success", "successful execution");
+            moveSqlFile(sqlFilePath, "migrations_success", "successful execution");
+        } finally {
+            // after the checks, because the reduction resets the databases the checks look at
+            autoReduceNewBugs(registrations, resetters);
+        }
+    }
+
+    /** Both resetters, or null if auto reduction is off. */
+    private record Resetters(DatabaseResetter postgres, DatabaseResetter cedar) {
+    }
+
+    /**
+     * New bugs are reduced right after the test that found them, unless {@code -DbugRegistry.autoReduce=false}.
+     * The resetters have to take their baseline before the migration runs, while the databases are still clean.
+     */
+    private Resetters captureBaselineForAutoReduction() {
+        if (!AUTO_REDUCE) {
+            return null;
+        }
+        return new Resetters(new DatabaseResetter(postgresTemplate), new DatabaseResetter(cedarTemplate));
+    }
+
+    /**
+     * Reduces every bug this migration registered first, on the same containers. A failing reduction is logged and
+     * stored in meta.json, but never hides the outcome of the compatibility test itself.
+     */
+    private void autoReduceNewBugs(List<BugRegistry.Registration> registrations, Resetters resetters) {
+        if (resetters == null) {
+            return;
+        }
+        for (BugRegistry.Registration registration : registrations) {
+            if (!registration.isNew()) {
+                continue;
+            }
+            try {
+                ReductionOutcome outcome = reduceAndStore(BUG_REGISTRY.read(registration.directory()),
+                        resetters.postgres(), resetters.cedar());
+                System.out.println("Auto reduction of " + registration.signatureId() + ": " + outcome.status());
+            } catch (RuntimeException e) {
+                System.out.println("Auto reduction of " + registration.signatureId() + " failed: " + e);
+            }
+        }
     }
 
     /**
@@ -207,8 +269,9 @@ class MigrationCompatibilityTest {
     @EnabledIfSystemProperty(named = "bugRegistry.fill", matches = "true")
     void fillBugRegistryFromKnownIssues(Path sqlFilePath) throws Exception {
         String sqlQuery = Files.readString(sqlFilePath);
+        Resetters resetters = captureBaselineForAutoReduction();
         Detection detection = runAndDetect(sqlQuery);
-        registerBugs(sqlFilePath, sqlQuery, detection);
+        autoReduceNewBugs(registerBugs(sqlFilePath, sqlQuery, detection), resetters);
         if (detection.signatures().isEmpty()) {
             Assumptions.abort(detection.postgres().isSuccessful()
                     ? "No divergence any more, Postgres and Cedar behave the same"
@@ -226,38 +289,106 @@ class MigrationCompatibilityTest {
     }
 
     /**
-     * Reduces every registered bug without reproducer.sql to a minimal reproducer (oracle + mechanical reduction).
+     * Reduces every registered bug without reproducer.sql to a minimal reproducer: oracle + mechanical reduction,
+     * optionally followed by the LLM loop, then a final check in fresh containers. Only a reproducer that passes the
+     * final check is written as reproducer.sql with status DONE.
      * Run with {@code mvn test -Dtest='MigrationCompatibilityTest#reduceRegisteredBug' -DbugRegistry.reduce=true},
-     * optionally {@code -DbugRegistry.only=<part of the signature id>} and {@code -DbugRegistry.reduceAll=true} to
-     * redo bugs that already have a reproducer.
+     * optionally {@code -DbugRegistry.only=<part of the signature id>}, {@code -DbugRegistry.reduceAll=true} to
+     * redo bugs that already have a reproducer, {@code -DbugRegistry.llm=true} to enable the LLM loop (provider and
+     * model from application.yaml, overridable with e.g. {@code -Dllm.provider=openrouter}) and
+     * {@code -DbugRegistry.timeLimit=20m} for the time limit per bug.
      */
     @ParameterizedTest(name = "Reduce {0}")
     @MethodSource("provideBugsToReduce")
     @EnabledIfSystemProperty(named = "bugRegistry.reduce", matches = "true")
     void reduceRegisteredBug(String signatureId) {
-        BugRegistry.RegisteredBug bug = BUG_REGISTRY.read(BUG_REGISTRY.root().resolve(signatureId));
-        Detection.Database postgres = new Detection.Database(postgresTemplate,
-                new MigrationExecutor(postgresTemplate.getJdbcTemplate().getDataSource(), TRANSACTION_MODE, REDUCTION_STATEMENT_TIMEOUT));
-        Detection.Database cedar = new Detection.Database(cedarTemplate,
-                new MigrationExecutor(cedarTemplate.getJdbcTemplate().getDataSource(), TRANSACTION_MODE, REDUCTION_STATEMENT_TIMEOUT));
-        DatabaseResetter postgresResetter = new DatabaseResetter(postgresTemplate);
-        DatabaseResetter cedarResetter = new DatabaseResetter(cedarTemplate);
-        ReproducerOracle oracle = new ReproducerOracle(bug.kind(), bug.canonical(),
-                postgres, postgresResetter, cedar, cedarResetter);
-
-        long start = System.nanoTime();
-        Reducer.Result result = new Reducer(oracle, message -> System.out.println(signatureId + ": " + message))
-                .reduce(SqlScriptSplitter.splitIntoStatements(bug.originalSql()));
-        Map<String, Object> meta = new LinkedHashMap<>(result.toMeta());
-        meta.put("seconds", Duration.ofNanos(System.nanoTime() - start).toSeconds());
-        meta.put("hardResets", Map.of("postgres", postgresResetter.hardResets(), "cedar", cedarResetter.hardResets()));
-
-        String reproducer = result.status() == Reducer.Status.REDUCED ? renderReproducer(bug, result) : null;
-        BUG_REGISTRY.storeReduction(bug.directory(), reproducer, meta);
+        BugRegistry.RegisteredBug bug = BUG_REGISTRY.read(BUG_REGISTRY.directoryOf(signatureId));
+        ReductionOutcome outcome = reduceAndStore(bug,
+                new DatabaseResetter(postgresTemplate), new DatabaseResetter(cedarTemplate));
+        Reducer.Result result = outcome.result();
         if (result.status() != Reducer.Status.REDUCED) {
             Assumptions.abort(result.status() + ": " + result.log().get(result.log().size() - 1));
         }
-        assertThat(result.verified()).as("reproducer reproduces on two fresh runs").isTrue();
+        assertThat(outcome.status())
+                .as("reproducer reproduces on two runs and in fresh containers: " + outcome.meta().get("freshCheck"))
+                .isEqualTo(BugRegistry.STATUS_DONE);
+    }
+
+    /** @param status what was stored in meta.json, {@link BugRegistry#STATUS_DONE} on success */
+    private record ReductionOutcome(Reducer.Result result, String status, Map<String, Object> meta) {
+    }
+
+    /**
+     * Reduces one registered bug and stores the outcome (and the reproducer, if any) in its folder.
+     *
+     * @param postgresResetter must have taken its baseline on a clean database
+     */
+    private ReductionOutcome reduceAndStore(BugRegistry.RegisteredBug bug, DatabaseResetter postgresResetter,
+                                            DatabaseResetter cedarResetter) {
+        String signatureId = bug.signatureId();
+        ReproducerOracle oracle = new ReproducerOracle(bug.kind(), bug.canonical(),
+                reductionDatabase(postgresTemplate), postgresResetter, reductionDatabase(cedarTemplate), cedarResetter);
+
+        Reducer.CandidateProposer proposer = null;
+        if (Boolean.getBoolean("bugRegistry.llm")) {
+            LlmClient client = LlmClients.fromConfiguration();
+            proposer = new LlmCandidateProposer(client, client.defaultModel(), bug.kind(), bug.canonical(), bug.details());
+        }
+        Reducer.LlmLimits limits = new Reducer.LlmLimits(
+                Reducer.LlmLimits.DEFAULT.maxCalls(), Reducer.LlmLimits.DEFAULT.maxCallsWithoutProgress(),
+                DurationStyle.detectAndParse(System.getProperty("bugRegistry.timeLimit", "20m")),
+                Reducer.LlmLimits.DEFAULT.targetStatements());
+
+        long start = System.nanoTime();
+        Reducer.Result result = new Reducer(oracle, message -> System.out.println(signatureId + ": " + message),
+                proposer, limits).reduce(SqlScriptSplitter.splitIntoStatements(bug.originalSql()));
+        Map<String, Object> meta = new LinkedHashMap<>(result.toMeta());
+        meta.put("hardResets", Map.of("postgres", postgresResetter.hardResets(), "cedar", cedarResetter.hardResets()));
+
+        String status;
+        if (result.status() != Reducer.Status.REDUCED) {
+            status = result.status().name();
+        } else if (!result.verified()) {
+            status = "NOT_VERIFIED";
+        } else {
+            String freshOutcome = checkInFreshContainers(bug, result.reproducer());
+            meta.put("freshCheck", freshOutcome == null ? "reproduced" : freshOutcome);
+            status = freshOutcome == null ? BugRegistry.STATUS_DONE : "FRESH_CHECK_FAILED";
+        }
+        meta.put("seconds", Duration.ofNanos(System.nanoTime() - start).toSeconds());
+        System.out.println(signatureId + ": " + status);
+
+        String reproducer = result.reproducer() == null ? null : renderReproducer(bug, result);
+        BUG_REGISTRY.storeReduction(bug.directory(), status, reproducer, meta);
+        return new ReductionOutcome(result, status, meta);
+    }
+
+    private static Detection.Database reductionDatabase(NamedParameterJdbcTemplate template) {
+        return new Detection.Database(template,
+                new MigrationExecutor(template.getJdbcTemplate().getDataSource(), TRANSACTION_MODE, REDUCTION_STATEMENT_TIMEOUT));
+    }
+
+    /**
+     * Final check: runs the reproducer once in newly started containers, so it can't depend on anything the reset
+     * left behind.
+     *
+     * @return null if it reproduces the signature there, otherwise what happened instead
+     */
+    private String checkInFreshContainers(BugRegistry.RegisteredBug bug, List<String> reproducer) {
+        try (PostgreSQLContainer<?> freshPostgres = newPostgresContainer();
+             GenericContainer<?> freshCedar = newCedarContainer()) {
+            Startables.deepStart(freshPostgres, freshCedar).join();
+            NamedParameterJdbcTemplate freshPostgresTemplate = new NamedParameterJdbcTemplate(new DriverManagerDataSource(
+                    freshPostgres.getJdbcUrl(), freshPostgres.getUsername(), freshPostgres.getPassword()));
+            NamedParameterJdbcTemplate freshCedarTemplate = new NamedParameterJdbcTemplate(
+                    new DriverManagerDataSource(cedarJdbcUrl(freshCedar)));
+            // on a fresh database the reset only takes the baseline and verifies it, it drops nothing
+            ReproducerOracle freshOracle = new ReproducerOracle(bug.kind(), bug.canonical(),
+                    reductionDatabase(freshPostgresTemplate), new DatabaseResetter(freshPostgresTemplate),
+                    reductionDatabase(freshCedarTemplate), new DatabaseResetter(freshCedarTemplate));
+            Reducer.Verdict verdict = freshOracle.test(reproducer);
+            return Reducer.accepts(reproducer, verdict) ? null : "not reproduced in fresh containers: " + verdict.outcome();
+        }
     }
 
     private static String renderReproducer(BugRegistry.RegisteredBug bug, Reducer.Result result) {
@@ -266,7 +397,12 @@ class MigrationCompatibilityTest {
                 .append("-- Signature: ").append(bug.canonical()).append('\n')
                 .append("-- Reduced from ").append(bug.firstMigration()).append(": ")
                 .append(result.original().size()).append(" -> ").append(result.reproducer().size())
-                .append(" statements, ").append(result.oracleRuns()).append(" oracle runs\n")
+                .append(" statements, ").append(result.oracleRuns()).append(" oracle runs");
+        if (result.llm() != null) {
+            sql.append(", ").append(result.llm().calls()).append(" LLM calls (")
+                    .append(result.llm().accepted()).append(" accepted)");
+        }
+        sql.append('\n')
                 .append(bug.kind() == BugSignature.Kind.POSTGRES_ONLY_FAILURE
                         ? "-- Postgres fails at the last statement, Cedar runs everything\n"
                         : "-- Postgres runs every statement cleanly\n")
@@ -286,18 +422,21 @@ class MigrationCompatibilityTest {
                 .map(BugRegistry.RegisteredBug::signatureId);
     }
 
-    private static void registerBugs(Path sqlFilePath, String sqlQuery, Detection detection) {
+    private static List<BugRegistry.Registration> registerBugs(Path sqlFilePath, String sqlQuery, Detection detection) {
+        List<BugRegistry.Registration> registrations = new ArrayList<>();
         for (BugSignature signature : detection.signatures()) {
             String details = switch (signature.kind()) {
                 case CEDAR_FAILURE -> detection.cedar().errorDescription();
                 case POSTGRES_ONLY_FAILURE -> detection.postgres().errorDescription();
-                case STATE_MISMATCH -> detection.diff().describe();
+                case STATE_MISMATCH -> signature.evidence(detection.diff());
             };
             BugRegistry.Registration registration =
                     BUG_REGISTRY.register(signature, sqlFilePath.getFileName().toString(), sqlQuery, details);
             System.out.println((registration.isNew() ? "NEW bug " : "Known bug (" + registration.hitCount() + " migrations) ")
                     + registration.signatureId() + " <- " + sqlFilePath.getFileName() + ": " + signature.describe());
+            registrations.add(registration);
         }
+        return registrations;
     }
 
     private static void assertNoDiff(StateDiff diff) {

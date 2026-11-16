@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__42883__create_table__unsupported_argument_types_bigint_unknow__c012c855",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42883|CREATE TABLE|unsupported argument types (bigint, unknown) in call to to_char",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42883",
+    "statementType" : "CREATE TABLE",
+    "messagePattern" : "unsupported argument types (bigint, unknown) in call to to_char"
+  },
+  "firstMigration" : "V20260711_154345__.sql",
+  "firstSeen" : "2026-11-16T17:24:14.275142282Z",
+  "lastSeen" : "2026-11-16T17:24:14.275142282Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260711_154345__.sql" ],
+  "details" : "Statement 44 of 127 failed [42883]: ERROR: unsupported argument types (bigint, unknown) in call to to_char\n  Detail: at:     project_code text NOT NULL DEFAULT concat('PRJ-', to_char(nextval('project_code_seq'), 'FM000000') *error* ),\n  Hint: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nCREATE TABLE projects (\n    id bigint NOT NULL DEFAULT nextval('project_id_seq'),\n    organization_id bigint NOT NULL REFERENCES organizations(id),\n    project_code text NOT NULL DEFAULT concat('PRJ-', to_char(nextval('project_code_seq'), 'FM000000')),\n    title text NOT NULL,\n    summary text NOT NULL DEFAULT 'New project summary is pending and will be updated once detailed briefing is posted by the operations team, enabling multi-discipline stakeholders to align their statements of work.',\n    status text NOT NULL DEFAULT 'draft',\n    priority smallint NOT NULL DEFAULT 3,\n    budget numeric(18,2) NOT NULL DEFAULT 0.00,\n    threshold numeric(18,2) NOT NULL DEFAULT 0.00,\n    metadata json NOT NULL DEFAULT ('{}')::json,\n    phase text NOT NULL DEFAULT 'initiation',\n    start_date date NOT NULL DEFAULT (current_date + 1),\n    deadline date NOT NULL DEFAULT (current_date + (CASE WHEN extract(isodow FROM current_date) IN (6,7) THEN 35 ELSE 50 END)),\n    created_at timestamp with time zone NOT NULL DEFAULT now(),\n    updated_at timestamp with time zone NOT NULL DEFAULT now(),\n    deleted_at timestamp with time zone,\n    PRIMARY KEY (id),\n    UNIQUE (project_code),\n    CHECK (priority BETWEEN 1 AND 5),\n    CHECK (budget >= 0 AND threshold >= 0),\n    CHECK (threshold <= budget + 100000),\n    CHECK (status IN ('draft','planning','in_progress','paused','completed','archived')),\n    CHECK (phase IN ('initiation','planning','execution','monitoring','closure'))\n)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 127,
+    "reproducerStatements" : 2,
+    "originalLength" : 19504,
+    "reproducerLength" : 210,
+    "oracleRuns" : 85,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 127 -> 44 statements", "c. round 1: 44 -> 5 statements", "d. statement 4: columns and constraints of CREATE TABLE 16 -> 2", "d. statement 4: clauses of column id 2 -> 0", "d. statement 5: columns and constraints of CREATE TABLE 23 -> 1", "d. statement 5: clauses of column project_code 2 -> 1", "d. round 1: 2705 -> 461 characters", "c. round 2: 5 -> 2 statements", "d. round 2: 210 -> 210 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 210 -> 210 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 2397,
+    "reducedAt" : "2026-11-16T18:04:12.276872200Z"
+  }
+}

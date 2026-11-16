@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__42883__insert__unsupported_argument_types_numeric_unkno__41edd802",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42883|INSERT|unsupported argument types (numeric(?,?), unknown) in call to to_char",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42883",
+    "statementType" : "INSERT",
+    "messagePattern" : "unsupported argument types (numeric(?,?), unknown) in call to to_char"
+  },
+  "firstMigration" : "V20260720_161354__.sql",
+  "firstSeen" : "2026-11-16T14:08:45.027128651Z",
+  "lastSeen" : "2026-11-16T18:58:59.534374903Z",
+  "hitCount" : 2,
+  "migrations" : [ "V20260720_161354__.sql", "V20260929_132439__.sql" ],
+  "details" : "Statement 27 of 35 failed [42883]: ERROR: unsupported argument types (numeric(12,2), unknown) in call to to_char\n  Detail: at:     ' has a salary of ' || TO_CHAR(so.salary, 'FM999,999.00') *error*  ||\n  Hint: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nINSERT INTO audit_logs (severity, message)\nWITH RECURSIVE DepartmentHierarchy AS (\n    SELECT\n        d.dept_id,\n        d.dept_name,\n        d.budget,\n        1 AS depth,\n        d.dept_name::TEXT AS path\n    FROM departments d\n    WHERE d.is_active = TRUE\n    UNION ALL\n    SELECT\n        d2.dept_id,\n        d2.dept_name,\n        d2.budget,\n        dh.depth + 1,\n        dh.path || ' -> ' || d2.dept_name\n    FROM departments d2\n    INNER JOIN DepartmentHierarchy dh ON d2.dept_id = dh.dept_id + 1\n    WHERE dh.depth < 3 AND d2.is_active = TRUE\n),\nSalaryOutliers AS (\n    SELECT\n        e.emp_id,\n        e.first_name,\n        e.last_name,\n        e.salary,\n        d.dept_name,\n        AVG(e.salary) OVER (PARTITION BY e.dept_id) as avg_dept_salary,\n        STDDEV(e.salary) OVER (PARTITION BY e.dept_id) as std_dept_salary\n    FROM employees e\n    JOIN departments d ON e.dept_id = d.dept_id\n)\nSELECT\n    CASE\n        WHEN so.salary > (so.avg_dept_salary + COALESCE(so.std_dept_salary, 0.0) * 1.5) THEN 'WARNING'\n        ELSE 'INFO'\n    END AS severity,\n    'Employee ' || so.first_name || ' ' || so.last_name || ' in ' || so.dept_name ||\n    ' has a salary of ' || TO_CHAR(so.salary, 'FM999,999.00') ||\n    ' (Dept Avg: ' || TO_CHAR(so.avg_dept_salary, 'FM999,999.00') || '). Hierarchy Path: ' || COALESCE(dh.path, 'Unknown')\nFROM SalaryOutliers so\nLEFT JOIN DepartmentHierarchy dh ON dh.dept_name = so.dept_name",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 35,
+    "reproducerStatements" : 4,
+    "originalLength" : 9022,
+    "reproducerLength" : 1764,
+    "oracleRuns" : 180,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 35 -> 27 statements", "c. round 1: 27 -> 4 statements", "d. statement 1: columns and constraints of CREATE TABLE 6 -> 4", "d. statement 1: clauses of column dept_name 2 -> 0", "d. statement 1: clauses of column budget 1 -> 0", "d. statement 1: clauses of column is_active 1 -> 0", "d. statement 2: columns and constraints of CREATE TABLE 7 -> 5", "d. statement 2: clauses of column emp_id 1 -> 0", "d. statement 2: clauses of column first_name 1 -> 0", "d. statement 2: clauses of column last_name 1 -> 0", "d. statement 2: clauses of column salary 1 -> 0", "d. statement 2: clauses of column dept_id 1 -> 0", "d. statement 3: columns and constraints of CREATE TABLE 4 -> 2", "d. statement 3: clauses of column severity 1 -> 0", "d. statement 3: clauses of column message 1 -> 0", "d. round 1: 2150 -> 1774 characters", "c. round 2: 4 -> 4 statements", "d. statement 1: clauses of column dept_id 1 -> 0", "d. round 2: 1774 -> 1762 characters", "c. round 3: 4 -> 4 statements", "d. round 3: 1762 -> 1762 characters", "Verified reproducer with 4 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 4786,
+    "reducedAt" : "2026-11-16T15:28:31.972188623Z"
+  }
+}

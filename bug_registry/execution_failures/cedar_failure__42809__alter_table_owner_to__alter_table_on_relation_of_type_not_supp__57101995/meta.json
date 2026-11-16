@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__42809__alter_table_owner_to__alter_table_on_relation_of_type_not_supp__57101995",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42809|ALTER TABLE OWNER TO|ALTER TABLE \"?\" on relation of type \"?\" not supported",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42809",
+    "statementType" : "ALTER TABLE OWNER TO",
+    "messagePattern" : "ALTER TABLE \"?\" on relation of type \"?\" not supported"
+  },
+  "firstMigration" : "V20260625_155605__.sql",
+  "firstSeen" : "2026-11-16T15:29:49.130390111Z",
+  "lastSeen" : "2026-11-16T15:29:49.130390111Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260625_155605__.sql" ],
+  "details" : "Statement 15 of 22 failed [42809]: ERROR: ALTER TABLE \"customer_order_summary\" on relation of type \"view\" not supported\n  Detail: at: ALTER TABLE customer_order_summary *error*  OWNER TO app_owner\nALTER TABLE customer_order_summary OWNER TO app_owner",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 22,
+    "reproducerStatements" : 5,
+    "originalLength" : 2498,
+    "reproducerLength" : 533,
+    "oracleRuns" : 97,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 22 -> 15 statements", "c. round 1: 15 -> 6 statements", "d. statement 3: columns and constraints of CREATE TABLE 4 -> 2", "d. statement 3: clauses of column name 1 -> 0", "d. statement 4: columns and constraints of CREATE TABLE 5 -> 3", "d. statement 4: clauses of column id 1 -> 0", "d. statement 4: clauses of column customer_id 2 -> 0", "d. statement 4: clauses of column total_amount 2 -> 0", "d. round 1: 918 -> 616 characters", "c. round 2: 6 -> 5 statements", "d. statement 2: clauses of column id 1 -> 0", "d. round 2: 542 -> 530 characters", "c. round 3: 5 -> 5 statements", "d. round 3: 530 -> 530 characters", "Verified reproducer with 5 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 1181,
+    "reducedAt" : "2026-11-16T15:49:30.248420223Z"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "signatureId" : "state_mismatch__infoschema__value_diff__is_insertable_into__76be4107",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|infoSchema|VALUE_DIFF|is_insertable_into",
+  "status" : "REGISTERED",
+  "signature" : {
+    "table" : "infoSchema",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "is_insertable_into" ]
+  },
+  "firstMigration" : "V20260929_123751__.sql",
+  "firstSeen" : "2026-11-16T12:44:41.044854975Z",
+  "lastSeen" : "2026-11-16T13:38:50.681303653Z",
+  "hitCount" : 10,
+  "migrations" : [ "V20260929_123751__.sql", "V20260625_120248__.sql", "V20260820_152249__.sql", "V20261112_153546__.sql", "V20260813_135025__.sql", "V20260929_112213__.sql", "V20260918_165133__.sql", "V20260929_135605__.sql", "V20260820_152023__.sql", "V20260625_160055__.sql" ],
+  "details" : "infoSchema: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [is_insertable_into] in {table_catalog=postgres, table_schema=public, table_name=employee_public_info, table_type=VIEW, self_referencing_column_name=null, reference_generation=null, user_defined_type_catalog=null, user_defined_type_schema=null, user_defined_type_name=null, is_insertable_into=YES, is_typed=NO, commit_action=null}\n      is_insertable_into: postgres=YES, cedar=NO\n"
+}

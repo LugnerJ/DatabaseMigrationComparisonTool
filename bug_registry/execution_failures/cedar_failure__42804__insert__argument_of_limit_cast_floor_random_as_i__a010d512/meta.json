@@ -1,0 +1,17 @@
+{
+  "signatureId" : "cedar_failure__42804__insert__argument_of_limit_cast_floor_random_as_i__a010d512",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42804|INSERT|argument of LIMIT CAST(FLOOR(RANDOM() * ?) + ? AS INT) must be a constant",
+  "status" : "REGISTERED",
+  "signature" : {
+    "sqlState" : "42804",
+    "statementType" : "INSERT",
+    "messagePattern" : "argument of LIMIT CAST(FLOOR(RANDOM() * ?) + ? AS INT) must be a constant"
+  },
+  "firstMigration" : "V20260929_124746__.sql",
+  "firstSeen" : "2026-11-16T12:54:00.347375630Z",
+  "lastSeen" : "2026-11-16T12:54:00.347375630Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260929_124746__.sql" ],
+  "details" : "Statement 28 of 63 failed [42804]: ERROR: argument of LIMIT CAST(FLOOR(RANDOM() * 3) + 1 AS INT) must be a constant\n  Detail: at:     LIMIT CAST(FLOOR(RANDOM() * 3) + 1 AS INT) *error* \n  Hint: Input data does not match the expected type or input format. Docs: https://cedardb.com/docs/references/datatypes/\nINSERT INTO order_items (order_id, product_id, quantity, unit_price, discount)\nSELECT\n    o.order_id,\n    p.product_id,\n    CAST(FLOOR(RANDOM() * 5) + 1 AS INT) AS quantity,\n    p.price AS unit_price,\n    CASE\n        WHEN o.order_id % 5 = 0 THEN CAST(p.price * 0.10 AS NUMERIC(12,2))\n        WHEN o.order_id % 5 = 1 THEN CAST(p.price * 0.05 AS NUMERIC(12,2))\n        ELSE 0.00\n    END AS discount\nFROM orders o\nCROSS JOIN LATERAL (\n    SELECT product_id, price\n    FROM products\n    ORDER BY (random() * o.order_id)\n    LIMIT CAST(FLOOR(RANDOM() * 3) + 1 AS INT)\n) p"
+}

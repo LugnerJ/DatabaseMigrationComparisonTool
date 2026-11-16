@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__0a000__insert__user_provided_literals_are_not_yet_suppo__74738db9",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0A000|INSERT|User provided literals are not yet supported: YYYY*error*_MM_DD_HH24_MI_SS_MS",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "0A000",
+    "statementType" : "INSERT",
+    "messagePattern" : "User provided literals are not yet supported: YYYY*error*_MM_DD_HH24_MI_SS_MS"
+  },
+  "firstMigration" : "V20260702_155302__.sql",
+  "firstSeen" : "2026-11-16T14:01:07.072578412Z",
+  "lastSeen" : "2026-11-16T14:01:07.072578412Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260702_155302__.sql" ],
+  "details" : "Statement 44 of 72 failed [0A000]: ERROR: User provided literals are not yet supported: YYYY*error*_MM_DD_HH24_MI_SS_MS\n  Detail: The error occurred during: INSERT INTO enterprise.tenant (\n    tenant_code,\n    tenant_name,\n    slug,\n    billing_email,\n    s...\nINSERT INTO enterprise.tenant (\n    tenant_code,\n    tenant_name,\n    slug,\n    billing_email,\n    status\n) VALUES\n(\n    'NA_MAIN',\n    'North America Main Holdings',\n    LOWER(REGEXP_REPLACE('North America Main Holdings' || '_' || TO_CHAR(CLOCK_TIMESTAMP(), 'YYYY_MM_DD_HH24_MI_SS_MS'), '[^a-zA-Z0-9]+', '_', 'g')),\n    'billing-na-main@example.com',\n    'active'\n),\n(\n    'EU_MAIN',\n    'Europe Main Operations',\n    LOWER(REGEXP_REPLACE('Europe Main Operations' || '_' || TO_CHAR(CLOCK_TIMESTAMP(), 'YYYY_MM_DD_HH24_MI_SS_MS'), '[^a-zA-Z0-9]+', '_', 'g')),\n    'billing-eu-main@example.com',\n    'active'\n)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 72,
+    "reproducerStatements" : 3,
+    "originalLength" : 15796,
+    "reproducerLength" : 808,
+    "oracleRuns" : 105,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 72 -> 44 statements", "c. round 1: 44 -> 3 statements", "d. statement 2: columns and constraints of CREATE TABLE 8 -> 5", "d. statement 2: clauses of column tenant_code 2 -> 0", "d. statement 2: clauses of column tenant_name 1 -> 0", "d. statement 2: clauses of column slug 2 -> 0", "d. statement 2: clauses of column billing_email 1 -> 0", "d. statement 2: clauses of column status 2 -> 0", "d. round 1: 1018 -> 807 characters", "c. round 2: 3 -> 3 statements", "d. round 2: 807 -> 807 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 2884,
+    "reducedAt" : "2026-11-16T14:49:11.558925127Z"
+  }
+}

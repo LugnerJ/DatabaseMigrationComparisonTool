@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__42883__insert__unsupported_argument_types_double_precis__437c0ebc",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42883|INSERT|unsupported argument types (double precision, unknown) in call to to_char",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42883",
+    "statementType" : "INSERT",
+    "messagePattern" : "unsupported argument types (double precision, unknown) in call to to_char"
+  },
+  "firstMigration" : "V20260923_090325__.sql",
+  "firstSeen" : "2026-11-16T18:55:39.404837646Z",
+  "lastSeen" : "2026-11-16T18:55:39.404837646Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260923_090325__.sql" ],
+  "details" : "Statement 22 of 37 failed [42883]: ERROR: unsupported argument types (double precision, unknown) in call to to_char\n  Detail: at:     'Founding father of the financial system. Risk score generated using mathematical growth of exponent logs: ' || TO_CHAR(LN(100.0), 'FM999.9999') *error* \n  Hint: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nINSERT INTO customers (\n    customer_id, \n    first_name, \n    last_name, \n    email, \n    phone_number, \n    date_of_birth, \n    loyalty_points, \n    risk_score, \n    account_balance, \n    notes\n) VALUES (\n    'a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d',\n    'Alexander',\n    'Hamilton',\n    'alexander.hamilton.test' || CAST(FLOOR(RANDOM() * 100000) AS VARCHAR) || '@domain.org',\n    '+1-555-' || CAST(FLOOR(100 + RANDOM() * 900) AS VARCHAR) || '-' || CAST(FLOOR(1000 + RANDOM() * 9000) AS VARCHAR),\n    '1755-01-11'::DATE,\n    ROUND(EXP(4.5) * 1.5)::INTEGER,\n    LEAST(GREATEST(ROUND((RANDOM() * 50.0 + 10.0)::NUMERIC, 2), 0.0), 100.0),\n    ROUND((RANDOM() * 10000.0 - 2000.0)::NUMERIC, 2),\n    'Founding father of the financial system. Risk score generated using mathematical growth of exponent logs: ' || TO_CHAR(LN(100.0), 'FM999.9999')\n)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 37,
+    "reproducerStatements" : 2,
+    "originalLength" : 11196,
+    "reproducerLength" : 1133,
+    "oracleRuns" : 194,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 37 -> 22 statements", "c. round 1: 22 -> 2 statements", "d. statement 1: columns and constraints of CREATE TABLE 15 -> 10", "d. statement 1: clauses of column customer_id 1 -> 0", "d. statement 1: clauses of column first_name 1 -> 0", "d. statement 1: clauses of column last_name 1 -> 0", "d. statement 1: clauses of column email 2 -> 0", "d. statement 1: clauses of column loyalty_points 1 -> 0", "d. statement 1: clauses of column risk_score 1 -> 0", "d. statement 1: clauses of column account_balance 1 -> 0", "d. round 1: 1528 -> 1133 characters", "c. round 2: 2 -> 2 statements", "d. round 2: 1133 -> 1133 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 3
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 4602,
+    "reducedAt" : "2026-11-16T20:12:22.043196197Z"
+  }
+}

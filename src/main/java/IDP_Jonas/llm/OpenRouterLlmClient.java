@@ -20,19 +20,19 @@ import java.util.List;
 @ConditionalOnProperty(name = "llm.provider", havingValue = "openrouter")
 public class OpenRouterLlmClient implements LlmClient {
 
-    @Value("${openrouter.api-key}")
-    private String apiKey;
-
-    @Value("${openrouter.url}")
-    private String apiUrl;
-
-    @Value("${openrouter.model}")
-    private String model;
-
+    private final String apiKey;
+    private final String apiUrl;
+    private final String model;
     private final RestTemplate restTemplate;
 
-    public OpenRouterLlmClient(RestTemplate restTemplate) {
+    public OpenRouterLlmClient(RestTemplate restTemplate,
+                               @Value("${openrouter.api-key}") String apiKey,
+                               @Value("${openrouter.url}") String apiUrl,
+                               @Value("${openrouter.model}") String model) {
         this.restTemplate = restTemplate;
+        this.apiKey = apiKey;
+        this.apiUrl = apiUrl;
+        this.model = model;
     }
 
     @Override

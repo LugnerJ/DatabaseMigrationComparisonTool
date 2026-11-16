@@ -1,0 +1,17 @@
+{
+  "signatureId" : "cedar_failure__0lp01__grant_on_table__invalid_privilege_type_insert_delete_tru__72c9e252",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0LP01|GRANT ON TABLE|invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER",
+  "status" : "REGISTERED",
+  "signature" : {
+    "sqlState" : "0LP01",
+    "statementType" : "GRANT ON TABLE",
+    "messagePattern" : "invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER"
+  },
+  "firstMigration" : "V20260918_170108__.sql",
+  "firstSeen" : "2026-11-16T14:43:43.695299361Z",
+  "lastSeen" : "2026-11-16T18:12:31.005637695Z",
+  "hitCount" : 2,
+  "migrations" : [ "V20260918_170108__.sql", "V20260918_194213__.sql" ],
+  "details" : "Statement 75 of 79 failed [0LP01]: ERROR: invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER\n  Detail: at: GRANT ALL PRIVILEGES *error*  ON customers_id_seq, addresses_id_seq, categories_id_seq, products_id_seq, inventory_movements_id_seq, orders_id_seq, order_items_id_seq, payments_id_seq, shipment_tracking_id_seq, audit_events_id_seq TO app_owner\nGRANT ALL PRIVILEGES ON customers_id_seq, addresses_id_seq, categories_id_seq, products_id_seq, inventory_movements_id_seq, orders_id_seq, order_items_id_seq, payments_id_seq, shipment_tracking_id_seq, audit_events_id_seq TO app_owner"
+}

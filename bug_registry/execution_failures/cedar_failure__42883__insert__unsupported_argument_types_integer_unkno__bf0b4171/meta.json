@@ -1,0 +1,34 @@
+{
+  "signatureId" : "cedar_failure__42883__insert__unsupported_argument_types_integer_unkno__bf0b4171",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42883|INSERT|unsupported argument types (integer, unknown) in call to to_char",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42883",
+    "statementType" : "INSERT",
+    "messagePattern" : "unsupported argument types (integer, unknown) in call to to_char"
+  },
+  "firstMigration" : "V20261001_110317__.sql",
+  "firstSeen" : "2026-11-16T17:49:45.570843101Z",
+  "lastSeen" : "2026-11-16T17:49:45.570843101Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261001_110317__.sql" ],
+  "details" : "Statement 16 of 35 failed [42883]: ERROR: unsupported argument types (integer, unknown) in call to to_char\n  Detail: at:     'SKU-' || UPPER(SUBSTRING(md5('sku_' || i) FROM 1 FOR 8)) || '-' || TO_CHAR(i, 'FM0000') *error* ,\n  Hint: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nINSERT INTO products (\n    product_id,\n    sku,\n    product_name,\n    category,\n    price,\n    cost,\n    stock_quantity,\n    is_discontinued,\n    description,\n    created_at,\n    updated_at\n)\nSELECT\n    CAST(CAST(md5('product_' || i) AS UUID) AS UUID),\n    'SKU-' || UPPER(SUBSTRING(md5('sku_' || i) FROM 1 FOR 8)) || '-' || TO_CHAR(i, 'FM0000'),\n    'Product Item Reference #' || i,\n    CASE WHEN i % 5 = 0 THEN 'Electronics' WHEN i % 5 = 1 THEN 'Office Supplies' WHEN i % 5 = 2 THEN 'Apparel' WHEN i % 5 = 3 THEN 'Home & Kitchen' ELSE 'Books' END,\n    ROUND(CAST((10.00 + (i * 7.50) + (15.25 * SIN(i::double precision))) AS NUMERIC), 2),\n    ROUND(CAST((5.00 + (i * 3.75) + (7.60 * SIN(i::double precision))) AS NUMERIC), 2),\n    (i * 13) % 150,\n    CASE WHEN i % 15 = 0 THEN TRUE ELSE FALSE END,\n    'Product SKU SKU-' || UPPER(SUBSTRING(md5('sku_' || i) FROM 1 FOR 8)) || '-' || TO_CHAR(i, 'FM0000') ||\n    ' belongs to category: ' || CASE WHEN i % 5 = 0 THEN 'Electronics' WHEN i % 5 = 1 THEN 'Office Supplies' WHEN i % 5 = 2 THEN 'Apparel' WHEN i % 5 = 3 THEN 'Home & Kitchen' ELSE 'Books' END ||\n    '. Cost-to-price ratio is calculated as: ' || CAST(ROUND(CAST((5.00 + (i * 3.75) + (7.60 * SIN(i::double precision))) AS NUMERIC), 2) AS VARCHAR) || ' / ' || CAST(ROUND(CAST((10.00 + (i * 7.50) + (15.25 * SIN(i::double precision))) AS NUMERIC), 2) AS VARCHAR) ||\n    '. Stock health indicator is ' || CASE WHEN (i * 13) % 150 < 20 THEN 'CRITICAL' WHEN (i * 13) % 150 < 50 THEN 'WARNING' ELSE 'OK' END || '.',\n    CURRENT_TIMESTAMP - (i * INTERVAL '2 days'),\n    CURRENT_TIMESTAMP - (i * INTERVAL '1 day')\nFROM generate_series(1, 20) AS i",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 35,
+    "reproducerStatements" : 2,
+    "originalLength" : 8928,
+    "reproducerLength" : 1983,
+    "oracleRuns" : 230,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 35 -> 16 statements", "c. round 1: 16 -> 2 statements", "d. statement 1: clauses of column product_id 1 -> 0", "d. statement 1: clauses of column sku 2 -> 0", "d. statement 1: clauses of column product_name 1 -> 0", "d. statement 1: clauses of column category 1 -> 0", "d. statement 1: clauses of column price 1 -> 0", "d. statement 1: clauses of column cost 1 -> 0", "d. statement 1: clauses of column stock_quantity 2 -> 0", "d. statement 1: clauses of column is_discontinued 1 -> 0", "d. statement 1: clauses of column created_at 1 -> 0", "d. statement 1: clauses of column updated_at 1 -> 0", "d. round 1: 2132 -> 1983 characters", "c. round 2: 2 -> 2 statements", "d. round 2: 1983 -> 1983 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 5506,
+    "reducedAt" : "2026-11-16T19:21:31.788935831Z"
+  }
+}
