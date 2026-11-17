@@ -36,6 +36,9 @@ public record BugSignature(Kind kind,
     public enum Kind { CEDAR_FAILURE, POSTGRES_ONLY_FAILURE, STATE_MISMATCH }
 
     private static final String LICENSE_ERROR = "requires an enterprise license";
+    /** "not implemented yet", "not yet implemented", "has not been implemented", "is not yet implemented", ... */
+    private static final Pattern NOT_IMPLEMENTED =
+            Pattern.compile("(?i)\\bnot\\s+(?:yet\\s+)?(?:been\\s+)?implemented\\b");
     private static final int MAX_SLUG_LENGTH = 100;
     private static final int MAX_SLUG_PART_LENGTH = 40;
 
@@ -111,7 +114,7 @@ public record BugSignature(Kind kind,
      * (the migration itself is invalid then).
      */
     public static List<BugSignature> detect(MigrationResult postgres, MigrationResult cedar, StateDiff diff) {
-        if (isLicenseLimitation(cedar)) {
+        if (isLicenseLimitation(cedar) || isNotImplemented(cedar)) {
             return List.of();
         }
         if (postgres.isSuccessful() && !cedar.isSuccessful()) {
@@ -133,6 +136,18 @@ public record BugSignature(Kind kind,
     public static boolean isLicenseLimitation(MigrationResult cedar) {
         return !cedar.isSuccessful() && cedar.errorMessage() != null
                 && cedar.errorMessage().contains(LICENSE_ERROR);
+    }
+
+    /**
+     * Cedar reports a feature it does not implement yet ("generated columns not implemented yet", "gin index method
+     * not yet implemented", ...). That is a known gap, not a bug, so it gets no signature and no reproducer.
+     */
+    public static boolean isNotImplemented(MigrationResult cedar) {
+        return !cedar.isSuccessful() && isNotImplementedMessage(cedar.errorMessage());
+    }
+
+    public static boolean isNotImplementedMessage(String message) {
+        return message != null && NOT_IMPLEMENTED.matcher(message).find();
     }
 
     /**

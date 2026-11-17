@@ -295,8 +295,9 @@ class MigrationCompatibilityTest {
      * Run with {@code mvn test -Dtest='MigrationCompatibilityTest#reduceRegisteredBug' -DbugRegistry.reduce=true},
      * optionally {@code -DbugRegistry.only=<part of the signature id>}, {@code -DbugRegistry.reduceAll=true} to
      * redo bugs that already have a reproducer, {@code -DbugRegistry.llm=true} to enable the LLM loop (provider and
-     * model from application.yaml, overridable with e.g. {@code -Dllm.provider=openrouter}) and
-     * {@code -DbugRegistry.timeLimit=20m} for the time limit per bug.
+     * model from application.yaml, overridable with e.g. {@code -Dllm.provider=openrouter}),
+     * {@code -DbugRegistry.llmCalls=20} for the number of LLM calls and {@code -DbugRegistry.timeLimit=60m} for the
+     * time limit per bug.
      */
     @ParameterizedTest(name = "Reduce {0}")
     @MethodSource("provideBugsToReduce")
@@ -335,9 +336,9 @@ class MigrationCompatibilityTest {
             proposer = new LlmCandidateProposer(client, client.defaultModel(), bug.kind(), bug.canonical(), bug.details());
         }
         Reducer.LlmLimits limits = new Reducer.LlmLimits(
-                Reducer.LlmLimits.DEFAULT.maxCalls(), Reducer.LlmLimits.DEFAULT.maxCallsWithoutProgress(),
-                DurationStyle.detectAndParse(System.getProperty("bugRegistry.timeLimit", "20m")),
-                Reducer.LlmLimits.DEFAULT.targetStatements());
+                Integer.getInteger("bugRegistry.llmCalls", Reducer.LlmLimits.DEFAULT.maxCalls()),
+                DurationStyle.detectAndParse(System.getProperty("bugRegistry.timeLimit",
+                        DurationStyle.SIMPLE.print(Reducer.LlmLimits.DEFAULT.timeLimit()))));
 
         long start = System.nanoTime();
         Reducer.Result result = new Reducer(oracle, message -> System.out.println(signatureId + ": " + message),
@@ -418,6 +419,7 @@ class MigrationCompatibilityTest {
         boolean reduceAll = Boolean.getBoolean("bugRegistry.reduceAll");
         return BUG_REGISTRY.list().stream()
                 .filter(bug -> bug.signatureId().contains(only))
+                .filter(bug -> !BugSignature.isNotImplementedMessage(bug.canonical()))
                 .filter(bug -> reduceAll || !Files.exists(bug.directory().resolve(BugRegistry.REPRODUCER_FILE)))
                 .map(BugRegistry.RegisteredBug::signatureId);
     }
@@ -459,6 +461,11 @@ class MigrationCompatibilityTest {
             MigrationResult cedarResult = cedarExecutor.execute(sqlQuery);
             boolean pgFailed = !postgresResult.isSuccessful();
             boolean cedarFailed = !cedarResult.isSuccessful();
+            if (cedarFailed && !pgFailed && BugSignature.isNotImplemented(cedarResult)) {
+                System.out.println("  -> Cedar does not implement a feature of " + sqlFilePath.getFileName()
+                        + " yet, not a mismatch: " + cedarResult.errorMessage());
+                continue;
+            }
 
             if (pgFailed) {
                 System.out.println("  -> Postgres error for " + sqlFilePath.getFileName() + ": " + postgresResult.errorDescription());
@@ -482,7 +489,7 @@ class MigrationCompatibilityTest {
         String errorMessage = result.errorMessage().toLowerCase();
         if (BugSignature.isLicenseLimitation(result)) {
             Assumptions.abort("Cedar needs MY_LICENSE_KEY for this statement: " + result.errorMessage());
-        } else if (errorMessage.contains("not implemented yet")) {
+        } else if (BugSignature.isNotImplemented(result)) {
             moveSqlFile(sqlFilePath, "migrations_unsupported", "not yet implemented");
             System.out.println(errorMessage);
             Assumptions.abort("Feature is not yet implemented in cedar");

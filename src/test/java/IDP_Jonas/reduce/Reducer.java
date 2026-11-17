@@ -2,6 +2,7 @@ package IDP_Jonas.reduce;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,11 +19,12 @@ import java.util.function.Consumer;
  * </ol>
  * c and d repeat until neither removes anything, because a removed column can make a whole statement unnecessary.
  * <p>
- * If a {@link CandidateProposer} (an LLM) is given, it is asked for smaller candidates once c and d stop shrinking.
- * Every accepted proposal is shrunk mechanically again. The loop is bounded by {@link LlmLimits}: only strictly
- * smaller candidates are tested, already tested candidates are answered from the cache, and it stops after
- * {@code maxCalls} proposals, {@code maxCallsWithoutProgress} proposals in a row without progress, the time limit
- * of the whole reduction, or once the reproducer has {@code targetStatements} statements or fewer.
+ * If a {@link CandidateProposer} (an LLM) is given, it is asked for smaller candidates once c and d stop shrinking
+ * (step e). It gets up to {@code maxCalls} tries ({@link LlmLimits}). Every try is checked: the candidate has to be
+ * smaller SQL (fewer characters) than the smallest reproducer found so far and has to reproduce the bug. A valid
+ * candidate is shrunk mechanically again and is the new smallest one; the next try starts from it. After all tries
+ * (or the time limit of the whole reduction) the smallest reproducer is picked. Already tested candidates are
+ * answered from the cache.
  */
 public final class Reducer {
 
@@ -53,11 +55,11 @@ public final class Reducer {
     }
 
     /**
-     * @param timeLimit        limit for the whole reduction of one bug; checked before every proposal
-     * @param targetStatements no more proposals once the reproducer has this many statements or fewer
+     * @param maxCalls  number of tries the LLM gets to find a smaller reproducer
+     * @param timeLimit limit for the whole reduction of one bug; checked before every try
      */
-    public record LlmLimits(int maxCalls, int maxCallsWithoutProgress, Duration timeLimit, int targetStatements) {
-        public static final LlmLimits DEFAULT = new LlmLimits(8, 3, Duration.ofMinutes(20), 4);
+    public record LlmLimits(int maxCalls, Duration timeLimit) {
+        public static final LlmLimits DEFAULT = new LlmLimits(20, Duration.ofMinutes(60));
     }
 
     /** What the LLM loop did; {@code stopReason} says which limit ended it. */
@@ -164,24 +166,19 @@ public final class Reducer {
         return current;
     }
 
-    /** Step e: ask the proposer (LLM) for smaller candidates until a limit is hit. */
-    private List<String> reduceWithProposer(List<String> current) {
+    /**
+     * Step e: gives the proposer (LLM) up to {@code maxCalls} tries. Every try is checked for being smaller than the
+     * smallest reproducer so far and for still reproducing; at the end the smallest one is picked.
+     */
+    private List<String> reduceWithProposer(List<String> start) {
+        List<String> smallest = start;
         List<Rejection> rejected = new ArrayList<>();
         int calls = 0;
         int accepted = 0;
-        int withoutProgress = 0;
         String stopReason;
         while (true) {
-            if (current.size() <= llmLimits.targetStatements()) {
-                stopReason = "reached " + current.size() + " statements";
-                break;
-            }
             if (calls >= llmLimits.maxCalls()) {
                 stopReason = "used all " + calls + " calls";
-                break;
-            }
-            if (withoutProgress >= llmLimits.maxCallsWithoutProgress()) {
-                stopReason = withoutProgress + " calls in a row without progress";
                 break;
             }
             if (System.nanoTime() > deadline) {
@@ -192,56 +189,57 @@ public final class Reducer {
             calls++;
             List<String> candidate;
             try {
-                candidate = proposer.propose(current, List.copyOf(rejected)).stream()
+                candidate = proposer.propose(smallest, List.copyOf(rejected)).stream()
                         .map(String::strip)
                         .filter(statement -> !statement.isEmpty())
                         .toList();
             } catch (RuntimeException e) {
-                withoutProgress++;
                 log("e. call " + calls + ": proposer failed: " + e.getMessage());
                 continue;
             }
 
-            String reason;
-            if (candidate.isEmpty()) {
-                reason = "empty answer";
-            } else if (!isSmaller(candidate, current)) {
-                reason = "not smaller (" + candidate.size() + " statements, " + totalLength(candidate)
-                        + " characters vs. " + current.size() + " statements, " + totalLength(current) + ")";
-            } else {
-                boolean cached = cache.containsKey(candidate);
-                Verdict verdict = verdict(candidate);
-                if (accepts(candidate, verdict)) {
-                    reason = null;
-                } else if (verdict.reproduces()) {
-                    reason = "the bug appears in statement " + (verdict.bugStatementIndex() + 1)
-                            + ", not in the last one" + (cached ? " (already tested)" : "");
-                } else {
-                    reason = "does not reproduce: " + verdict.outcome() + (cached ? " (already tested)" : "");
-                }
-            }
-
+            String reason = rejectionReason(candidate, smallest);
             if (reason != null) {
-                withoutProgress++;
                 rejected.add(new Rejection(candidate, reason));
                 log("e. call " + calls + ": rejected, " + reason);
                 continue;
             }
-            withoutProgress = 0;
+            List<String> shrunk = reduceMechanically(candidate);
             accepted++;
-            log("e. call " + calls + ": accepted " + current.size() + " -> " + candidate.size() + " statements, "
-                    + totalLength(current) + " -> " + totalLength(candidate) + " characters");
-            current = reduceMechanically(candidate);
+            log("e. call " + calls + ": new smallest reproducer, " + smallest.size() + " -> " + shrunk.size()
+                    + " statements, " + totalLength(smallest) + " -> " + totalLength(shrunk) + " characters");
+            smallest = pickSmallest(smallest, shrunk);
         }
         llmStats = new LlmStats(calls, accepted, stopReason);
-        log("e. stopped: " + stopReason);
-        return current;
+        log("e. stopped: " + stopReason + ", smallest reproducer has " + smallest.size() + " statements, "
+                + totalLength(smallest) + " characters");
+        return smallest;
     }
 
-    /** Fewer statements, or as many statements with fewer characters. */
-    private static boolean isSmaller(List<String> candidate, List<String> current) {
-        return candidate.size() < current.size()
-                || (candidate.size() == current.size() && totalLength(candidate) < totalLength(current));
+    /** @return null if the candidate is a smaller reproducer than {@code smallest}, otherwise why it is not */
+    private String rejectionReason(List<String> candidate, List<String> smallest) {
+        if (candidate.isEmpty()) {
+            return "empty answer";
+        }
+        if (totalLength(candidate) >= totalLength(smallest)) {
+            return "not smaller (" + totalLength(candidate) + " characters vs. " + totalLength(smallest) + ")";
+        }
+        boolean cached = cache.containsKey(candidate);
+        Verdict verdict = verdict(candidate);
+        if (accepts(candidate, verdict)) {
+            return null;
+        }
+        String suffix = cached ? " (already tested)" : "";
+        return verdict.reproduces()
+                ? "the bug appears in statement " + (verdict.bugStatementIndex() + 1) + ", not in the last one" + suffix
+                : "does not reproduce: " + verdict.outcome() + suffix;
+    }
+
+    /** Fewer characters wins; on a tie the one with fewer statements, then the first. */
+    private static List<String> pickSmallest(List<String> first, List<String> second) {
+        Comparator<List<String>> size = Comparator.<List<String>>comparingInt(Reducer::totalLength)
+                .thenComparingInt(List::size);
+        return size.compare(second, first) < 0 ? second : first;
     }
 
     private List<String> cutAfterBug(List<String> original, Verdict verdict) {

@@ -26,6 +26,22 @@ class BugSignatureTest {
     }
 
     @Test
+    void notImplementedFeatureInCedarIsNotABug() {
+        for (String message : List.of("ERROR: generated columns not implemented yet",
+                "ERROR: gin index method not yet implemented",
+                "ERROR: DO has not been implemented",
+                "ERROR: partial indexes are not yet been implemented")) {
+            MigrationResult cedar = failure("CREATE INDEX i ON t (a)", message, "0A000");
+            assertThat(BugSignature.isNotImplemented(cedar)).as(message).isTrue();
+            assertThat(BugSignature.detect(SUCCESS, cedar, StateDiff.EMPTY)).as(message).isEmpty();
+        }
+        MigrationResult unsupported = failure("CREATE INDEX i ON t USING gin (a)",
+                "ERROR: index method \"gin\" not supported", "0A000");
+        assertThat(BugSignature.isNotImplemented(unsupported)).isFalse();
+        assertThat(BugSignature.isNotImplementedMessage("unimplemented feature")).isFalse();
+    }
+
+    @Test
     void normalizesNamesAndNumbers() {
         assertThat(BugSignature.normalizeMessage("ERROR: relation \"public.orders\" does not exist\n  Position: 15"))
                 .isEqualTo("relation \"?\" does not exist");
