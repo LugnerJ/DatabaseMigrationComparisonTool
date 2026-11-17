@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -34,7 +35,8 @@ public class MigrationSqlGenerationService {
     private static final MigrationExecutor.TransactionMode TRANSACTION_MODE = MigrationExecutor.TransactionMode.AUTOCOMMIT;
     private static final Duration STATEMENT_TIMEOUT = Duration.ofSeconds(120);
 
-    // stats
+    // stats; one lock for all instances, they share the stats files
+    private static final Object STATS_LOCK = new Object();
     private final ObjectMapper objectMapper = new ObjectMapper();
     // prompts
     private final String userPrompt = "Generate a complex migration in pure SQL that creates multiple tables as well as users and changes permissions. The SQL code has to be executable on PostgreSQL 16. Write long Expressions, the resulting Sql should contain more than 100 lines.";
@@ -124,23 +126,41 @@ public class MigrationSqlGenerationService {
 
     private void saveSqlToFile(String sql) {
         try {
-            Path directory = Paths.get(outputDir);
-            if (!Files.exists(directory)) {
-                Files.createDirectories(directory);
-            }
             String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
-            String filename = String.format("V%s__.sql", timestamp);
-            Path filePath = directory.resolve(filename);
-
-            Files.writeString(filePath, sql, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+            Path filePath = writeToNewFile(Paths.get(outputDir), timestamp, sql);
             log.info("SQL migration saved in {}", filePath.toAbsolutePath());
-
         } catch (IOException e) {
             throw new RuntimeException("Error saving SQL files", e);
         }
     }
 
+    /**
+     * Writes {@code sql} to {@code V<timestamp>__.sql}. Concurrent runs can finish in the same second, so if that file
+     * already exists, {@code V<timestamp>_2__.sql}, {@code _3}, ... is used. CREATE_NEW makes taking a name atomic,
+     * so two threads never write the same file.
+     */
+    static Path writeToNewFile(Path directory, String timestamp, String sql) throws IOException {
+        Files.createDirectories(directory);
+        for (int suffix = 1; ; suffix++) {
+            String version = suffix == 1 ? timestamp : timestamp + "_" + suffix;
+            Path filePath = directory.resolve("V" + version + "__.sql");
+            try {
+                Files.writeString(filePath, sql, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+                return filePath;
+            } catch (FileAlreadyExistsException e) {
+                // taken by another run in the same second, try the next suffix
+            }
+        }
+    }
+
+    /** Reads, updates and writes the stats file; the lock keeps concurrent runs from losing each other's updates. */
     private void recordStatistics(int attempts, boolean success, String targetModel) {
+        synchronized (STATS_LOCK) {
+            updateStatisticsFile(attempts, success, targetModel);
+        }
+    }
+
+    private void updateStatisticsFile(int attempts, boolean success, String targetModel) {
         String safeModelName = targetModel.replaceAll("[^a-zA-Z0-9.-]", "_");
         Path llmStatsFilePath = Paths.get("migration_stats_" + safeModelName + ".json");
 

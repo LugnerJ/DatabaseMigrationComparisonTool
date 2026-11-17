@@ -17,10 +17,10 @@ The project has two related workflows:
 - requests complex PostgreSQL 16 SQL containing tables, users, permissions, and long expressions;
 - executes the SQL in a temporary `postgres:16-alpine` Testcontainers database;
 - retries invalid SQL up to three times, asking the model to correct the PostgreSQL error;
-- writes successful migrations as timestamped `VyyyyMMdd_HHmmss__.sql` files;
+- writes successful migrations as timestamped `VyyyyMMdd_HHmmss__.sql` files (`VyyyyMMdd_HHmmss_N__.sql` if that name is taken);
 - records per-model totals, failures, first/second/third-attempt successes, and average successful attempts in `migration_stats_*.json`.
 
-The application runner currently calls the generator 300 times whenever the Spring Boot application starts.
+The application runner calls the generator `migration.generation-runs` times (300) whenever the Spring Boot application starts. With `migration.concurrency` greater than 1 (default 8), `ConcurrentMigrationGenerator` runs that many generations at the same time; with 1 they run one after another. The threads share one atomic counter of remaining runs, so exactly `generation-runs` generations happen in total. If a run throws (e.g. the LLM's usage limit), no new runs start, the running ones finish and the error is rethrown. Concurrent runs that finish in the same second get unique file names (`V…_2__.sql`, `_3`, ...), and updates to the stats files are synchronized.
 
 ### PostgreSQL/CedarDB compatibility tests
 
