@@ -22,6 +22,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.opentest4j.TestAbortedException;
 import org.springframework.boot.convert.DurationStyle;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DelegatingDataSource;
@@ -34,6 +35,7 @@ import org.testcontainers.utility.DockerImageName;
 
 import javax.sql.DataSource;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -41,6 +43,7 @@ import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.*;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -56,6 +59,19 @@ class MigrationCompatibilityTest {
     private static final boolean AUTO_REDUCE =
             !"false".equalsIgnoreCase(System.getProperty("bugRegistry.autoReduce", "true"));
     private static final BugRegistry BUG_REGISTRY =new BugRegistry(Paths.get(System.getProperty("bugRegistry.dir", "bug_registry")));
+
+    private static final String ABORT_LICENSE = "Cedar needs MY_LICENSE_KEY for this statement: ";
+    private static final String ABORT_NOT_IMPLEMENTED = "Feature is not yet implemented in cedar";
+    private static final String ABORT_TYPES = "Query contains unsupported types";
+    private static final String ABORT_FEATURE = "Query contains unsupported feature";
+
+    /** Progress lines ([delta 12/2153 finished] ...) and a heartbeat per run; grep for the name in brackets. */
+    private static final Progress DELTA_PROGRESS = new Progress("delta");
+    private static final Progress FILL_PROGRESS = new Progress("fill");
+    private static final Progress REDUCE_PROGRESS = new Progress("reduce");
+    private static final Progress REFINE_PROGRESS = new Progress("refine");
+    /** What the running test found (signatures, auto reductions), for its progress line; one instance per test. */
+    private final List<String> progressNotes = new ArrayList<>();
 
     private final String dbPassword = System.getenv().getOrDefault("CEDAR_PASSWORD", "iAmAHighlySecure!Password!1");
     private final String licenseKey = System.getenv("MY_LICENSE_KEY");
@@ -219,8 +235,55 @@ class MigrationCompatibilityTest {
     }
 
     @ParameterizedTest(name = "Compare state DELTA for {0}")
-    @MethodSource("provideSqlFiles")
+    @MethodSource("provideDeltaFiles")
     void testSqlStatementDeltaAgainstBothDatabases(Path sqlFilePath) throws Exception {
+        String testCase = sqlFilePath.getFileName().toString();
+        DELTA_PROGRESS.start(testCase);
+        String outcome = "ERROR";
+        String detail = "";
+        try {
+            compareDelta(sqlFilePath);
+            outcome = "SUCCESS";
+        } catch (TestAbortedException e) {
+            outcome = abortOutcome(e.getMessage());
+            throw e;
+        } catch (MigrationExecutionException e) {
+            outcome = "EXECUTION_FAILURE";
+            detail = Progress.firstLine(e.getMessage());
+            throw e;
+        } catch (AssertionError e) {
+            outcome = "MISMATCH";
+            detail = Progress.firstLine(e.getMessage());
+            throw e;
+        } catch (Throwable e) {
+            detail = Progress.firstLine(e.toString());
+            throw e;
+        } finally {
+            List<String> parts = new ArrayList<>();
+            if (!detail.isEmpty()) {
+                parts.add(detail);
+            }
+            parts.addAll(progressNotes);
+            DELTA_PROGRESS.finish(testCase, outcome, String.join("; ", parts));
+        }
+    }
+
+    /** The outcome category of an aborted delta test, from the message handleCedarFailure aborted with. */
+    private static String abortOutcome(String message) {
+        String text = message == null ? "" : message;
+        if (text.startsWith(ABORT_LICENSE)) {
+            return "LICENSE_MISSING";
+        } else if (text.startsWith(ABORT_NOT_IMPLEMENTED)) {
+            return "UNSUPPORTED";
+        } else if (text.startsWith(ABORT_TYPES)) {
+            return "TYPE_ERROR";
+        } else if (text.startsWith(ABORT_FEATURE)) {
+            return "KNOWN_ISSUE";
+        }
+        return "SKIPPED";
+    }
+
+    private void compareDelta(Path sqlFilePath) throws Exception {
         System.out.println("Current test file: " + sqlFilePath);
 
         String sqlQuery = Files.readString(sqlFilePath);
@@ -281,11 +344,16 @@ class MigrationCompatibilityTest {
                 continue;
             }
             try {
+                System.out.println("Auto reduction of new bug " + registration.signatureId() + " started");
                 ReductionOutcome outcome = reduceAndStore(BUG_REGISTRY.read(registration.directory()),
                         resetters.postgres(), resetters.cedar());
                 System.out.println("Auto reduction of " + registration.signatureId() + ": " + outcome.status());
+                progressNotes.add("auto reduction " + registration.signatureId() + ": " + outcome.status()
+                        + " (" + describe(outcome.result()) + ")");
             } catch (RuntimeException e) {
                 System.out.println("Auto reduction of " + registration.signatureId() + " failed: " + e);
+                progressNotes.add("auto reduction " + registration.signatureId() + " failed: "
+                        + Progress.firstLine(e.toString()));
             }
         }
     }
@@ -298,14 +366,28 @@ class MigrationCompatibilityTest {
     @MethodSource("provideKnownIssueFiles")
     @EnabledIfSystemProperty(named = "bugRegistry.fill", matches = "true")
     void fillBugRegistryFromKnownIssues(Path sqlFilePath) throws Exception {
-        String sqlQuery = Files.readString(sqlFilePath);
-        Resetters resetters = captureBaselineForAutoReduction();
-        Detection detection = runAndDetect(sqlQuery);
-        autoReduceNewBugs(registerBugs(sqlFilePath, sqlQuery, detection), resetters);
-        if (detection.signatures().isEmpty()) {
-            Assumptions.abort(detection.postgres().isSuccessful()
-                    ? "No divergence any more, Postgres and Cedar behave the same"
-                    : "Postgres and Cedar both fail: " + detection.postgres().errorDescription());
+        String testCase = sqlFilePath.getFileName().toString();
+        FILL_PROGRESS.start(testCase);
+        String outcome = "ERROR";
+        try {
+            String sqlQuery = Files.readString(sqlFilePath);
+            Resetters resetters = captureBaselineForAutoReduction();
+            Detection detection = runAndDetect(sqlQuery);
+            autoReduceNewBugs(registerBugs(sqlFilePath, sqlQuery, detection), resetters);
+            if (detection.signatures().isEmpty()) {
+                outcome = detection.postgres().isSuccessful() ? "NO_DIVERGENCE" : "BOTH_FAIL";
+                Assumptions.abort(detection.postgres().isSuccessful()
+                        ? "No divergence any more, Postgres and Cedar behave the same"
+                        : "Postgres and Cedar both fail: " + detection.postgres().errorDescription());
+            }
+            outcome = "REGISTERED";
+        } catch (TestAbortedException e) {
+            throw e;
+        } catch (Throwable e) {
+            progressNotes.add(Progress.firstLine(e.toString()));
+            throw e;
+        } finally {
+            FILL_PROGRESS.finish(testCase, outcome, String.join("; ", progressNotes));
         }
     }
 
@@ -333,16 +415,141 @@ class MigrationCompatibilityTest {
     @MethodSource("provideBugsToReduce")
     @EnabledIfSystemProperty(named = "bugRegistry.reduce", matches = "true")
     void reduceRegisteredBug(String signatureId) {
-        BugRegistry.RegisteredBug bug = BUG_REGISTRY.read(BUG_REGISTRY.directoryOf(signatureId));
-        Resetters resetters = newResetters();
-        ReductionOutcome outcome = reduceAndStore(bug, resetters.postgres(), resetters.cedar());
-        Reducer.Result result = outcome.result();
-        if (result.status() != Reducer.Status.REDUCED) {
-            Assumptions.abort(result.status() + ": " + result.log().get(result.log().size() - 1));
+        REDUCE_PROGRESS.start(signatureId);
+        String status = "ERROR";
+        String detail = "";
+        try {
+            BugRegistry.RegisteredBug bug = BUG_REGISTRY.read(BUG_REGISTRY.directoryOf(signatureId));
+            Resetters resetters = newResetters();
+            ReductionOutcome outcome = reduceAndStore(bug, resetters.postgres(), resetters.cedar());
+            Reducer.Result result = outcome.result();
+            status = outcome.status();
+            detail = describe(result);
+            if (result.status() != Reducer.Status.REDUCED) {
+                Assumptions.abort(result.status() + ": " + result.log().get(result.log().size() - 1));
+            }
+            assertThat(outcome.status())
+                    .as("reproducer reproduces on two runs and in fresh containers: " + outcome.meta().get("freshCheck"))
+                    .isEqualTo(BugRegistry.STATUS_DONE);
+        } catch (RuntimeException | Error e) {
+            if ("ERROR".equals(status)) {
+                detail = Progress.firstLine(e.toString());
+            }
+            throw e;
+        } finally {
+            REDUCE_PROGRESS.finish(signatureId, status, detail);
         }
-        assertThat(outcome.status())
-                .as("reproducer reproduces on two runs and in fresh containers: " + outcome.meta().get("freshCheck"))
-                .isEqualTo(BugRegistry.STATUS_DONE);
+    }
+
+    /**
+     * Second pass with the LLM for bugs whose reproducer is still large after the mechanical reduction, typically
+     * because the bug sits inside a long expression that the mechanical steps cannot shrink. Starts from the existing
+     * reproducer.sql (not from the original migration), runs the mechanical steps and the LLM loop on it and replaces
+     * reproducer.sql only if the result is smaller and passes every check, including the one in fresh containers.
+     * Otherwise the existing reproducer stays untouched. The outcome is stored under {@code refinement} in meta.json.
+     * <p>
+     * Run with {@code mvn test -Dtest='MigrationCompatibilityTest#refineReproducerWithLlm' -DbugRegistry.refine=true},
+     * plus the LLM settings of {@link #reduceRegisteredBug} (e.g. {@code -Dllm.provider=openrouter}).
+     * {@code -DbugRegistry.refineMinLength=300} sets from which reproducer size (characters of SQL) a bug is refined,
+     * {@code -DbugRegistry.refineAgain=true} includes bugs that were refined before.
+     */
+    @ParameterizedTest(name = "Refine {0}")
+    @MethodSource("provideBugsToRefine")
+    @EnabledIfSystemProperty(named = "bugRegistry.refine", matches = "true")
+    void refineReproducerWithLlm(String signatureId) {
+        REFINE_PROGRESS.start(signatureId);
+        String outcome = "ERROR";
+        String detail = "";
+        try {
+            BugRegistry.RegisteredBug bug = BUG_REGISTRY.read(BUG_REGISTRY.directoryOf(signatureId));
+            List<String> start = reproducerStatements(bug);
+            Resetters resetters = newResetters();
+            long startNanos = System.nanoTime();
+            Reducer.Result result = new Reducer(newOracle(bug, resetters.postgres(), resetters.cedar()),
+                    message -> System.out.println(signatureId + ": " + message), newLlmProposer(bug), llmLimits())
+                    .reduce(start);
+            Map<String, Object> meta = new LinkedHashMap<>(result.toMeta());
+            meta.put("hardResets", Map.of("postgres", resetters.postgres().hardResets(),
+                    "cedar", resetters.cedar().hardResets()));
+            meta.put("restarts", Map.of("postgres", resetters.postgres().restarts(),
+                    "cedar", resetters.cedar().restarts()));
+
+            String reproducer = null;
+            if (result.status() != Reducer.Status.REDUCED) {
+                outcome = result.status().name();
+            } else if (!result.verified()) {
+                outcome = "NOT_VERIFIED";
+            } else if (sqlLength(result.reproducer()) >= sqlLength(start)) {
+                outcome = "NOT_SMALLER";
+            } else {
+                String freshOutcome = checkInFreshContainers(bug, result.reproducer());
+                meta.put("freshCheck", freshOutcome == null ? "reproduced" : freshOutcome);
+                if (freshOutcome == null) {
+                    outcome = "IMPROVED";
+                    reproducer = renderReproducer(bug, result.reproducer(), refinedOrigin(bug, result));
+                } else {
+                    outcome = "FRESH_CHECK_FAILED";
+                }
+            }
+            meta.put("outcome", outcome);
+            meta.put("seconds", Duration.ofNanos(System.nanoTime() - startNanos).toSeconds());
+            BUG_REGISTRY.storeRefinement(bug.directory(), reproducer, meta);
+            detail = describe(result);
+            System.out.println(signatureId + ": refinement " + outcome);
+            if (!"IMPROVED".equals(outcome)) {
+                Assumptions.abort(outcome + ", reproducer.sql unchanged: " + detail);
+            }
+        } catch (RuntimeException | Error e) {
+            if ("ERROR".equals(outcome)) {
+                detail = Progress.firstLine(e.toString());
+            }
+            throw e;
+        } finally {
+            REFINE_PROGRESS.finish(signatureId, outcome, detail);
+        }
+    }
+
+    /** Short summary of a reduction for the progress lines. */
+    private static String describe(Reducer.Result result) {
+        if (result.reproducer() == null) {
+            return result.log().isEmpty() ? "" : Progress.firstLine(result.log().get(result.log().size() - 1));
+        }
+        String text = result.original().size() + " -> " + result.reproducer().size() + " statements, "
+                + sqlLength(result.original()) + " -> " + sqlLength(result.reproducer()) + " characters, "
+                + result.oracleRuns() + " oracle runs";
+        if (result.llm() != null) {
+            text += ", " + result.llm().calls() + " LLM calls (" + result.llm().accepted() + " accepted, "
+                    + result.llm().stopReason() + ")";
+        }
+        return text;
+    }
+
+    /** Length of the SQL, measured like {@link Reducer.Result#toMeta()} does. */
+    private static int sqlLength(List<String> statements) {
+        return String.join(";\n", statements).length();
+    }
+
+    /** The statements of reproducer.sql, without the comment header. */
+    private static List<String> reproducerStatements(BugRegistry.RegisteredBug bug) {
+        try {
+            String sql = Files.readString(bug.directory().resolve(BugRegistry.REPRODUCER_FILE));
+            String withoutHeader = sql.lines()
+                    .dropWhile(line -> line.startsWith("--") || line.isBlank())
+                    .collect(Collectors.joining("\n"));
+            return SqlScriptSplitter.splitIntoStatements(withoutHeader);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static String refinedOrigin(BugRegistry.RegisteredBug bug, Reducer.Result result) {
+        String text = SqlScriptSplitter.splitIntoStatements(bug.originalSql()).size() + " -> "
+                + result.original().size() + " statements mechanically, then refined with LLM to "
+                + result.reproducer().size() + " statements, " + result.oracleRuns() + " oracle runs";
+        if (result.llm() != null) {
+            text += ", " + result.llm().calls() + " LLM calls (" + result.llm().accepted() + " accepted)";
+        }
+        return text;
     }
 
     /** @param status what was stored in meta.json, {@link BugRegistry#STATUS_DONE} on success */
@@ -357,22 +564,12 @@ class MigrationCompatibilityTest {
     private ReductionOutcome reduceAndStore(BugRegistry.RegisteredBug bug, DatabaseResetter postgresResetter,
                                             DatabaseResetter cedarResetter) {
         String signatureId = bug.signatureId();
-        ReproducerOracle oracle = new ReproducerOracle(bug.kind(), bug.canonical(),
-                reductionDatabase(postgresTemplate), postgresResetter, reductionDatabase(cedarTemplate), cedarResetter);
-
-        Reducer.CandidateProposer proposer = null;
-        if (Boolean.getBoolean("bugRegistry.llm")) {
-            LlmClient client = LlmClients.fromConfiguration();
-            proposer = new LlmCandidateProposer(client, client.defaultModel(), bug.kind(), bug.canonical(), bug.details());
-        }
-        Reducer.LlmLimits limits = new Reducer.LlmLimits(
-                Integer.getInteger("bugRegistry.llmCalls", Reducer.LlmLimits.DEFAULT.maxCalls()),
-                DurationStyle.detectAndParse(System.getProperty("bugRegistry.timeLimit",
-                        DurationStyle.SIMPLE.print(Reducer.LlmLimits.DEFAULT.timeLimit()))));
+        ReproducerOracle oracle = newOracle(bug, postgresResetter, cedarResetter);
+        Reducer.CandidateProposer proposer = Boolean.getBoolean("bugRegistry.llm") ? newLlmProposer(bug) : null;
 
         long start = System.nanoTime();
         Reducer.Result result = new Reducer(oracle, message -> System.out.println(signatureId + ": " + message),
-                proposer, limits).reduce(SqlScriptSplitter.splitIntoStatements(bug.originalSql()));
+                proposer, llmLimits()).reduce(SqlScriptSplitter.splitIntoStatements(bug.originalSql()));
         Map<String, Object> meta = new LinkedHashMap<>(result.toMeta());
         meta.put("hardResets", Map.of("postgres", postgresResetter.hardResets(), "cedar", cedarResetter.hardResets()));
         meta.put("restarts", Map.of("postgres", postgresResetter.restarts(), "cedar", cedarResetter.restarts()));
@@ -390,9 +587,28 @@ class MigrationCompatibilityTest {
         meta.put("seconds", Duration.ofNanos(System.nanoTime() - start).toSeconds());
         System.out.println(signatureId + ": " + status);
 
-        String reproducer = result.reproducer() == null ? null : renderReproducer(bug, result);
+        String reproducer = result.reproducer() == null ? null : renderReproducer(bug, result.reproducer(), reducedOrigin(result));
         BUG_REGISTRY.storeReduction(bug.directory(), status, reproducer, meta);
         return new ReductionOutcome(result, status, meta);
+    }
+
+    private ReproducerOracle newOracle(BugRegistry.RegisteredBug bug, DatabaseResetter postgresResetter,
+                                       DatabaseResetter cedarResetter) {
+        return new ReproducerOracle(bug.kind(), bug.canonical(),
+                reductionDatabase(postgresTemplate), postgresResetter, reductionDatabase(cedarTemplate), cedarResetter);
+    }
+
+    /** LLM provider and model from application.yaml, overridable with system properties. */
+    private static Reducer.CandidateProposer newLlmProposer(BugRegistry.RegisteredBug bug) {
+        LlmClient client = LlmClients.fromConfiguration();
+        return new LlmCandidateProposer(client, client.defaultModel(), bug.kind(), bug.canonical(), bug.details());
+    }
+
+    private static Reducer.LlmLimits llmLimits() {
+        return new Reducer.LlmLimits(
+                Integer.getInteger("bugRegistry.llmCalls", Reducer.LlmLimits.DEFAULT.maxCalls()),
+                DurationStyle.detectAndParse(System.getProperty("bugRegistry.timeLimit",
+                        DurationStyle.SIMPLE.print(Reducer.LlmLimits.DEFAULT.timeLimit()))));
     }
 
     private static Detection.Database reductionDatabase(NamedParameterJdbcTemplate template) {
@@ -423,23 +639,27 @@ class MigrationCompatibilityTest {
         }
     }
 
-    private static String renderReproducer(BugRegistry.RegisteredBug bug, Reducer.Result result) {
+    private static String reducedOrigin(Reducer.Result result) {
+        String text = result.original().size() + " -> " + result.reproducer().size() + " statements, "
+                + result.oracleRuns() + " oracle runs";
+        if (result.llm() != null) {
+            text += ", " + result.llm().calls() + " LLM calls (" + result.llm().accepted() + " accepted)";
+        }
+        return text;
+    }
+
+    /** @param origin how the reproducer was reduced, written after "Reduced from &lt;first migration&gt;: " */
+    private static String renderReproducer(BugRegistry.RegisteredBug bug, List<String> reproducer, String origin) {
         StringBuilder sql = new StringBuilder()
                 .append("-- Reproducer for ").append(bug.signatureId()).append('\n')
                 .append("-- Signature: ").append(bug.canonical()).append('\n')
-                .append("-- Reduced from ").append(bug.firstMigration()).append(": ")
-                .append(result.original().size()).append(" -> ").append(result.reproducer().size())
-                .append(" statements, ").append(result.oracleRuns()).append(" oracle runs");
-        if (result.llm() != null) {
-            sql.append(", ").append(result.llm().calls()).append(" LLM calls (")
-                    .append(result.llm().accepted()).append(" accepted)");
-        }
+                .append("-- Reduced from ").append(bug.firstMigration()).append(": ").append(origin);
         sql.append('\n')
                 .append(bug.kind() == BugSignature.Kind.POSTGRES_ONLY_FAILURE
                         ? "-- Postgres fails at the last statement, Cedar runs everything\n"
                         : "-- Postgres runs every statement cleanly\n")
                 .append('\n');
-        for (String statement : result.reproducer()) {
+        for (String statement : reproducer) {
             sql.append(statement).append(";\n\n");
         }
         return sql.toString().stripTrailing() + "\n";
@@ -448,11 +668,24 @@ class MigrationCompatibilityTest {
     static Stream<String> provideBugsToReduce() {
         String only = System.getProperty("bugRegistry.only", "");
         boolean reduceAll = Boolean.getBoolean("bugRegistry.reduceAll");
-        return BUG_REGISTRY.list().stream()
+        return REDUCE_PROGRESS.track(BUG_REGISTRY.list().stream()
                 .filter(bug -> bug.signatureId().contains(only))
                 .filter(bug -> !BugSignature.isNotImplementedMessage(bug.canonical()))
                 .filter(bug -> reduceAll || !Files.exists(bug.directory().resolve(BugRegistry.REPRODUCER_FILE)))
-                .map(BugRegistry.RegisteredBug::signatureId);
+                .map(BugRegistry.RegisteredBug::signatureId));
+    }
+
+    /** Bugs with a reproducer.sql of at least refineMinLength characters of SQL, by default not refined before. */
+    static Stream<String> provideBugsToRefine() {
+        String only = System.getProperty("bugRegistry.only", "");
+        int minLength = Integer.getInteger("bugRegistry.refineMinLength", 300);
+        boolean again = Boolean.getBoolean("bugRegistry.refineAgain");
+        return REFINE_PROGRESS.track(BUG_REGISTRY.list().stream()
+                .filter(bug -> bug.signatureId().contains(only))
+                .filter(bug -> Files.exists(bug.directory().resolve(BugRegistry.REPRODUCER_FILE)))
+                .filter(bug -> again || !BUG_REGISTRY.hasRefinement(bug.directory()))
+                .filter(bug -> sqlLength(reproducerStatements(bug)) >= minLength)
+                .map(BugRegistry.RegisteredBug::signatureId));
     }
 
     private static List<BugRegistry.Registration> registerBugs(Path sqlFilePath, String sqlQuery, Detection detection) {
@@ -519,17 +752,17 @@ class MigrationCompatibilityTest {
     private void handleCedarFailure(Path sqlFilePath, MigrationResult result) throws Exception {
         String errorMessage = result.errorMessage().toLowerCase();
         if (BugSignature.isLicenseLimitation(result)) {
-            Assumptions.abort("Cedar needs MY_LICENSE_KEY for this statement: " + result.errorMessage());
+            Assumptions.abort(ABORT_LICENSE + result.errorMessage());
         } else if (BugSignature.isNotImplemented(result)) {
             moveSqlFile(sqlFilePath, "migrations_unsupported", "not yet implemented");
             System.out.println(errorMessage);
-            Assumptions.abort("Feature is not yet implemented in cedar");
+            Assumptions.abort(ABORT_NOT_IMPLEMENTED);
         } else if (errorMessage.contains("unsupported argument types") || MISSING_TYPE.matcher(errorMessage).find() || errorMessage.contains("unknown function or overload")) {
             moveSqlFile(sqlFilePath, "migrations_type_errors", "type error");
-            Assumptions.abort("Query contains unsupported types");
+            Assumptions.abort(ABORT_TYPES);
         } else if (errorMessage.contains("does not exist") || errorMessage.contains("not supported") || errorMessage.contains("not yet supported")) {
             moveSqlFile(sqlFilePath, "known_issues", "known issue");
-            Assumptions.abort("Query contains unsupported feature");
+            Assumptions.abort(ABORT_FEATURE);
         } else {
             throw new MigrationExecutionException(result);
         }
@@ -549,8 +782,12 @@ class MigrationCompatibilityTest {
         return sqlFilesIn("migrations_clean");
     }
 
+    static Stream<Path> provideDeltaFiles() throws IOException {
+        return DELTA_PROGRESS.track(provideSqlFiles());
+    }
+
     static Stream<Path> provideKnownIssueFiles() throws IOException {
-        return sqlFilesIn("known_issues").sorted();
+        return FILL_PROGRESS.track(sqlFilesIn("known_issues").sorted());
     }
 
     private static Stream<Path> sqlFilesIn(String directory) throws IOException {

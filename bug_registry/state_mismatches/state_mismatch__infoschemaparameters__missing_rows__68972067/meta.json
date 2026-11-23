@@ -34,5 +34,32 @@
     "freshCheck" : "reproduced",
     "seconds" : 3454,
     "reducedAt" : "2026-11-23T19:12:21.679887Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 5,
+    "reproducerStatements" : 3,
+    "originalLength" : 2640,
+    "reproducerLength" : 247,
+    "oracleRuns" : 67,
+    "verified" : true,
+    "llm" : {
+      "stopReason" : "used all 20 calls",
+      "accepted" : 1,
+      "calls" : 20
+    },
+    "log" : [ "b. cut after bug statement: 5 -> 5 statements", "c. round 1: 5 -> 5 statements", "d. round 1: 2637 -> 2637 characters", "e. call 1: rejected, does not reproduce: postgres ok, cedar failed at statement 3 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 2: rejected, does not reproduce: postgres ok, cedar failed at statement 3 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 3: rejected, does not reproduce: postgres ok, cedar failed at statement 3 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 4: rejected, does not reproduce: postgres ok, cedar failed at statement 3 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "c. round 1: 3 -> 3 statements", "d. round 1: 246 -> 246 characters", "e. call 5: new smallest reproducer, 5 -> 3 statements, 2637 -> 246 characters", "e. call 6: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 7: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 8: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 9: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 10: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 11: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 12: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [0A000] SetOf not implemented yet, signatures []", "e. call 13: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [0A000] SQL only supports IN parameters, signatures [CEDAR_FAILURE|0A000|CREATE PROCEDURE|SQL only supports IN parameters]", "e. call 14: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. call 15: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [0A000] SetOf not implemented yet, signatures []", "e. call 16: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [0A000] SetOf not implemented yet, signatures [] (already tested)", "e. call 17: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42704] type \"?\" does not exist, signatures [CEDAR_FAILURE|42704|CREATE FUNCTION|type \"?\" does not exist]", "e. call 18: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42704] type \"?\" does not exist, signatures [CEDAR_FAILURE|42704|CREATE FUNCTION|type \"?\" does not exist]", "e. call 19: rejected, does not reproduce: postgres failed at statement 1 [42601] OUT and INOUT arguments aren't allowed in TABLE functions, cedar failed at statement 1 [0A000] SQL only supports IN parameters, signatures []", "e. call 20: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [0A000] SetOf not implemented yet, signatures []", "e. stopped: used all 20 calls, smallest reproducer has 3 statements, 246 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 549,
+    "refinedAt" : "2026-11-23T19:44:17.630547Z"
   }
 }

@@ -30,5 +30,31 @@
     "freshCheck" : "reproduced",
     "seconds" : 1360,
     "reducedAt" : "2026-11-16T15:01:07.062896682Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 2,
+    "reproducerStatements" : 2,
+    "originalLength" : 941,
+    "reproducerLength" : 941,
+    "oracleRuns" : 11,
+    "verified" : true,
+    "llm" : {
+      "stopReason" : "used all 20 calls",
+      "accepted" : 0,
+      "calls" : 20
+    },
+    "log" : [ "b. cut after bug statement: 2 -> 2 statements", "c. round 1: 2 -> 2 statements", "d. round 1: 941 -> 941 characters", "e. call 1: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 2: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 3: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 4: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 5: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 6: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 7: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 8: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 9: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 10: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 11: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 12: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 13: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 14: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 15: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 16: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 17: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 18: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 19: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 20: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. stopped: used all 20 calls, smallest reproducer has 2 statements, 941 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "outcome" : "NOT_SMALLER",
+    "seconds" : 149,
+    "refinedAt" : "2026-11-23T19:31:41.344117Z"
   }
 }

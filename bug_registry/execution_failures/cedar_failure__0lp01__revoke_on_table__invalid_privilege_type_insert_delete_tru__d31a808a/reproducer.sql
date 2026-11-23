@@ -1,59 +1,12 @@
 -- Reproducer for cedar_failure__0lp01__revoke_on_table__invalid_privilege_type_insert_delete_tru__d31a808a
 -- Signature: CEDAR_FAILURE|0LP01|REVOKE ON TABLE|invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER
--- Reduced from V20260918_155655__.sql: 53 -> 12 statements, 220 oracle runs
+-- Reduced from V20260918_155655__.sql: 53 -> 12 statements mechanically, then refined with LLM to 4 statements, 45 oracle runs, 20 LLM calls (1 accepted)
 -- Postgres runs every statement cleanly
 
-CREATE ROLE app_reader LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE ROLE app_reader;
 
-CREATE TABLE public.organizations (
-    organization_id BIGSERIAL
-);
+CREATE TABLE t1 (id BIGSERIAL);
 
-CREATE TABLE public.addresses (
-    address_id BIGSERIAL
-);
+CREATE TABLE t2 (id BIGSERIAL);
 
-CREATE TABLE public.customers (
-    customer_id BIGSERIAL
-);
-
-CREATE TABLE public.categories (
-    category_id BIGSERIAL
-);
-
-CREATE TABLE public.products (
-    product_id BIGSERIAL
-);
-
-CREATE TABLE public.warehouses (
-    warehouse_id BIGSERIAL
-);
-
-CREATE TABLE public.inventory_movements (
-    movement_id BIGSERIAL
-);
-
-CREATE TABLE public.orders (
-    order_id BIGSERIAL
-);
-
-CREATE TABLE public.order_items (
-    order_item_id BIGSERIAL
-);
-
-CREATE TABLE public.audit_events (
-    audit_event_id BIGSERIAL
-);
-
-REVOKE ALL PRIVILEGES ON
-    public.organizations_organization_id_seq,
-    public.addresses_address_id_seq,
-    public.customers_customer_id_seq,
-    public.categories_category_id_seq,
-    public.products_product_id_seq,
-    public.warehouses_warehouse_id_seq,
-    public.inventory_movements_movement_id_seq,
-    public.orders_order_id_seq,
-    public.order_items_order_item_id_seq,
-    public.audit_events_audit_event_id_seq
-FROM app_reader;
+REVOKE ALL PRIVILEGES ON t1_id_seq, t2_id_seq FROM app_reader;

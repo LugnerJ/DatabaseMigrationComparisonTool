@@ -30,5 +30,32 @@
     "freshCheck" : "reproduced",
     "seconds" : 2604,
     "reducedAt" : "2026-11-23T16:45:19.295871Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 5,
+    "reproducerStatements" : 2,
+    "originalLength" : 1232,
+    "reproducerLength" : 150,
+    "oracleRuns" : 47,
+    "verified" : true,
+    "llm" : {
+      "stopReason" : "used all 20 calls",
+      "accepted" : 3,
+      "calls" : 20
+    },
+    "log" : [ "b. cut after bug statement: 5 -> 5 statements", "c. round 1: 5 -> 5 statements", "d. round 1: 1229 -> 1229 characters", "e. call 1: rejected, does not reproduce: postgres failed at statement 4 [42703] column t.a does not exist, cedar failed at statement 4 [42804] argument of OFFSET must be a constant, signatures []", "c. round 1: 5 -> 3 statements", "d. statement 2: columns and constraints of CREATE TABLE 2 -> 1", "d. round 1: 232 -> 230 characters", "c. round 2: 3 -> 3 statements", "d. round 2: 230 -> 230 characters", "e. call 2: new smallest reproducer, 5 -> 3 statements, 1229 -> 230 characters", "c. round 1: 3 -> 2 statements", "d. round 1: 157 -> 157 characters", "c. round 2: 2 -> 2 statements", "d. round 2: 157 -> 157 characters", "e. call 3: new smallest reproducer, 3 -> 2 statements, 230 -> 157 characters", "e. call 4: rejected, not smaller (157 characters vs. 157)", "e. call 5: rejected, does not reproduce: postgres failed at statement 2 [42703] column s.generate_series does not exist, cedar failed at statement 2 [42804] argument of OFFSET must be a constant, signatures []", "c. round 1: 2 -> 2 statements", "d. round 1: 150 -> 150 characters", "e. call 6: new smallest reproducer, 2 -> 2 statements, 157 -> 150 characters", "e. call 7: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 8: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 9: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 10: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 11: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 12: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 13: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 14: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 15: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 16: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 17: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 18: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 19: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. call 20: proposer failed: I/O error on POST request for \"https://openrouter.ai/api/v1/chat/completions\": openrouter.ai", "e. stopped: used all 20 calls, smallest reproducer has 2 statements, 150 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 557,
+    "refinedAt" : "2026-11-23T19:32:35.324582Z"
   }
 }

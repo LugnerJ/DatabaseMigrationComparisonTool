@@ -30,5 +30,32 @@
     "freshCheck" : "reproduced",
     "seconds" : 3400,
     "reducedAt" : "2026-11-16T18:43:10.603297462Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 2,
+    "reproducerStatements" : 2,
+    "originalLength" : 506,
+    "reproducerLength" : 80,
+    "oracleRuns" : 32,
+    "verified" : true,
+    "llm" : {
+      "stopReason" : "used all 20 calls",
+      "accepted" : 4,
+      "calls" : 20
+    },
+    "log" : [ "b. cut after bug statement: 2 -> 2 statements", "c. round 1: 2 -> 2 statements", "d. round 1: 506 -> 506 characters", "e. call 1: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [0A000] Not yet supported format pattern: YYYY-MM-DD HH24:MI:SS *error: TZ*, signatures [CEDAR_FAILURE|0A000|SELECT|Not yet supported format pattern: YYYY-MM-DD HH24:MI:SS *error: TZ*]", "c. round 1: 2 -> 2 statements", "d. round 1: 125 -> 125 characters", "e. call 2: new smallest reproducer, 2 -> 2 statements, 506 -> 125 characters", "e. call 3: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [0A000] Not yet supported format pattern: YYYY-MM-DD HH24:MI:SS *error: TZ*, signatures [CEDAR_FAILURE|0A000|SELECT|Not yet supported format pattern: YYYY-MM-DD HH24:MI:SS *error: TZ*]", "c. round 1: 2 -> 2 statements", "d. round 1: 99 -> 99 characters", "e. call 4: new smallest reproducer, 2 -> 2 statements, 125 -> 99 characters", "c. round 1: 2 -> 2 statements", "d. round 1: 83 -> 83 characters", "e. call 5: new smallest reproducer, 2 -> 2 statements, 99 -> 83 characters", "e. call 6: rejected, not smaller (101 characters vs. 83)", "e. call 7: rejected, not smaller (85 characters vs. 83)", "e. call 8: rejected, not smaller (85 characters vs. 83)", "e. call 9: rejected, does not reproduce: postgres failed at statement 2 [42703] column \"?\" of relation \"?\" does not exist, cedar failed at statement 2 [42703] column \"?\" of relation \"?\" does not exist, signatures []", "c. round 1: 2 -> 2 statements", "d. round 1: 80 -> 80 characters", "e. call 10: new smallest reproducer, 2 -> 2 statements, 83 -> 80 characters", "e. call 11: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [0A000] Not yet supported format pattern: YYYY-MM-DD HH24:MI:SS *error: TZ*, signatures [CEDAR_FAILURE|0A000|SELECT|Not yet supported format pattern: YYYY-MM-DD HH24:MI:SS *error: TZ*]", "e. call 12: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [0A000] Not yet supported format pattern: YYYY-MM-DD HH24:MI:SS *error: TZ*, signatures [CEDAR_FAILURE|0A000|SELECT|Not yet supported format pattern: YYYY-MM-DD HH24:MI:SS *error: TZ*]", "e. call 13: rejected, not smaller (80 characters vs. 80)", "e. call 14: rejected, not smaller (92 characters vs. 80)", "e. call 15: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42883] unsupported argument types (integer, unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|UPDATE|unsupported argument types (integer, unknown) in call to to_char]", "e. call 16: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42883] unsupported argument types (integer, unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|UPDATE|unsupported argument types (integer, unknown) in call to to_char] (already tested)", "e. call 17: rejected, not smaller (92 characters vs. 80)", "e. call 18: rejected, not smaller (80 characters vs. 80)", "e. call 19: rejected, not smaller (80 characters vs. 80)", "e. call 20: rejected, does not reproduce: postgres failed at statement 1 [42601] syntax error at end of input, cedar failed at statement 1 [42601] syntax error near '?', got end-of-file, expected \"?\"., signatures []", "e. stopped: used all 20 calls, smallest reproducer has 2 statements, 80 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 380,
+    "refinedAt" : "2026-11-23T19:29:02.626116Z"
   }
 }

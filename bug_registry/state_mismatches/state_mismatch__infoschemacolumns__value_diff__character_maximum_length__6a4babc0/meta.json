@@ -34,5 +34,32 @@
     "freshCheck" : "reproduced",
     "seconds" : 2094,
     "reducedAt" : "2026-11-23T18:49:41.807864Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 6,
+    "reproducerStatements" : 2,
+    "originalLength" : 1895,
+    "reproducerLength" : 115,
+    "oracleRuns" : 45,
+    "verified" : true,
+    "llm" : {
+      "stopReason" : "used all 20 calls",
+      "accepted" : 4,
+      "calls" : 20
+    },
+    "log" : [ "b. cut after bug statement: 6 -> 6 statements", "c. round 1: 6 -> 6 statements", "d. round 1: 1891 -> 1891 characters", "c. round 1: 2 -> 2 statements", "d. round 1: 120 -> 120 characters", "e. call 1: new smallest reproducer, 6 -> 2 statements, 1891 -> 120 characters", "c. round 1: 2 -> 2 statements", "d. round 1: 119 -> 119 characters", "e. call 2: new smallest reproducer, 2 -> 2 statements, 120 -> 119 characters", "e. call 3: rejected, not smaller (119 characters vs. 119)", "c. round 1: 2 -> 2 statements", "d. round 1: 116 -> 116 characters", "e. call 4: new smallest reproducer, 2 -> 2 statements, 119 -> 116 characters", "e. call 5: rejected, not smaller (116 characters vs. 116)", "c. round 1: 2 -> 2 statements", "d. round 1: 115 -> 115 characters", "e. call 6: new smallest reproducer, 2 -> 2 statements, 116 -> 115 characters", "e. call 7: rejected, not smaller (115 characters vs. 115)", "e. call 8: rejected, not smaller (115 characters vs. 115)", "e. call 9: rejected, not smaller (118 characters vs. 115)", "e. call 10: rejected, not smaller (115 characters vs. 115)", "e. call 11: rejected, not smaller (115 characters vs. 115)", "e. call 12: rejected, not smaller (115 characters vs. 115)", "e. call 13: rejected, not smaller (115 characters vs. 115)", "e. call 14: rejected, not smaller (115 characters vs. 115)", "e. call 15: rejected, not smaller (115 characters vs. 115)", "e. call 16: rejected, not smaller (115 characters vs. 115)", "e. call 17: rejected, not smaller (115 characters vs. 115)", "e. call 18: rejected, not smaller (115 characters vs. 115)", "e. call 19: rejected, not smaller (115 characters vs. 115)", "e. call 20: rejected, not smaller (115 characters vs. 115)", "e. stopped: used all 20 calls, smallest reproducer has 2 statements, 115 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 477,
+    "refinedAt" : "2026-11-23T19:43:16.178559Z"
   }
 }

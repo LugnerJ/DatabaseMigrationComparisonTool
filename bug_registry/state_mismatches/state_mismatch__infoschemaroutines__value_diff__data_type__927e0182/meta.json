@@ -34,5 +34,32 @@
     "freshCheck" : "reproduced",
     "seconds" : 3424,
     "reducedAt" : "2026-11-23T19:11:51.631899Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 5,
+    "reproducerStatements" : 3,
+    "originalLength" : 2640,
+    "reproducerLength" : 139,
+    "oracleRuns" : 78,
+    "verified" : true,
+    "llm" : {
+      "stopReason" : "used all 20 calls",
+      "accepted" : 6,
+      "calls" : 20
+    },
+    "log" : [ "b. cut after bug statement: 5 -> 5 statements", "c. round 1: 5 -> 5 statements", "d. round 1: 2637 -> 2637 characters", "e. call 1: rejected, does not reproduce: postgres failed at statement 3 [42601] syntax error at or near \"?\", cedar failed at statement 3 [42601] syntax error near '?', got \"?\", expected stringliteral., signatures []", "e. call 2: rejected, does not reproduce: postgres failed at statement 3 [42601] syntax error at or near \"?\", cedar failed at statement 3 [42601] syntax error near '?', got \"?\", expected stringliteral., signatures []", "e. call 3: rejected, does not reproduce: postgres failed at statement 3 [42601] syntax error at or near \"?\", cedar failed at statement 3 [42601] syntax error near '?', got \"?\", expected stringliteral., signatures []", "c. round 1: 3 -> 3 statements", "d. round 1: 165 -> 165 characters", "e. call 4: new smallest reproducer, 5 -> 3 statements, 2637 -> 165 characters", "e. call 5: rejected, does not reproduce: postgres ok, cedar failed at statement 3 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "c. round 1: 3 -> 3 statements", "d. round 1: 151 -> 151 characters", "e. call 6: new smallest reproducer, 3 -> 3 statements, 165 -> 151 characters", "e. call 7: rejected, not smaller (151 characters vs. 151)", "e. call 8: rejected, does not reproduce: postgres ok, cedar failed at statement 3 [0A000] SetOf not implemented yet, signatures []", "c. round 1: 3 -> 3 statements", "d. round 1: 147 -> 147 characters", "e. call 9: new smallest reproducer, 3 -> 3 statements, 151 -> 147 characters", "e. call 10: rejected, not smaller (147 characters vs. 147)", "e. call 11: rejected, does not reproduce: postgres ok, cedar failed at statement 3 [42601] parameters are only allowed in prepared statements, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|parameters are only allowed in prepared statements]", "e. call 12: rejected, not smaller (147 characters vs. 147)", "e. call 13: rejected, does not reproduce: postgres ok, cedar failed at statement 3 [42601] parameters are only allowed in prepared statements, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|parameters are only allowed in prepared statements]", "c. round 1: 3 -> 3 statements", "d. round 1: 142 -> 142 characters", "e. call 14: new smallest reproducer, 3 -> 3 statements, 147 -> 142 characters", "c. round 1: 3 -> 3 statements", "d. round 1: 140 -> 140 characters", "e. call 15: new smallest reproducer, 3 -> 3 statements, 142 -> 140 characters", "e. call 16: rejected, not smaller (142 characters vs. 140)", "e. call 17: rejected, does not reproduce: postgres ok, cedar failed at statement 3 [42704] type \"?\" does not exist, signatures [CEDAR_FAILURE|42704|CREATE FUNCTION|type \"?\" does not exist]", "c. round 1: 3 -> 3 statements", "d. round 1: 138 -> 138 characters", "e. call 18: new smallest reproducer, 3 -> 3 statements, 140 -> 138 characters", "e. call 19: rejected, not smaller (140 characters vs. 138)", "e. call 20: rejected, not smaller (138 characters vs. 138)", "e. stopped: used all 20 calls, smallest reproducer has 3 statements, 138 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 593,
+    "refinedAt" : "2026-11-23T19:45:16.187123Z"
   }
 }

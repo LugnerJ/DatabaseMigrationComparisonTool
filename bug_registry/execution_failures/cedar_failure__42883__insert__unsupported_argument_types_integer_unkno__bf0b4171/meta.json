@@ -30,5 +30,32 @@
     "freshCheck" : "reproduced",
     "seconds" : 5506,
     "reducedAt" : "2026-11-16T19:21:31.788935831Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 2,
+    "reproducerStatements" : 2,
+    "originalLength" : 1983,
+    "reproducerLength" : 58,
+    "oracleRuns" : 47,
+    "verified" : true,
+    "llm" : {
+      "stopReason" : "used all 20 calls",
+      "accepted" : 6,
+      "calls" : 20
+    },
+    "log" : [ "b. cut after bug statement: 2 -> 2 statements", "c. round 1: 2 -> 2 statements", "d. round 1: 1983 -> 1983 characters", "e. call 1: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42883] unsupported argument types (integer, unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|SELECT|unsupported argument types (integer, unknown) in call to to_char]", "e. call 2: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42883] unsupported argument types (integer, unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|SELECT|unsupported argument types (integer, unknown) in call to to_char] (already tested)", "c. round 1: 2 -> 2 statements", "d. round 1: 97 -> 97 characters", "e. call 3: new smallest reproducer, 2 -> 2 statements, 1983 -> 97 characters", "c. round 1: 2 -> 2 statements", "d. round 1: 70 -> 70 characters", "e. call 4: new smallest reproducer, 2 -> 2 statements, 97 -> 70 characters", "c. round 1: 2 -> 2 statements", "d. round 1: 65 -> 65 characters", "e. call 5: new smallest reproducer, 2 -> 2 statements, 70 -> 65 characters", "e. call 6: rejected, not smaller (65 characters vs. 65)", "c. round 1: 2 -> 2 statements", "d. round 1: 64 -> 64 characters", "e. call 7: new smallest reproducer, 2 -> 2 statements, 65 -> 64 characters", "e. call 8: rejected, not smaller (67 characters vs. 64)", "e. call 9: rejected, not smaller (65 characters vs. 64)", "c. round 1: 2 -> 2 statements", "d. round 1: 59 -> 59 characters", "e. call 10: new smallest reproducer, 2 -> 2 statements, 64 -> 59 characters", "e. call 11: rejected, not smaller (61 characters vs. 59)", "c. round 1: 2 -> 2 statements", "d. round 1: 58 -> 58 characters", "e. call 12: new smallest reproducer, 2 -> 2 statements, 59 -> 58 characters", "e. call 13: rejected, not smaller (61 characters vs. 58)", "e. call 14: rejected, not smaller (59 characters vs. 58)", "e. call 15: rejected, not smaller (59 characters vs. 58)", "e. call 16: rejected, not smaller (59 characters vs. 58)", "e. call 17: rejected, does not reproduce: postgres failed at statement 2 [42883] function to_char(integer, integer) does not exist, cedar failed at statement 2 [42883] unsupported argument types (integer, integer) in call to to_char, signatures []", "e. call 18: rejected, not smaller (59 characters vs. 58)", "e. call 19: rejected, not smaller (59 characters vs. 58)", "e. call 20: rejected, not smaller (59 characters vs. 58)", "e. stopped: used all 20 calls, smallest reproducer has 2 statements, 58 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 410,
+    "refinedAt" : "2026-11-23T19:36:49.846501Z"
   }
 }

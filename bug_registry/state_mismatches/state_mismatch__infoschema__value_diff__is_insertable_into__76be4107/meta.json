@@ -30,5 +30,32 @@
     "freshCheck" : "reproduced",
     "seconds" : 2955,
     "reducedAt" : "2026-11-23T16:52:20.054474Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 2,
+    "reproducerStatements" : 2,
+    "originalLength" : 425,
+    "reproducerLength" : 72,
+    "oracleRuns" : 31,
+    "verified" : true,
+    "llm" : {
+      "stopReason" : "used all 20 calls",
+      "accepted" : 2,
+      "calls" : 20
+    },
+    "log" : [ "b. cut after bug statement: 2 -> 2 statements", "c. round 1: 2 -> 2 statements", "d. round 1: 425 -> 425 characters", "c. round 1: 2 -> 2 statements", "d. round 1: 74 -> 74 characters", "e. call 1: new smallest reproducer, 2 -> 2 statements, 425 -> 74 characters", "e. call 2: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 3: rejected, not smaller (74 characters vs. 74)", "e. call 4: rejected, not smaller (74 characters vs. 74)", "e. call 5: rejected, not smaller (74 characters vs. 74)", "c. round 1: 2 -> 2 statements", "d. round 1: 72 -> 72 characters", "e. call 6: new smallest reproducer, 2 -> 2 statements, 74 -> 72 characters", "e. call 7: rejected, not smaller (72 characters vs. 72)", "e. call 8: rejected, not smaller (110 characters vs. 72)", "e. call 9: rejected, not smaller (72 characters vs. 72)", "e. call 10: rejected, not smaller (72 characters vs. 72)", "e. call 11: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 12: rejected, not smaller (72 characters vs. 72)", "e. call 13: rejected, not smaller (72 characters vs. 72)", "e. call 14: rejected, not smaller (72 characters vs. 72)", "e. call 15: rejected, not smaller (72 characters vs. 72)", "e. call 16: rejected, not smaller (72 characters vs. 72)", "e. call 17: rejected, not smaller (72 characters vs. 72)", "e. call 18: rejected, not smaller (72 characters vs. 72)", "e. call 19: rejected, not smaller (72 characters vs. 72)", "e. call 20: rejected, not smaller (72 characters vs. 72)", "e. stopped: used all 20 calls, smallest reproducer has 2 statements, 72 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 388,
+    "refinedAt" : "2026-11-23T19:34:53.705607Z"
   }
 }

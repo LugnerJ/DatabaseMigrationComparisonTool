@@ -34,5 +34,31 @@
     "freshCheck" : "reproduced",
     "seconds" : 3441,
     "reducedAt" : "2026-11-23T19:12:20.633252Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 5,
+    "reproducerStatements" : 5,
+    "originalLength" : 2640,
+    "reproducerLength" : 2640,
+    "oracleRuns" : 53,
+    "verified" : true,
+    "llm" : {
+      "stopReason" : "used all 20 calls",
+      "accepted" : 0,
+      "calls" : 20
+    },
+    "log" : [ "b. cut after bug statement: 5 -> 5 statements", "c. round 1: 5 -> 5 statements", "d. round 1: 2637 -> 2637 characters", "e. call 1: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 2: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 3: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 4: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. call 5: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 6: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. call 7: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. call 8: rejected, does not reproduce: postgres failed at statement 1 [42601] syntax error at or near \"?\", cedar failed at statement 1 [42601] syntax error near '?', got \"?\", expected stringliteral., signatures []", "e. call 9: rejected, does not reproduce: postgres failed at statement 1 [42601] syntax error at or near \"?\", cedar failed at statement 1 [42601] syntax error near '?', got \"?\", expected stringliteral., signatures [] (already tested)", "e. call 10: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. call 11: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. call 12: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 13: rejected, does not reproduce: postgres failed at statement 1 [42601] syntax error at or near \"?\", cedar failed at statement 1 [42601] syntax error near '?', got \"?\", expected stringliteral., signatures []", "e. call 14: rejected, does not reproduce: postgres failed at statement 1 [42601] syntax error at or near \"?\", cedar failed at statement 1 [42601] syntax error near '?', got \"?\", expected stringliteral., signatures [] (already tested)", "e. call 15: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. call 16: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. call 17: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. call 18: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. call 19: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. call 20: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. stopped: used all 20 calls, smallest reproducer has 5 statements, 2637 characters", "Verified reproducer with 5 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "outcome" : "NOT_SMALLER",
+    "seconds" : 482,
+    "refinedAt" : "2026-11-23T19:43:11.348253Z"
   }
 }

@@ -30,5 +30,31 @@
     "freshCheck" : "reproduced",
     "seconds" : 2925,
     "reducedAt" : "2026-11-23T16:50:39.788903Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 2,
+    "reproducerStatements" : 2,
+    "originalLength" : 623,
+    "reproducerLength" : 623,
+    "oracleRuns" : 28,
+    "verified" : true,
+    "llm" : {
+      "stopReason" : "used all 20 calls",
+      "accepted" : 0,
+      "calls" : 20
+    },
+    "log" : [ "b. cut after bug statement: 2 -> 2 statements", "c. round 1: 2 -> 2 statements", "d. round 1: 623 -> 623 characters", "e. call 1: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions]", "e. call 2: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions]", "e. call 3: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions]", "e. call 4: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions]", "e. call 5: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions]", "e. call 6: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions] (already tested)", "e. call 7: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions] (already tested)", "e. call 8: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions] (already tested)", "e. call 9: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions] (already tested)", "e. call 10: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions]", "e. call 11: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] parameters are only allowed in prepared statements, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|parameters are only allowed in prepared statements]", "e. call 12: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] parameters are only allowed in prepared statements, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|parameters are only allowed in prepared statements]", "e. call 13: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] parameters are only allowed in prepared statements, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|parameters are only allowed in prepared statements]", "e. call 14: rejected, does not reproduce: postgres failed at statement 2 [42P01] missing FROM-clause entry for table \"?\", cedar failed at statement 2 [42P01] missing FROM-clause entry for table \"?\", signatures []", "e. call 15: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] parameters are only allowed in prepared statements, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|parameters are only allowed in prepared statements]", "e. call 16: rejected, does not reproduce: postgres failed at statement 2 [42601] syntax error at or near \"?\", cedar failed at statement 2 [42601] syntax error near '?', got '?', expected '?' or identifier., signatures []", "e. call 17: rejected, does not reproduce: postgres failed at statement 2 [42P01] missing FROM-clause entry for table \"?\", cedar failed at statement 2 [42P01] missing FROM-clause entry for table \"?\", signatures [] (already tested)", "e. call 18: rejected, does not reproduce: postgres failed at statement 2 [42601] syntax error at or near \"?\", cedar failed at statement 2 [42601] syntax error near '?', got '?', expected '?' or identifier., signatures [] (already tested)", "e. call 19: rejected, does not reproduce: postgres failed at statement 2 [42601] syntax error at or near \"?\", cedar failed at statement 2 [42601] syntax error near '?', got '?', expected '?' or identifier., signatures []", "e. call 20: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] parameters are only allowed in prepared statements, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|parameters are only allowed in prepared statements]", "e. stopped: used all 20 calls, smallest reproducer has 2 statements, 623 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "outcome" : "NOT_SMALLER",
+    "seconds" : 335,
+    "refinedAt" : "2026-11-23T19:28:17.089941Z"
   }
 }

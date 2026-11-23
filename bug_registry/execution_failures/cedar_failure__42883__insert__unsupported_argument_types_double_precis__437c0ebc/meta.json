@@ -30,5 +30,32 @@
     "freshCheck" : "reproduced",
     "seconds" : 4602,
     "reducedAt" : "2026-11-16T20:12:22.043196197Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 2,
+    "reproducerStatements" : 2,
+    "originalLength" : 1133,
+    "reproducerLength" : 65,
+    "oracleRuns" : 48,
+    "verified" : true,
+    "llm" : {
+      "stopReason" : "used all 20 calls",
+      "accepted" : 6,
+      "calls" : 20
+    },
+    "log" : [ "b. cut after bug statement: 2 -> 2 statements", "c. round 1: 2 -> 2 statements", "d. round 1: 1133 -> 1133 characters", "e. call 1: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42883] unsupported argument types (double precision, unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|SELECT|unsupported argument types (double precision, unknown) in call to to_char]", "c. round 1: 2 -> 2 statements", "d. round 1: 80 -> 80 characters", "e. call 2: new smallest reproducer, 2 -> 2 statements, 1133 -> 80 characters", "c. round 1: 2 -> 2 statements", "d. round 1: 78 -> 78 characters", "e. call 3: new smallest reproducer, 2 -> 2 statements, 80 -> 78 characters", "e. call 4: rejected, not smaller (79 characters vs. 78)", "e. call 5: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42883] unsupported argument types (double precision, unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|SELECT|unsupported argument types (double precision, unknown) in call to to_char]", "c. round 1: 2 -> 2 statements", "d. round 1: 77 -> 77 characters", "e. call 6: new smallest reproducer, 2 -> 2 statements, 78 -> 77 characters", "c. round 1: 2 -> 2 statements", "d. round 1: 72 -> 72 characters", "e. call 7: new smallest reproducer, 2 -> 2 statements, 77 -> 72 characters", "e. call 8: rejected, not smaller (77 characters vs. 72)", "c. round 1: 2 -> 2 statements", "d. round 1: 68 -> 68 characters", "e. call 9: new smallest reproducer, 2 -> 2 statements, 72 -> 68 characters", "e. call 10: rejected, not smaller (68 characters vs. 68)", "e. call 11: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42883] unsupported argument types (double precision, unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|SELECT|unsupported argument types (double precision, unknown) in call to to_char]", "e. call 12: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42883] unsupported argument types (double precision, unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|SELECT|unsupported argument types (double precision, unknown) in call to to_char] (already tested)", "e. call 13: rejected, does not reproduce: postgres failed at statement 1 [42601] syntax error at end of input, cedar failed at statement 1 [42601] syntax error near '?', got end-of-file, expected \"?\"., signatures []", "e. call 14: rejected, not smaller (78 characters vs. 68)", "e. call 15: rejected, not smaller (68 characters vs. 68)", "e. call 16: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42883] unsupported argument types (double precision, unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|SELECT|unsupported argument types (double precision, unknown) in call to to_char] (already tested)", "c. round 1: 2 -> 2 statements", "d. round 1: 65 -> 65 characters", "e. call 17: new smallest reproducer, 2 -> 2 statements, 68 -> 65 characters", "e. call 18: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42883] unsupported argument types (double precision, unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|SELECT|unsupported argument types (double precision, unknown) in call to to_char] (already tested)", "e. call 19: rejected, does not reproduce: postgres failed at statement 1 [42601] syntax error at end of input, cedar failed at statement 1 [42601] syntax error near '?', got end-of-file, expected \"?\"., signatures []", "e. call 20: rejected, not smaller (75 characters vs. 65)", "e. stopped: used all 20 calls, smallest reproducer has 2 statements, 65 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 446,
+    "refinedAt" : "2026-11-23T19:37:07.865849Z"
   }
 }

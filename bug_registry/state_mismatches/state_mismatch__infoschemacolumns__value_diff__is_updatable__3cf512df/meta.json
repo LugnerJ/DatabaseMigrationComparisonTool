@@ -30,5 +30,32 @@
     "freshCheck" : "reproduced",
     "seconds" : 2944,
     "reducedAt" : "2026-11-23T16:52:14.030432Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 2,
+    "reproducerStatements" : 2,
+    "originalLength" : 425,
+    "reproducerLength" : 72,
+    "oracleRuns" : 32,
+    "verified" : true,
+    "llm" : {
+      "stopReason" : "used all 20 calls",
+      "accepted" : 3,
+      "calls" : 20
+    },
+    "log" : [ "b. cut after bug statement: 2 -> 2 statements", "c. round 1: 2 -> 2 statements", "d. round 1: 425 -> 425 characters", "c. round 1: 2 -> 2 statements", "d. statement 1: columns and constraints of CREATE TABLE 2 -> 1", "d. round 1: 83 -> 81 characters", "c. round 2: 2 -> 2 statements", "d. round 2: 81 -> 81 characters", "e. call 1: new smallest reproducer, 2 -> 2 statements, 425 -> 81 characters", "c. round 1: 2 -> 2 statements", "d. round 1: 74 -> 74 characters", "e. call 2: new smallest reproducer, 2 -> 2 statements, 81 -> 74 characters", "e. call 3: rejected, not smaller (74 characters vs. 74)", "c. round 1: 2 -> 2 statements", "d. round 1: 72 -> 72 characters", "e. call 4: new smallest reproducer, 2 -> 2 statements, 74 -> 72 characters", "e. call 5: rejected, not smaller (123 characters vs. 72)", "e. call 6: rejected, not smaller (73 characters vs. 72)", "e. call 7: rejected, not smaller (73 characters vs. 72)", "e. call 8: rejected, not smaller (73 characters vs. 72)", "e. call 9: rejected, not smaller (84 characters vs. 72)", "e. call 10: rejected, not smaller (84 characters vs. 72)", "e. call 11: rejected, not smaller (84 characters vs. 72)", "e. call 12: rejected, not smaller (142 characters vs. 72)", "e. call 13: rejected, not smaller (104 characters vs. 72)", "e. call 14: rejected, not smaller (86 characters vs. 72)", "e. call 15: rejected, not smaller (86 characters vs. 72)", "e. call 16: rejected, not smaller (86 characters vs. 72)", "e. call 17: rejected, not smaller (86 characters vs. 72)", "e. call 18: rejected, not smaller (142 characters vs. 72)", "e. call 19: rejected, not smaller (142 characters vs. 72)", "e. call 20: rejected, not smaller (87 characters vs. 72)", "e. stopped: used all 20 calls, smallest reproducer has 2 statements, 72 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 394,
+    "refinedAt" : "2026-11-23T19:41:42.808164Z"
   }
 }

@@ -104,6 +104,24 @@ Only bugs without `reproducer.sql` are reduced. `-DbugRegistry.only=<part of the
 
 **Final check.** A reproducer that was verified twice is run once more in newly started containers. Only then is it written as `reproducer.sql` and `meta.json` gets `"status": "DONE"`. Other outcomes are `FLAKY`, `NOT_REPRODUCED`, `NOT_VERIFIED` and `FRESH_CHECK_FAILED`; for the last two the candidate is kept as `reproducer.unverified.sql`. Newly registered bugs have the status `REGISTERED`.
 
+**LLM refinement of large reproducers.** The mechanical steps cannot shrink inside an expression, so a bug in a long `INSERT ... WITH ...` or a long `GRANT` list can leave a reproducer of a few statements but over a thousand characters. A second pass runs the LLM loop only on those, starting from the existing `reproducer.sql` instead of the original migration:
+
+```shell
+with-secrets mvn test -Dtest='MigrationCompatibilityTest#refineReproducerWithLlm' -DbugRegistry.refine=true -Dllm.provider=openrouter
+```
+
+It picks bugs whose `reproducer.sql` has at least 300 characters of SQL (`-DbugRegistry.refineMinLength=300`) and that were not refined before (`-DbugRegistry.refineAgain=true` includes them); `-DbugRegistry.only`, `-DbugRegistry.llmCalls` and `-DbugRegistry.timeLimit` work as above. `reproducer.sql` is only replaced if the result is smaller and passes the two verification runs and the final check in fresh containers; otherwise it stays untouched. The status stays `DONE`, and the outcome (`IMPROVED`, `NOT_SMALLER`, `NOT_VERIFIED`, `FRESH_CHECK_FAILED`, ...) with statement counts and LLM calls is stored under `refinement` in `meta.json`.
+
+**Progress output.** The delta test, the registry fill, the reduction and the refinement print a line when a case starts and when it finishes, with its outcome and the totals so far, plus a heartbeat every minute with the cases that are still running:
+
+```
+[reduce 12/45 finished] DONE cedar_failure__42p07__... (18m10s): 91 -> 3 statements, 15924 -> 339 characters, 72 oracle runs
+[reduce] 12/45 finished, 8 running | DONE 9, FLAKY 1, NOT_VERIFIED 2 | elapsed 41m02s, ETA ~1h13m
+[reduce heartbeat] running: state_mismatch__pg_class__extra_rows__d9b6ddc1 (14m31s), ...
+```
+
+The names in brackets are `delta`, `fill`, `reduce` and `refine`; the delta outcomes are `SUCCESS`, `MISMATCH`, `EXECUTION_FAILURE`, `UNSUPPORTED`, `TYPE_ERROR`, `KNOWN_ISSUE`, `LICENSE_MISSING` and `ERROR`. To see only the progress: `mvn test ... | grep -E '^\[(delta|fill|reduce|refine)'`.
+
 ## Requirements
 
 - Java 25

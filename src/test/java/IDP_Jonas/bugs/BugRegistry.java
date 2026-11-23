@@ -215,6 +215,40 @@ public class BugRegistry {
         }
     }
 
+    /** True if meta.json has a {@code refinement}, i.e. an LLM refinement ran before (whatever its outcome). */
+    public boolean hasRefinement(Path directory) {
+        try {
+            return objectMapper.readTree(directory.resolve(META_FILE).toFile()).has("refinement");
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read " + directory.resolve(META_FILE), e);
+        }
+    }
+
+    /**
+     * Stores the outcome of an LLM refinement of an existing reproducer under {@code refinement} in meta.json. Unlike
+     * {@link #storeReduction}, it never deletes anything: reproducer.sql is only replaced if {@code reproducerSql} is
+     * given, i.e. if the refinement found a smaller reproducer that passed every check. The status stays as it is.
+     */
+    public void storeRefinement(Path directory, String reproducerSql, Map<String, Object> refinement) {
+        JVM_LOCK.lock();
+        try (FileChannel channel = FileChannel.open(root.resolve(LOCK_FILE),
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+             FileLock ignored = channel.lock()) {
+            if (reproducerSql != null) {
+                Files.writeString(directory.resolve(REPRODUCER_FILE), reproducerSql);
+            }
+            ObjectNode meta = (ObjectNode) objectMapper.readTree(directory.resolve(META_FILE).toFile());
+            ObjectNode node = objectMapper.valueToTree(refinement);
+            node.put("refinedAt", Instant.now().toString());
+            meta.set("refinement", node);
+            writeMeta(directory, meta);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not store refinement of " + directory, e);
+        } finally {
+            JVM_LOCK.unlock();
+        }
+    }
+
     private ObjectNode newMeta(BugSignature signature, String migrationName, String details) {
         ObjectNode meta = objectMapper.createObjectNode();
         meta.put("signatureId", signature.id());

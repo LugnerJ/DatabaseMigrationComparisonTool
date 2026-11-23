@@ -30,5 +30,32 @@
     "freshCheck" : "reproduced",
     "seconds" : 207,
     "reducedAt" : "2026-11-16T17:09:07.352690764Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 2,
+    "reproducerStatements" : 1,
+    "originalLength" : 672,
+    "reproducerLength" : 36,
+    "oracleRuns" : 7,
+    "verified" : true,
+    "llm" : {
+      "stopReason" : "used all 20 calls",
+      "accepted" : 2,
+      "calls" : 20
+    },
+    "log" : [ "b. cut after bug statement: 2 -> 2 statements", "c. round 1: 2 -> 1 statements", "d. round 1: 627 -> 627 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 627 -> 627 characters", "c. round 1: 1 -> 1 statements", "d. round 1: 38 -> 38 characters", "e. call 1: new smallest reproducer, 1 -> 1 statements, 627 -> 38 characters", "e. call 2: rejected, not smaller (38 characters vs. 38)", "c. round 1: 1 -> 1 statements", "d. round 1: 37 -> 37 characters", "e. call 3: new smallest reproducer, 1 -> 1 statements, 38 -> 37 characters", "e. call 4: rejected, not smaller (37 characters vs. 37)", "e. call 5: rejected, not smaller (37 characters vs. 37)", "e. call 6: rejected, not smaller (42 characters vs. 37)", "e. call 7: rejected, not smaller (37 characters vs. 37)", "e. call 8: rejected, not smaller (37 characters vs. 37)", "e. call 9: rejected, not smaller (37 characters vs. 37)", "e. call 10: rejected, not smaller (37 characters vs. 37)", "e. call 11: rejected, not smaller (37 characters vs. 37)", "e. call 12: rejected, not smaller (37 characters vs. 37)", "e. call 13: rejected, not smaller (37 characters vs. 37)", "e. call 14: rejected, not smaller (37 characters vs. 37)", "e. call 15: rejected, not smaller (37 characters vs. 37)", "e. call 16: rejected, not smaller (37 characters vs. 37)", "e. call 17: rejected, not smaller (37 characters vs. 37)", "e. call 18: rejected, not smaller (37 characters vs. 37)", "e. call 19: rejected, not smaller (37 characters vs. 37)", "e. call 20: rejected, not smaller (37 characters vs. 37)", "e. stopped: used all 20 calls, smallest reproducer has 1 statements, 37 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 144,
+    "refinedAt" : "2026-11-23T19:25:06.334665Z"
   }
 }

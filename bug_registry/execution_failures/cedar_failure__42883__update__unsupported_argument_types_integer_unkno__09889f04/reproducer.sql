@@ -1,16 +1,8 @@
 -- Reproducer for cedar_failure__42883__update__unsupported_argument_types_integer_unkno__09889f04
 -- Signature: CEDAR_FAILURE|42883|UPDATE|unsupported argument types (integer, unknown) in call to to_char
--- Reduced from V20260923_084832__.sql: 49 -> 3 statements, 104 oracle runs
+-- Reduced from V20260923_084832__.sql: 49 -> 3 statements mechanically, then refined with LLM to 2 statements, 25 oracle runs, 20 LLM calls (3 accepted)
 -- Postgres runs every statement cleanly
 
-CREATE TABLE department_locations (
-    building_name VARCHAR(100),
-    floor_number INT,
-    office_suite VARCHAR(50)
-);
+CREATE TABLE t(f INT);
 
-ALTER TABLE department_locations ADD COLUMN full_location_string VARCHAR(255);
-
-UPDATE department_locations SET full_location_string = (
-    building_name || ', Floor ' || TO_CHAR(floor_number, '999') || COALESCE(', ' || office_suite, '')
-);
+UPDATE t SET f=TO_CHAR(f,'999')::INT;

@@ -34,5 +34,32 @@
     "freshCheck" : "reproduced",
     "seconds" : 225,
     "reducedAt" : "2026-11-23T17:47:33.434Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 12,
+    "reproducerStatements" : 3,
+    "originalLength" : 1634,
+    "reproducerLength" : 53,
+    "oracleRuns" : 32,
+    "verified" : true,
+    "llm" : {
+      "calls" : 3,
+      "accepted" : 2,
+      "stopReason" : "used all 3 calls"
+    },
+    "log" : [ "b. cut after bug statement: 12 -> 12 statements", "c. round 1: 12 -> 12 statements", "d. round 1: 1624 -> 1624 characters", "c. round 1: 3 -> 3 statements", "d. round 1: 63 -> 63 characters", "e. call 1: new smallest reproducer, 12 -> 3 statements, 1624 -> 63 characters", "e. call 2: rejected, not smaller (63 characters vs. 63)", "c. round 1: 3 -> 3 statements", "d. round 1: 52 -> 52 characters", "e. call 3: new smallest reproducer, 3 -> 3 statements, 63 -> 52 characters", "e. stopped: used all 3 calls, smallest reproducer has 3 statements, 52 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 109,
+    "refinedAt" : "2026-11-23T19:20:50.147800Z"
   }
 }

@@ -30,5 +30,32 @@
     "freshCheck" : "reproduced",
     "seconds" : 4786,
     "reducedAt" : "2026-11-16T15:28:31.972188623Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 4,
+    "reproducerStatements" : 2,
+    "originalLength" : 1764,
+    "reproducerLength" : 98,
+    "oracleRuns" : 42,
+    "verified" : true,
+    "llm" : {
+      "stopReason" : "used all 20 calls",
+      "accepted" : 2,
+      "calls" : 20
+    },
+    "log" : [ "b. cut after bug statement: 4 -> 4 statements", "c. round 1: 4 -> 4 statements", "d. round 1: 1762 -> 1762 characters", "e. call 1: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char]", "e. call 2: rejected, does not reproduce: postgres ok, cedar failed at statement 3 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char]", "e. call 3: rejected, does not reproduce: postgres failed at statement 2 [42804] column \"?\" is of type numeric but expression is of type text, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures []", "e. call 4: rejected, does not reproduce: postgres failed at statement 2 [42804] column \"?\" is of type numeric but expression is of type text, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures []", "c. round 1: 2 -> 2 statements", "d. round 1: 101 -> 101 characters", "e. call 5: new smallest reproducer, 4 -> 2 statements, 1762 -> 101 characters", "e. call 6: rejected, not smaller (101 characters vs. 101)", "e. call 7: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char]", "e. call 8: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char]", "e. call 9: rejected, does not reproduce: postgres failed at statement 2 [42804] column \"?\" is of type numeric but expression is of type text, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures []", "e. call 10: rejected, does not reproduce: postgres failed at statement 2 [42804] column \"?\" is of type numeric but expression is of type text, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures [] (already tested)", "c. round 1: 2 -> 2 statements", "d. round 1: 98 -> 98 characters", "e. call 11: new smallest reproducer, 2 -> 2 statements, 101 -> 98 characters", "e. call 12: rejected, not smaller (98 characters vs. 98)", "e. call 13: rejected, not smaller (106 characters vs. 98)", "e. call 14: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char] (already tested)", "e. call 15: rejected, does not reproduce: postgres failed at statement 2 [42804] column \"?\" is of type numeric but expression is of type text, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures []", "e. call 16: rejected, does not reproduce: postgres failed at statement 2 [42804] column \"?\" is of type numeric but expression is of type text, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures [] (already tested)", "e. call 17: rejected, not smaller (98 characters vs. 98)", "e. call 18: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char] (already tested)", "e. call 19: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char] (already tested)", "e. call 20: rejected, does not reproduce: postgres failed at statement 2 [42703] column \"?\" does not exist, cedar failed at statement 2 [42703] column \"?\" does not exist, signatures []", "e. stopped: used all 20 calls, smallest reproducer has 2 statements, 98 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 379,
+    "refinedAt" : "2026-11-23T19:36:35.169434Z"
   }
 }
