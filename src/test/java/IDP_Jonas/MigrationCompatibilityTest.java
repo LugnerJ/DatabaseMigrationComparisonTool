@@ -98,7 +98,10 @@ class MigrationCompatibilityTest {
                 // with 8 tests in parallel, each with its own containers, a start can take well over 30 s
                 .withStartupTimeout(CEDAR_STARTUP_TIMEOUT)
                 .withStartupAttempts(3)
-                .waitingFor(Wait.forListeningPort());
+                // not forListeningPort: during init Cedar runs a temporary server (to create the user) that already
+                // listens and is then restarted, so the first connection could hit the restart ("Connection reset").
+                // Only the final server logs "Listening on".
+                .waitingFor(Wait.forLogMessage(".*Listening on .*\\n", 1));
     }
 
     private String cedarJdbcUrl(GenericContainer<?> cedarContainer) {

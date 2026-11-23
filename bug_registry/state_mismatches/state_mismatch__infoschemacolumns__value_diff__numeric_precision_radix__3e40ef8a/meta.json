@@ -30,5 +30,32 @@
     "freshCheck" : "reproduced",
     "seconds" : 3743,
     "reducedAt" : "2026-11-23T17:05:29.852391Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 6,
+    "reproducerStatements" : 1,
+    "originalLength" : 2139,
+    "reproducerLength" : 84,
+    "oracleRuns" : 58,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 3,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 6 -> 6 statements", "c. round 1: 6 -> 6 statements", "d. round 1: 2135 -> 2135 characters", "c. round 1: 2 -> 2 statements", "d. round 1: 135 -> 135 characters", "e. call 1: new smallest reproducer, 6 -> 2 statements, 2135 -> 135 characters", "c. round 1: 1 -> 1 statements", "d. round 1: 104 -> 104 characters", "e. call 2: new smallest reproducer, 2 -> 1 statements, 135 -> 104 characters", "e. call 3: rejected, not smaller (104 characters vs. 104)", "e. call 4: rejected, does not reproduce: postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaColumns|VALUE_DIFF|numeric_scale]", "c. round 1: 1 -> 1 statements", "d. round 1: 85 -> 85 characters", "e. call 5: new smallest reproducer, 1 -> 1 statements, 104 -> 85 characters", "e. call 6: rejected, not smaller (105 characters vs. 85)", "e. call 7: rejected, not smaller (96 characters vs. 85)", "e. call 8: rejected, not smaller (105 characters vs. 85)", "e. call 9: rejected, does not reproduce: postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaColumns|VALUE_DIFF|numeric_scale]", "e. call 10: rejected, not smaller (105 characters vs. 85)", "e. call 11: rejected, not smaller (103 characters vs. 85)", "e. call 12: rejected, not smaller (102 characters vs. 85)", "e. call 13: rejected, not smaller (99 characters vs. 85)", "e. call 14: rejected, not smaller (102 characters vs. 85)", "e. call 15: rejected, not smaller (99 characters vs. 85)", "e. call 16: rejected, not smaller (97 characters vs. 85)", "e. call 17: rejected, not smaller (90 characters vs. 85)", "e. call 18: rejected, not smaller (90 characters vs. 85)", "e. call 19: rejected, not smaller (92 characters vs. 85)", "e. call 20: rejected, not smaller (92 characters vs. 85)", "e. stopped: used all 20 calls, smallest reproducer has 1 statements, 85 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 293,
+    "refinedAt" : "2026-11-23T20:07:39.677267Z"
   }
 }
