@@ -4,6 +4,7 @@ import IDP_Jonas.bugs.BugSignature;
 import IDP_Jonas.bugs.Detection;
 import IDP_Jonas.execution.MigrationResult;
 import IDP_Jonas.state.DatabaseState;
+import org.springframework.dao.DataAccessException;
 
 import java.util.List;
 import java.util.TreeSet;
@@ -39,7 +40,16 @@ public final class ReproducerOracle implements Reducer.Oracle {
     public Reducer.Verdict test(List<String> statements) {
         DatabaseState postgresBefore = postgresResetter.reset();
         DatabaseState cedarBefore = cedarResetter.reset();
-        Detection detection = Detection.run(statements, postgres, postgresBefore, cedar, cedarBefore);
+        Detection detection;
+        try {
+            detection = Detection.run(statements, postgres, postgresBefore, cedar, cedarBefore);
+        } catch (DataAccessException e) {
+            // a failing catalog query is part of the snapshot (QUERY_FAILED); this is e.g. a lost connection, after
+            // which the candidate can't be judged, so it doesn't count
+            String message = e.getMostSpecificCause().getMessage();
+            return new Reducer.Verdict(false, -1, "catalog snapshot failed: "
+                    + (message == null ? e.toString() : message.lines().findFirst().orElse("")));
+        }
 
         boolean reproduces = detection.signatures().stream()
                 .anyMatch(signature -> signature.canonical().equals(targetCanonical));

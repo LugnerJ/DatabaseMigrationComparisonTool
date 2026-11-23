@@ -54,6 +54,7 @@ class MigrationCompatibilityTest {
     private static final MigrationExecutor.TransactionMode TRANSACTION_MODE = MigrationExecutor.TransactionMode.AUTOCOMMIT;
     private static final Duration STATEMENT_TIMEOUT = Duration.ofSeconds(120);
     private static final Duration REDUCTION_STATEMENT_TIMEOUT = Duration.ofSeconds(30);
+    private static final Duration CEDAR_STARTUP_TIMEOUT = Duration.ofMinutes(2);
     private static final Pattern MISSING_TYPE = Pattern.compile("type \"[^\"]*\" does not exist");
     /** Reduce a new bug right after it was found; {@code -DbugRegistry.autoReduce=false} turns it off. */
     private static final boolean AUTO_REDUCE =
@@ -85,7 +86,8 @@ class MigrationCompatibilityTest {
                 .withUsername("postgres")
                 .withPassword("iAmAHighlySecure!Password!1")
                 .withTmpFs(Map.of("/var/lib/postgresql/data", "rw"))
-                .withCommand("postgres", "-c", "fsync=off", "-c", "full_page_writes=off");
+                .withCommand("postgres", "-c", "fsync=off", "-c", "full_page_writes=off")
+                .withStartupAttempts(3);
     }
 
     private GenericContainer<?> newCedarContainer() {
@@ -93,7 +95,9 @@ class MigrationCompatibilityTest {
                 .withExposedPorts(5432)
                 .withEnv("CEDAR_PASSWORD", dbPassword)
                 .withEnv("LICENSE_KEY", licenseKey)
-                .withStartupTimeout(Duration.ofSeconds(30))
+                // with 8 tests in parallel, each with its own containers, a start can take well over 30 s
+                .withStartupTimeout(CEDAR_STARTUP_TIMEOUT)
+                .withStartupAttempts(3)
                 .waitingFor(Wait.forListeningPort());
     }
 
@@ -496,7 +500,8 @@ class MigrationCompatibilityTest {
             BUG_REGISTRY.storeRefinement(bug.directory(), reproducer, meta);
             detail = describe(result);
             System.out.println(signatureId + ": refinement " + outcome);
-            if (!"IMPROVED".equals(outcome)) {
+            // NOT_SMALLER is fine: the reproducer is already as small as the LLM can make it
+            if (!"IMPROVED".equals(outcome) && !"NOT_SMALLER".equals(outcome)) {
                 Assumptions.abort(outcome + ", reproducer.sql unchanged: " + detail);
             }
         } catch (RuntimeException | Error e) {

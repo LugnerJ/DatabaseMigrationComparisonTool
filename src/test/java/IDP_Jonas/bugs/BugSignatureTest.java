@@ -122,4 +122,22 @@ class BugSignatureTest {
         assertThat(atthasdefEvidence).contains("0 missing in Cedar, 0 extra in Cedar, 1 with different values");
         assertThat(signatures.get(1).evidence(diff)).contains("2 with different values");
     }
+
+    @Test
+    void failedCatalogQueryGetsItsOwnSignaturePerError() {
+        StateDiff diff = StateDiff.compute(
+                Map.of("infoSchemaColumns", List.of()), Map.of(),
+                Map.of(), Map.of("infoSchemaColumns",
+                        "ERROR: invalid number format for integer: no digits found in \"INTERVAL\""),
+                table -> List.of());
+
+        List<BugSignature> signatures = BugSignature.detect(SUCCESS, SUCCESS, diff);
+
+        assertThat(signatures).containsExactly(BugSignature.mismatch("infoSchemaColumns",
+                StateDiff.DiffKind.QUERY_FAILED,
+                List.of("cedar: invalid number format for integer: no digits found in \"?\"")));
+        assertThat(signatures.get(0).canonical()).isEqualTo("STATE_MISMATCH|infoSchemaColumns|QUERY_FAILED|"
+                + "cedar: invalid number format for integer: no digits found in \"?\"");
+        assertThat(signatures.get(0).evidence(diff)).contains("query failed in cedar");
+    }
 }

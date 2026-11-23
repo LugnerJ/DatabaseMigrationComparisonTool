@@ -22,7 +22,8 @@ import java.util.regex.Pattern;
  * <ul>
  *     <li>{@link Kind#CEDAR_FAILURE}: Cedar fails, Postgres succeeds. SQLSTATE + normalized message + statement type.</li>
  *     <li>{@link Kind#POSTGRES_ONLY_FAILURE}: Postgres fails, Cedar succeeds. Same fields, taken from Postgres' error.</li>
- *     <li>{@link Kind#STATE_MISMATCH}: both succeed but the catalog delta differs. System table + diff kind + columns.</li>
+ *     <li>{@link Kind#STATE_MISMATCH}: both succeed but the catalog delta differs. System table + diff kind + columns;
+ *     for {@link StateDiff.DiffKind#QUERY_FAILED} the "column" is the database and the normalized error instead.</li>
  * </ul>
  */
 public record BugSignature(Kind kind,
@@ -84,6 +85,14 @@ public record BugSignature(Kind kind,
     public static List<BugSignature> fromDiff(StateDiff diff) {
         List<BugSignature> signatures = new ArrayList<>();
         for (StateDiff.TableDiff tableDiff : diff.tables()) {
+            if (tableDiff.queryFailure() != null) {
+                // "cedar: ERROR: ..." -> "cedar: <normalized error>"
+                String[] databaseAndError = tableDiff.queryFailure().split(": ", 2);
+                String failure = databaseAndError.length < 2 ? normalizeMessage(tableDiff.queryFailure())
+                        : databaseAndError[0] + ": " + normalizeMessage(databaseAndError[1]);
+                signatures.add(mismatch(tableDiff.table(), StateDiff.DiffKind.QUERY_FAILED, List.of(failure)));
+                continue;
+            }
             if (!tableDiff.missingRows().isEmpty()) {
                 signatures.add(mismatch(tableDiff.table(), StateDiff.DiffKind.MISSING_ROWS, List.of()));
             }

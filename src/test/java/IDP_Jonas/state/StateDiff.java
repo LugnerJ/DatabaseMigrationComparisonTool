@@ -15,7 +15,8 @@ import java.util.function.Function;
 
 /**
  * Every system table whose delta differs between Postgres (expected) and Cedar (actual).
- * Rows are compared as multisets, so a different row order alone is not a difference.
+ * Rows are compared as multisets, so a different row order alone is not a difference. A catalog query that fails in
+ * only one of the databases is a difference too ({@link DiffKind#QUERY_FAILED}).
  */
 public record StateDiff(List<TableDiff> tables) {
 
@@ -29,7 +30,9 @@ public record StateDiff(List<TableDiff> tables) {
         /** row only in Cedar */
         EXTRA_ROWS,
         /** same key columns in both, other columns differ */
-        VALUE_DIFF
+        VALUE_DIFF,
+        /** the catalog query itself failed in one database, so its rows can't be compared */
+        QUERY_FAILED
     }
 
     /**
@@ -38,13 +41,23 @@ public record StateDiff(List<TableDiff> tables) {
     public record RowValueDiff(Map<String, Object> expected, Map<String, Object> actual, SortedSet<String> columns) {
     }
 
+    /**
+     * @param queryFailure null, or which database's catalog query failed and its error, e.g.
+     *                     {@code cedar: ERROR: invalid number format for integer: no digits found in "INTERVAL"}
+     */
     public record TableDiff(String table,
                             List<Map<String, Object>> missingRows,
                             List<Map<String, Object>> extraRows,
-                            List<RowValueDiff> valueDiffs) {
+                            List<RowValueDiff> valueDiffs,
+                            String queryFailure) {
+
+        public TableDiff(String table, List<Map<String, Object>> missingRows, List<Map<String, Object>> extraRows,
+                         List<RowValueDiff> valueDiffs) {
+            this(table, missingRows, extraRows, valueDiffs, null);
+        }
 
         public boolean isEmpty() {
-            return missingRows.isEmpty() && extraRows.isEmpty() && valueDiffs.isEmpty();
+            return missingRows.isEmpty() && extraRows.isEmpty() && valueDiffs.isEmpty() && queryFailure == null;
         }
 
         /** Every column that differs in at least one row, e.g. {@code [atthasdef, attnotnull]}. */
@@ -68,10 +81,14 @@ public record StateDiff(List<TableDiff> tables) {
                 case VALUE_DIFF -> new TableDiff(table, List.of(), List.of(), valueDiffs.stream()
                         .filter(valueDiff -> column == null || valueDiff.columns().contains(column))
                         .toList());
+                case QUERY_FAILED -> new TableDiff(table, List.of(), List.of(), List.of(), queryFailure);
             };
         }
 
         public String describe() {
+            if (queryFailure != null) {
+                return table + ": query failed in " + queryFailure + "\n";
+            }
             StringBuilder sb = new StringBuilder();
             sb.append(table).append(": ")
                     .append(missingRows.size()).append(" missing in Cedar, ")
@@ -127,11 +144,35 @@ public record StateDiff(List<TableDiff> tables) {
     public static StateDiff compute(Map<String, List<Map<String, Object>>> expected,
                                     Map<String, List<Map<String, Object>>> actual,
                                     Function<String, List<String>> keyColumns) {
+        return compute(expected, Map.of(), actual, Map.of(), keyColumns);
+    }
+
+    /**
+     * @param expectedErrors tables whose catalog query failed in Postgres, with the error
+     * @param actualErrors   same for Cedar; a table that failed in both databases is not compared and not a difference
+     */
+    public static StateDiff compute(Map<String, List<Map<String, Object>>> expected,
+                                    Map<String, String> expectedErrors,
+                                    Map<String, List<Map<String, Object>>> actual,
+                                    Map<String, String> actualErrors,
+                                    Function<String, List<String>> keyColumns) {
         Set<String> tableNames = new TreeSet<>(expected.keySet());
         tableNames.addAll(actual.keySet());
+        tableNames.addAll(expectedErrors.keySet());
+        tableNames.addAll(actualErrors.keySet());
 
         List<TableDiff> tableDiffs = new ArrayList<>();
         for (String table : tableNames) {
+            String expectedError = expectedErrors.get(table);
+            String actualError = actualErrors.get(table);
+            if (expectedError != null || actualError != null) {
+                if (expectedError == null) {
+                    tableDiffs.add(new TableDiff(table, List.of(), List.of(), List.of(), "cedar: " + actualError));
+                } else if (actualError == null) {
+                    tableDiffs.add(new TableDiff(table, List.of(), List.of(), List.of(), "postgres: " + expectedError));
+                }
+                continue;
+            }
             TableDiff tableDiff = compareTable(table,
                     expected.getOrDefault(table, List.of()),
                     actual.getOrDefault(table, List.of()),

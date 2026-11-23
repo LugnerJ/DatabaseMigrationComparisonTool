@@ -71,4 +71,43 @@ class StateDiffTest {
                 table -> List.of());
         assertThat(diff.tables().get(0).missingRows()).containsExactly(ORDERS);
     }
+
+    @Test
+    void queryFailingOnlyInCedarIsADifference() {
+        StateDiff diff = StateDiff.compute(
+                Map.of("infoSchemaColumns", List.of(ORDERS), "pg_class", List.of(ITEMS)), Map.of(),
+                Map.of("pg_class", List.of(ITEMS)),
+                Map.of("infoSchemaColumns", "ERROR: invalid number format for integer: no digits found in \"INTERVAL\""),
+                table -> List.of());
+
+        assertThat(diff.tables()).hasSize(1);
+        StateDiff.TableDiff tableDiff = diff.tables().get(0);
+        assertThat(tableDiff.table()).isEqualTo("infoSchemaColumns");
+        assertThat(tableDiff.queryFailure()).startsWith("cedar: ERROR: invalid number format");
+        assertThat(tableDiff.describe()).isEqualTo(
+                "infoSchemaColumns: query failed in cedar: ERROR: invalid number format for integer: no digits found in \"INTERVAL\"\n");
+    }
+
+    @Test
+    void queryFailingInBothDatabasesIsNotADifference() {
+        StateDiff diff = StateDiff.compute(
+                Map.of(), Map.of("infoSchemaColumns", "ERROR: boom"),
+                Map.of(), Map.of("infoSchemaColumns", "ERROR: other boom"),
+                table -> List.of());
+        assertThat(diff.isEmpty()).isTrue();
+    }
+
+    @Test
+    void deltaKeepsAFailedQuery() {
+        DatabaseState before = DatabaseState.of(Map.of("pg_class", List.of(ORDERS), "infoSchemaColumns", List.of()));
+        DatabaseState postgresDelta = DatabaseState.of(
+                Map.of("pg_class", List.of(ORDERS, ITEMS), "infoSchemaColumns", List.of(ITEMS))).calculateDelta(before);
+        DatabaseState cedarDelta = DatabaseState.of(Map.of("pg_class", List.of(ORDERS, ITEMS)),
+                Map.of("infoSchemaColumns", "ERROR: boom")).calculateDelta(before);
+
+        assertThat(cedarDelta.errors()).containsEntry("infoSchemaColumns", "ERROR: boom");
+        StateDiff diff = cedarDelta.diff(postgresDelta);
+        assertThat(diff.tables()).extracting(StateDiff.TableDiff::table).containsExactly("infoSchemaColumns");
+        assertThat(diff.tables().get(0).queryFailure()).isEqualTo("cedar: ERROR: boom");
+    }
 }
