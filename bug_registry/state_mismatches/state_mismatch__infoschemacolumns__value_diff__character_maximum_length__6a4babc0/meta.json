@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__infoschemacolumns__value_diff__character_maximum_length__6a4babc0",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|infoSchemaColumns|VALUE_DIFF|character_maximum_length",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "table" : "infoSchemaColumns",
     "diffKind" : "VALUE_DIFF",
@@ -13,5 +13,26 @@
   "lastSeen" : "2026-11-16T13:38:53.854753477Z",
   "hitCount" : 1,
   "migrations" : [ "V20260720_163911__.sql" ],
-  "details" : "infoSchemaColumns: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [character_maximum_length, udt_name] in {table_catalog=postgres, table_schema=public, table_name=v_employee_project_summary, column_name=latest_active_project, ordinal_position=8, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=text, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=8, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=NO}\n      character_maximum_length: postgres=null, cedar=200\n      udt_name: postgres=text, cedar=varchar\n"
+  "details" : "infoSchemaColumns: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [character_maximum_length, udt_name] in {table_catalog=postgres, table_schema=public, table_name=v_employee_project_summary, column_name=latest_active_project, ordinal_position=8, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=text, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=8, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=NO}\n      character_maximum_length: postgres=null, cedar=200\n      udt_name: postgres=text, cedar=varchar\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 51,
+    "reproducerStatements" : 6,
+    "originalLength" : 13140,
+    "reproducerLength" : 1924,
+    "oracleRuns" : 213,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 51 -> 28 statements", "c. round 1: 28 -> 6 statements", "d. statement 1: columns and constraints of CREATE TABLE 8 -> 2", "d. statement 1: clauses of column department_name 2 -> 0", "d. statement 2: columns and constraints of CREATE TABLE 15 -> 5", "d. statement 2: clauses of column first_name 1 -> 0", "d. statement 2: clauses of column last_name 1 -> 0", "d. statement 2: clauses of column job_title 1 -> 0", "d. statement 2: clauses of column department_id 1 -> 0", "d. statement 3: columns and constraints of CREATE TABLE 13 -> 2", "d. statement 3: clauses of column project_name 1 -> 0", "d. statement 4: columns and constraints of CREATE TABLE 7 -> 2", "d. statement 4: clauses of column employee_id 1 -> 0", "d. statement 4: clauses of column project_id 1 -> 0", "d. statement 5: columns and constraints of CREATE TABLE 10 -> 3", "d. statement 5: clauses of column employee_id 1 -> 0", "d. statement 5: clauses of column project_id 1 -> 0", "d. statement 5: clauses of column hours_worked 1 -> 0", "d. round 1: 4339 -> 1956 characters", "c. round 2: 6 -> 6 statements", "d. statement 1: clauses of column department_id 1 -> 0", "d. statement 2: clauses of column employee_id 1 -> 0", "d. statement 3: clauses of column project_id 1 -> 0", "d. round 2: 1956 -> 1920 characters", "c. round 3: 6 -> 6 statements", "d. round 3: 1920 -> 1920 characters", "Verified reproducer with 6 statements" ],
+    "hardResets" : {
+      "postgres" : 2,
+      "cedar" : 2
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 2094,
+    "reducedAt" : "2026-11-23T18:49:41.807864Z"
+  }
 }

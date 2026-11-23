@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__pg_class__extra_rows__d9b6ddc1",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|pg_class|EXTRA_ROWS|",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "table" : "pg_class",
     "diffKind" : "EXTRA_ROWS",
@@ -13,5 +13,26 @@
   "lastSeen" : "2026-11-16T20:08:48.729948035Z",
   "hitCount" : 32,
   "migrations" : [ "V20260918_164700__.sql", "V20260820_160614__.sql", "V20260918_192056__.sql", "V20260918_154951__.sql", "V20260918_192850__.sql", "V20260918_155156__.sql", "V20260918_190510__.sql", "V20260918_195040__.sql", "test.sql", "V20260918_155127__.sql", "V20260923_083850__.sql", "V20260918_145319__.sql", "V20260702_152120__.sql", "V20260918_150107__.sql", "V20260918_190455__.sql", "V20260820_174336__.sql", "V20260918_191618__.sql", "V20260820_171608__.sql", "V20260820_161513__.sql", "V20260720_135908__.sql", "V20260720_134337__.sql", "V20260918_192745__.sql", "V20260820_160628__.sql", "V20260820_160821__.sql", "V20260918_194301__.sql", "V20260702_150059__.sql", "V20260820_170821__.sql", "V20260918_170435__.sql", "V20260918_192901__.sql", "V20260918_190523__.sql", "V20260918_191352__.sql", "V20260918_194424__.sql" ],
-  "details" : "pg_class: 0 missing in Cedar, 1 extra in Cedar, 0 with different values\n  + only in Cedar:    {schema_name=public, relname=customer_addresses_customer_id_address_type_address_line_one_postal_code_key, relkind=i, relnatts=4, relchecks=0, relreplident=n, relhasindex=false, relrowsecurity=false, relisshared=false, relpersistence=p, relhassubclass=false, relispopulated=true, relispartition=false}\n"
+  "details" : "pg_class: 0 missing in Cedar, 1 extra in Cedar, 0 with different values\n  + only in Cedar:    {schema_name=public, relname=customer_addresses_customer_id_address_type_address_line_one_postal_code_key, relkind=i, relnatts=4, relchecks=0, relreplident=n, relhasindex=false, relrowsecurity=false, relisshared=false, relpersistence=p, relhassubclass=false, relispopulated=true, relispartition=false}\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 80,
+    "reproducerStatements" : 1,
+    "originalLength" : 12818,
+    "reproducerLength" : 223,
+    "oracleRuns" : 120,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 80 -> 31 statements", "c. round 1: 31 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 6 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 12 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 13 -> 5", "d. statement 3: clauses of column customer_id 2 -> 0", "d. statement 3: clauses of column address_type 1 -> 0", "d. statement 3: clauses of column address_line_one 1 -> 0", "d. statement 3: clauses of column postal_code 1 -> 0", "d. round 1: 1495 -> 355 characters", "c. round 2: 3 -> 1 statements", "d. round 2: 224 -> 224 characters", "c. round 3: 1 -> 1 statements", "d. round 3: 224 -> 224 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 2
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 1027,
+    "reducedAt" : "2026-11-23T18:53:10.545804Z"
+  }
 }

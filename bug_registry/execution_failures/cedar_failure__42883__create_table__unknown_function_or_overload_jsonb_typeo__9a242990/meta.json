@@ -2,7 +2,7 @@
   "signatureId" : "cedar_failure__42883__create_table__unknown_function_or_overload_jsonb_typeo__9a242990",
   "kind" : "CEDAR_FAILURE",
   "canonical" : "CEDAR_FAILURE|42883|CREATE TABLE|unknown function or overload jsonb_typeof(jsonb)",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "sqlState" : "42883",
     "statementType" : "CREATE TABLE",
@@ -13,5 +13,26 @@
   "lastSeen" : "2026-11-16T15:03:26.676446565Z",
   "hitCount" : 1,
   "migrations" : [ "V20260929_132323__.sql" ],
-  "details" : "Statement 17 of 49 failed [42883]: ERROR: unknown function or overload jsonb_typeof(jsonb)\n  Detail: at:     CONSTRAINT chk_metadata CHECK (jsonb_typeof(additional_metadata) *error*  = 'object')\n  Hint: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nCREATE TABLE customers (\n    customer_id BIGSERIAL PRIMARY KEY,\n    first_name VARCHAR(100) NOT NULL,\n    last_name VARCHAR(100) NOT NULL,\n    email VARCHAR(255) NOT NULL UNIQUE,\n    phone_number VARCHAR(50),\n    loyalty_points INTEGER DEFAULT 0,\n    is_premium BOOLEAN DEFAULT FALSE,\n    additional_metadata JSONB DEFAULT '{}'::jsonb,\n    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT chk_email_format CHECK (email ~* '^[A-Za-z0-9._%-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,4}$'),\n    CONSTRAINT chk_loyalty_points CHECK (loyalty_points >= 0),\n    CONSTRAINT chk_metadata CHECK (jsonb_typeof(additional_metadata) = 'object')\n)"
+  "details" : "Statement 17 of 49 failed [42883]: ERROR: unknown function or overload jsonb_typeof(jsonb)\n  Detail: at:     CONSTRAINT chk_metadata CHECK (jsonb_typeof(additional_metadata) *error*  = 'object')\n  Hint: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nCREATE TABLE customers (\n    customer_id BIGSERIAL PRIMARY KEY,\n    first_name VARCHAR(100) NOT NULL,\n    last_name VARCHAR(100) NOT NULL,\n    email VARCHAR(255) NOT NULL UNIQUE,\n    phone_number VARCHAR(50),\n    loyalty_points INTEGER DEFAULT 0,\n    is_premium BOOLEAN DEFAULT FALSE,\n    additional_metadata JSONB DEFAULT '{}'::jsonb,\n    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT chk_email_format CHECK (email ~* '^[A-Za-z0-9._%-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,4}$'),\n    CONSTRAINT chk_loyalty_points CHECK (loyalty_points >= 0),\n    CONSTRAINT chk_metadata CHECK (jsonb_typeof(additional_metadata) = 'object')\n)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 49,
+    "reproducerStatements" : 1,
+    "originalLength" : 7820,
+    "reproducerLength" : 138,
+    "oracleRuns" : 24,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 49 -> 17 statements", "c. round 1: 17 -> 1 statements", "d. statement 1: columns and constraints of CREATE TABLE 13 -> 2", "d. statement 1: clauses of column additional_metadata 1 -> 0", "d. round 1: 717 -> 139 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 139 -> 139 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 4
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 364,
+    "reducedAt" : "2026-11-23T18:21:03.939835Z"
+  }
 }

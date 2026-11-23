@@ -2,7 +2,7 @@
   "signatureId" : "cedar_failure__0a000__insert__not_yet_supported_format_pattern_yyyymmd__59ecd32f",
   "kind" : "CEDAR_FAILURE",
   "canonical" : "CEDAR_FAILURE|0A000|INSERT|Not yet supported format pattern: YYYYMMDDHH24MISS*error: MS*",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "sqlState" : "0A000",
     "statementType" : "INSERT",
@@ -13,5 +13,26 @@
   "lastSeen" : "2026-11-16T14:42:57.924179809Z",
   "hitCount" : 1,
   "migrations" : [ "V20260702_150415__.sql" ],
-  "details" : "Statement 79 of 135 failed [0A000]: ERROR: Not yet supported format pattern: YYYYMMDDHH24MISS*error: MS*\n  Detail: The error occurred during: INSERT INTO app_data.tenants (tenant_code, tenant_name, billing_email, metadata)\nVALUES (\n    'acme'...\nINSERT INTO app_data.tenants (tenant_code, tenant_name, billing_email, metadata)\nVALUES (\n    'acme',\n    'Acme Corporation',\n    'billing@acme.example',\n    json_build_object(\n        'plan', 'enterprise',\n        'region', 'us-east-1',\n        'features', json_build_array('projects', 'tasks', 'api_tokens', 'advanced_reporting'),\n        'limits', json_build_object('users', 1000, 'projects', 500, 'storage_gb', 2000)\n    )\n)"
+  "details" : "Statement 79 of 135 failed [0A000]: ERROR: Not yet supported format pattern: YYYYMMDDHH24MISS*error: MS*\n  Detail: The error occurred during: INSERT INTO app_data.tenants (tenant_code, tenant_name, billing_email, metadata)\nVALUES (\n    'acme'...\nINSERT INTO app_data.tenants (tenant_code, tenant_name, billing_email, metadata)\nVALUES (\n    'acme',\n    'Acme Corporation',\n    'billing@acme.example',\n    json_build_object(\n        'plan', 'enterprise',\n        'region', 'us-east-1',\n        'features', json_build_array('projects', 'tasks', 'api_tokens', 'advanced_reporting'),\n        'limits', json_build_object('users', 1000, 'projects', 500, 'storage_gb', 2000)\n    )\n)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 135,
+    "reproducerStatements" : 3,
+    "originalLength" : 20467,
+    "reproducerLength" : 844,
+    "oracleRuns" : 115,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 135 -> 79 statements", "c. round 1: 79 -> 3 statements", "d. statement 2: columns and constraints of CREATE TABLE 10 -> 5", "d. statement 2: clauses of column tenant_code 2 -> 0", "d. statement 2: clauses of column tenant_name 1 -> 0", "d. statement 2: clauses of column billing_email 1 -> 0", "d. statement 2: clauses of column metadata 2 -> 0", "d. statement 2: clauses of column external_reference 2 -> 1", "d. round 1: 1317 -> 843 characters", "c. round 2: 3 -> 3 statements", "d. round 2: 843 -> 843 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "postgres" : 14,
+      "cedar" : 14
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 1249,
+    "reducedAt" : "2026-11-23T18:35:47.300670Z"
+  }
 }

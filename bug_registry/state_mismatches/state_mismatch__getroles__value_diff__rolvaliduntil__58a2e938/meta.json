@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__getroles__value_diff__rolvaliduntil__58a2e938",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|getRoles|VALUE_DIFF|rolvaliduntil",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "table" : "getRoles",
     "diffKind" : "VALUE_DIFF",
@@ -13,5 +13,26 @@
   "lastSeen" : "2026-11-16T20:02:28.566872550Z",
   "hitCount" : 5,
   "migrations" : [ "V20260922_215151__.sql", "V20260922_224531__.sql", "V20260820_162012__.sql", "V20260922_212424__.sql", "V20260821_115530__.sql" ],
-  "details" : "getRoles: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [rolvaliduntil] in {rolname=hr_manager_user, rolsuper=false, rolinherit=true, rolcreaterole=false, rolcreatedb=false, rolcanlogin=true, rolreplication=false, rolpassword=********, rolvaliduntil=292278994-08-17 00:00:00.0, rolbypassrls=false, rolconfig=null}\n      rolvaliduntil: postgres=292278994-08-17 00:00:00.0, cedar=null\n"
+  "details" : "getRoles: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [rolvaliduntil] in {rolname=hr_manager_user, rolsuper=false, rolinherit=true, rolcreaterole=false, rolcreatedb=false, rolcanlogin=true, rolreplication=false, rolpassword=********, rolvaliduntil=292278994-08-17 00:00:00.0, rolbypassrls=false, rolconfig=null}\n      rolvaliduntil: postgres=292278994-08-17 00:00:00.0, cedar=null\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 39,
+    "reproducerStatements" : 2,
+    "originalLength" : 7448,
+    "reproducerLength" : 164,
+    "oracleRuns" : 15,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 39 -> 17 statements", "c. round 1: 17 -> 2 statements", "d. round 1: 164 -> 164 characters", "c. round 2: 2 -> 2 statements", "d. round 2: 164 -> 164 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 2
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 362,
+    "reducedAt" : "2026-11-23T18:21:01.849798Z"
+  }
 }

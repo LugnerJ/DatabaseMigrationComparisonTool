@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__infoschemaroutines__value_diff__data_type__927e0182",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|infoSchemaRoutines|VALUE_DIFF|data_type",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "table" : "infoSchemaRoutines",
     "diffKind" : "VALUE_DIFF",
@@ -13,5 +13,26 @@
   "lastSeen" : "2026-11-16T12:50:37.963103478Z",
   "hitCount" : 1,
   "migrations" : [ "V20260820_153405__.sql" ],
-  "details" : "infoSchemaRoutines: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [data_type, type_udt_name] in {specific_catalog=postgres, specific_schema=public, routine_catalog=postgres, routine_schema=public, routine_name=get_customer_order_summary, routine_type=FUNCTION, module_catalog=null, module_schema=null, module_name=null, udt_catalog=null, udt_schema=null, udt_name=null, data_type=record, character_maximum_length=null, character_octet_length=null, collation_catalog=null, collation_schema=null, collation_name=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, type_udt_catalog=postgres, type_udt_schema=pg_catalog, type_udt_name=record, routine_body=SQL, routine_definition=\n    SELECT\n        v.order_id,\n        v.order_reference,\n        v.order_status,\n        v.item_count,\n        v.total_units,\n        v.total_amount,\n        v.placed_at\n    FROM public.v_order_summary AS v\n    WHERE v.customer_id = p_customer_id\n    ORDER BY\n        v.placed_at DESC NULLS LAST,\n        v.order_id DESC\n, external_name=null, external_language=SQL, parameter_style=GENERAL, is_deterministic=NO, sql_data_access=MODIFIES, is_null_call=NO, sql_path=null, schema_level_routine=YES, max_dynamic_result_sets=0, is_user_defined_cast=null, is_implicitly_invocable=null, security_type=INVOKER, created=null, last_altered=null, new_savepoint_level=null, is_udt_dependent=NO, result_cast_from_data_type=null, result_cast_as_locator=null, result_cast_char_max_length=null, result_cast_char_octet_length=null, result_cast_char_set_catalog=null, result_cast_char_set_schema=null, result_cast_char_set_name=null, result_cast_collation_catalog=null, result_cast_collation_schema=null, result_cast_collation_name=null, result_cast_numeric_precision=null, result_cast_numeric_precision_radix=null, result_cast_numeric_scale=null, result_cast_datetime_precision=null, result_cast_interval_type=null, result_cast_interval_precision=null, result_cast_type_udt_catalog=null, result_cast_type_udt_schema=null, result_cast_type_udt_name=null}\n      data_type: postgres=record, cedar=unknown\n      type_udt_name: postgres=record, cedar=unknown\n"
+  "details" : "infoSchemaRoutines: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [data_type, type_udt_name] in {specific_catalog=postgres, specific_schema=public, routine_catalog=postgres, routine_schema=public, routine_name=get_customer_order_summary, routine_type=FUNCTION, module_catalog=null, module_schema=null, module_name=null, udt_catalog=null, udt_schema=null, udt_name=null, data_type=record, character_maximum_length=null, character_octet_length=null, collation_catalog=null, collation_schema=null, collation_name=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, type_udt_catalog=postgres, type_udt_schema=pg_catalog, type_udt_name=record, routine_body=SQL, routine_definition=\n    SELECT\n        v.order_id,\n        v.order_reference,\n        v.order_status,\n        v.item_count,\n        v.total_units,\n        v.total_amount,\n        v.placed_at\n    FROM public.v_order_summary AS v\n    WHERE v.customer_id = p_customer_id\n    ORDER BY\n        v.placed_at DESC NULLS LAST,\n        v.order_id DESC\n, external_name=null, external_language=SQL, parameter_style=GENERAL, is_deterministic=NO, sql_data_access=MODIFIES, is_null_call=NO, sql_path=null, schema_level_routine=YES, max_dynamic_result_sets=0, is_user_defined_cast=null, is_implicitly_invocable=null, security_type=INVOKER, created=null, last_altered=null, new_savepoint_level=null, is_udt_dependent=NO, result_cast_from_data_type=null, result_cast_as_locator=null, result_cast_char_max_length=null, result_cast_char_octet_length=null, result_cast_char_set_catalog=null, result_cast_char_set_schema=null, result_cast_char_set_name=null, result_cast_collation_catalog=null, result_cast_collation_schema=null, result_cast_collation_name=null, result_cast_numeric_precision=null, result_cast_numeric_precision_radix=null, result_cast_numeric_scale=null, result_cast_datetime_precision=null, result_cast_interval_type=null, result_cast_interval_precision=null, result_cast_type_udt_catalog=null, result_cast_type_udt_schema=null, result_cast_type_udt_name=null}\n      data_type: postgres=record, cedar=unknown\n      type_udt_name: postgres=record, cedar=unknown\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 54,
+    "reproducerStatements" : 5,
+    "originalLength" : 10346,
+    "reproducerLength" : 2640,
+    "oracleRuns" : 549,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 54 -> 27 statements", "c. round 1: 27 -> 6 statements", "d. statement 1: columns and constraints of CREATE TABLE 13 -> 4", "d. statement 1: clauses of column customer_id 2 -> 1", "d. statement 1: clauses of column first_name 1 -> 0", "d. statement 1: clauses of column last_name 1 -> 0", "d. statement 1: clauses of column email 2 -> 0", "d. statement 2: columns and constraints of CREATE TABLE 13 -> 1", "d. statement 2: clauses of column product_id 2 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 17 -> 12", "d. statement 3: clauses of column order_id 2 -> 1", "d. statement 3: clauses of column customer_id 1 -> 0", "d. statement 3: clauses of column order_reference 2 -> 0", "d. statement 3: clauses of column order_status 2 -> 0", "d. statement 3: clauses of column subtotal 2 -> 0", "d. statement 3: clauses of column discount_amount 2 -> 0", "d. statement 3: clauses of column tax_amount 2 -> 0", "d. statement 3: clauses of column shipping_amount 2 -> 0", "d. statement 3: clauses of column total_amount 2 -> 0", "d. statement 3: clauses of column created_at 2 -> 0", "d. statement 3: clauses of column updated_at 2 -> 0", "d. statement 4: columns and constraints of CREATE TABLE 15 -> 3", "d. statement 4: clauses of column order_item_id 2 -> 0", "d. statement 4: clauses of column order_id 1 -> 0", "d. statement 4: clauses of column quantity 1 -> 0", "d. round 1: 5890 -> 2728 characters", "c. round 2: 6 -> 5 statements", "d. statement 1: clauses of column customer_id 1 -> 0", "d. statement 2: clauses of column order_id 1 -> 0", "d. round 2: 2661 -> 2637 characters", "c. round 3: 5 -> 5 statements", "d. round 3: 2637 -> 2637 characters", "Verified reproducer with 5 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 2
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 3424,
+    "reducedAt" : "2026-11-23T19:11:51.631899Z"
+  }
 }

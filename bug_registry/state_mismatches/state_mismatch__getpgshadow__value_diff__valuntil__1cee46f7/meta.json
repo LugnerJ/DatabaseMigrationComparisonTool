@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__getpgshadow__value_diff__valuntil__1cee46f7",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|getPgShadow|VALUE_DIFF|valuntil",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "table" : "getPgShadow",
     "diffKind" : "VALUE_DIFF",
@@ -13,5 +13,26 @@
   "lastSeen" : "2026-11-16T20:02:28.563657302Z",
   "hitCount" : 5,
   "migrations" : [ "V20260922_215151__.sql", "V20260922_224531__.sql", "V20260820_162012__.sql", "V20260922_212424__.sql", "V20260821_115530__.sql" ],
-  "details" : "getPgShadow: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [valuntil] in {usename=hr_manager_user, usecreatedb=false, usesuper=false, userepl=false, usebypassrls=false, valuntil=292278994-08-17 00:00:00.0, useconfig=null}\n      valuntil: postgres=292278994-08-17 00:00:00.0, cedar=null\n"
+  "details" : "getPgShadow: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [valuntil] in {usename=hr_manager_user, usecreatedb=false, usesuper=false, userepl=false, usebypassrls=false, valuntil=292278994-08-17 00:00:00.0, useconfig=null}\n      valuntil: postgres=292278994-08-17 00:00:00.0, cedar=null\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 39,
+    "reproducerStatements" : 2,
+    "originalLength" : 7448,
+    "reproducerLength" : 164,
+    "oracleRuns" : 15,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 39 -> 17 statements", "c. round 1: 17 -> 2 statements", "d. round 1: 164 -> 164 characters", "c. round 2: 2 -> 2 statements", "d. round 2: 164 -> 164 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 2
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 370,
+    "reducedAt" : "2026-11-23T18:20:59.257306Z"
+  }
 }

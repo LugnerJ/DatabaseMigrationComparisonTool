@@ -2,7 +2,7 @@
   "signatureId" : "cedar_failure__0lp01__revoke_on_table__invalid_privilege_type_insert_delete_tru__d31a808a",
   "kind" : "CEDAR_FAILURE",
   "canonical" : "CEDAR_FAILURE|0LP01|REVOKE ON TABLE|invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "sqlState" : "0LP01",
     "statementType" : "REVOKE ON TABLE",
@@ -13,5 +13,26 @@
   "lastSeen" : "2026-11-16T20:09:57.823930387Z",
   "hitCount" : 1,
   "migrations" : [ "V20260918_155655__.sql" ],
-  "details" : "Statement 50 of 53 failed [0LP01]: ERROR: invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER\n  Detail: at: REVOKE ALL PRIVILEGES *error*  ON\nREVOKE ALL PRIVILEGES ON\n    public.organizations_organization_id_seq,\n    public.addresses_address_id_seq,\n    public.customers_customer_id_seq,\n    public.categories_category_id_seq,\n    public.products_product_id_seq,\n    public.warehouses_warehouse_id_seq,\n    public.inventory_movements_movement_id_seq,\n    public.orders_order_id_seq,\n    public.order_items_order_item_id_seq,\n    public.audit_events_audit_event_id_seq\nFROM app_reader"
+  "details" : "Statement 50 of 53 failed [0LP01]: ERROR: invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER\n  Detail: at: REVOKE ALL PRIVILEGES *error*  ON\nREVOKE ALL PRIVILEGES ON\n    public.organizations_organization_id_seq,\n    public.addresses_address_id_seq,\n    public.customers_customer_id_seq,\n    public.categories_category_id_seq,\n    public.products_product_id_seq,\n    public.warehouses_warehouse_id_seq,\n    public.inventory_movements_movement_id_seq,\n    public.orders_order_id_seq,\n    public.order_items_order_item_id_seq,\n    public.audit_events_audit_event_id_seq\nFROM app_reader",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 53,
+    "reproducerStatements" : 12,
+    "originalLength" : 16316,
+    "reproducerLength" : 1142,
+    "oracleRuns" : 220,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 53 -> 50 statements", "c. round 1: 50 -> 12 statements", "d. statement 2: columns and constraints of CREATE TABLE 12 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 15 -> 1", "d. statement 4: columns and constraints of CREATE TABLE 17 -> 1", "d. statement 5: columns and constraints of CREATE TABLE 13 -> 1", "d. statement 6: columns and constraints of CREATE TABLE 22 -> 1", "d. statement 7: columns and constraints of CREATE TABLE 14 -> 1", "d. statement 8: columns and constraints of CREATE TABLE 16 -> 1", "d. statement 8: clauses of column movement_id 1 -> 0", "d. statement 9: columns and constraints of CREATE TABLE 28 -> 1", "d. statement 10: columns and constraints of CREATE TABLE 19 -> 1", "d. statement 10: clauses of column order_item_id 1 -> 0", "d. statement 11: columns and constraints of CREATE TABLE 12 -> 1", "d. statement 11: clauses of column audit_event_id 1 -> 0", "d. round 1: 11473 -> 1216 characters", "c. round 2: 12 -> 12 statements", "d. statement 2: clauses of column organization_id 1 -> 0", "d. statement 3: clauses of column address_id 1 -> 0", "d. statement 4: clauses of column customer_id 1 -> 0", "d. statement 5: clauses of column category_id 1 -> 0", "d. statement 6: clauses of column product_id 1 -> 0", "d. statement 7: clauses of column warehouse_id 1 -> 0", "d. statement 9: clauses of column order_id 1 -> 0", "d. round 2: 1216 -> 1132 characters", "c. round 3: 12 -> 12 statements", "d. round 3: 1132 -> 1132 characters", "Verified reproducer with 12 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 4
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 2059,
+    "reducedAt" : "2026-11-23T18:49:06.730844Z"
+  }
 }

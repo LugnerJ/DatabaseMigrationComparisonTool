@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__infoschemadatatypeprivileges__missing_rows__a82ae49d",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|infoSchemaDataTypePrivileges|MISSING_ROWS|",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "table" : "infoSchemaDataTypePrivileges",
     "diffKind" : "MISSING_ROWS",
@@ -13,5 +13,26 @@
   "lastSeen" : "2026-11-16T12:50:37.948887176Z",
   "hitCount" : 1,
   "migrations" : [ "V20260820_153405__.sql" ],
-  "details" : "infoSchemaDataTypePrivileges: 7 missing in Cedar, 0 extra in Cedar, 0 with different values\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=2}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=3}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=4}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=5}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=6}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=7}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=8}\n"
+  "details" : "infoSchemaDataTypePrivileges: 7 missing in Cedar, 0 extra in Cedar, 0 with different values\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=2}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=3}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=4}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=5}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=6}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=7}\n  - only in Postgres: {object_catalog=postgres, object_schema=public, object_type=ROUTINE, dtd_identifier=8}\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 54,
+    "reproducerStatements" : 5,
+    "originalLength" : 10346,
+    "reproducerLength" : 2640,
+    "oracleRuns" : 549,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 54 -> 27 statements", "c. round 1: 27 -> 6 statements", "d. statement 1: columns and constraints of CREATE TABLE 13 -> 4", "d. statement 1: clauses of column customer_id 2 -> 1", "d. statement 1: clauses of column first_name 1 -> 0", "d. statement 1: clauses of column last_name 1 -> 0", "d. statement 1: clauses of column email 2 -> 0", "d. statement 2: columns and constraints of CREATE TABLE 13 -> 1", "d. statement 2: clauses of column product_id 2 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 17 -> 12", "d. statement 3: clauses of column order_id 2 -> 1", "d. statement 3: clauses of column customer_id 1 -> 0", "d. statement 3: clauses of column order_reference 2 -> 0", "d. statement 3: clauses of column order_status 2 -> 0", "d. statement 3: clauses of column subtotal 2 -> 0", "d. statement 3: clauses of column discount_amount 2 -> 0", "d. statement 3: clauses of column tax_amount 2 -> 0", "d. statement 3: clauses of column shipping_amount 2 -> 0", "d. statement 3: clauses of column total_amount 2 -> 0", "d. statement 3: clauses of column created_at 2 -> 0", "d. statement 3: clauses of column updated_at 2 -> 0", "d. statement 4: columns and constraints of CREATE TABLE 15 -> 3", "d. statement 4: clauses of column order_item_id 2 -> 0", "d. statement 4: clauses of column order_id 1 -> 0", "d. statement 4: clauses of column quantity 1 -> 0", "d. round 1: 5890 -> 2728 characters", "c. round 2: 6 -> 5 statements", "d. statement 1: clauses of column customer_id 1 -> 0", "d. statement 2: clauses of column order_id 1 -> 0", "d. round 2: 2661 -> 2637 characters", "c. round 3: 5 -> 5 statements", "d. round 3: 2637 -> 2637 characters", "Verified reproducer with 5 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 2
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 3441,
+    "reducedAt" : "2026-11-23T19:12:20.633252Z"
+  }
 }
