@@ -9,15 +9,18 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
  * Brings a database back to the state it had when this resetter was created, without restarting the container.
  * <p>
- * The reset drops everything a migration can add (roles, schemas, extensions, objects in {@code public}, event
- * triggers, publications), then takes a full catalog snapshot and compares it with the baseline snapshot. If they
- * differ, it tries again with a hard reset that also recreates {@code public}; if that still differs it throws, so a
- * candidate is never judged on a dirty database. The verified snapshot is returned and serves as the "before" state.
+ * The reset drops everything a migration can add (databases, roles, schemas, extensions, objects in {@code public},
+ * event triggers, publications), then takes a full catalog snapshot and compares it with the baseline snapshot; a
+ * database that is still there counts as a difference too, because the snapshot does not compare pg_database. If they
+ * differ, it tries again with a hard reset that also recreates {@code public}. If that still differs, it restarts the
+ * container (if a restart was given) and takes the fresh database as the new baseline; without a restart it throws, so
+ * a candidate is never judged on a dirty database. The verified snapshot is returned and serves as the "before" state.
  */
 public final class DatabaseResetter {
 
@@ -27,6 +30,7 @@ public final class DatabaseResetter {
         }
     }
 
+    private static final String NAMES_OF_DATABASES = "SELECT datname FROM pg_database";
     private static final String NAMES_OF_ROLES = "SELECT rolname FROM pg_roles";
     private static final String NAMES_OF_SCHEMAS = "SELECT nspname FROM pg_namespace";
     private static final String NAMES_OF_EXTENSIONS = "SELECT extname FROM pg_extension";
@@ -47,28 +51,53 @@ public final class DatabaseResetter {
             FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
             WHERE n.nspname = 'public' AND t.typtype IN ('e', 'd', 'r', 'm', 'b')
             """;
+    private static final String PUBLIC_COMMENT =
+            "SELECT obj_description(oid, 'pg_namespace') FROM pg_namespace WHERE nspname = 'public'";
 
     private final NamedParameterJdbcTemplate template;
     private final JdbcTemplate jdbc;
-    private final DatabaseState baseline;
-    private final Set<String> baselineRoles;
-    private final Set<String> baselineSchemas;
-    private final Set<String> baselineExtensions;
-    private final Set<String> baselineEventTriggers;
-    private final Set<String> baselinePublications;
+    private final Runnable restart;
+    private DatabaseState baseline;
+    private Set<String> baselineDatabases;
+    private Set<String> baselineRoles;
+    private Set<String> baselineSchemas;
+    private Set<String> baselineExtensions;
+    private Set<String> baselineEventTriggers;
+    private Set<String> baselinePublications;
+    /** Comment on {@code public} in the baseline: Postgres has "standard public schema", Cedar has none. */
+    private String baselinePublicComment;
     private int resets;
     private int hardResets;
+    private int restarts;
 
-    /** Captures the baseline; call this on a fresh database. */
+    /** Captures the baseline; call this on a fresh database. A failed reset throws. */
     public DatabaseResetter(NamedParameterJdbcTemplate template) {
+        this(template, null);
+    }
+
+    /**
+     * Captures the baseline; call this on a fresh database.
+     *
+     * @param restart replaces the container with a freshly started one and points {@code template} at it; used when
+     *                even the hard reset does not restore the baseline. Null to throw instead.
+     */
+    public DatabaseResetter(NamedParameterJdbcTemplate template, Runnable restart) {
         this.template = template;
         this.jdbc = template.getJdbcTemplate();
-        this.baseline = new DatabaseState(template);
-        this.baselineRoles = names(NAMES_OF_ROLES);
-        this.baselineSchemas = names(NAMES_OF_SCHEMAS);
-        this.baselineExtensions = names(NAMES_OF_EXTENSIONS);
-        this.baselineEventTriggers = names(NAMES_OF_EVENT_TRIGGERS);
-        this.baselinePublications = names(NAMES_OF_PUBLICATIONS);
+        this.restart = restart;
+        captureBaseline();
+    }
+
+    private void captureBaseline() {
+        baseline = new DatabaseState(template);
+        baselineDatabases = names(NAMES_OF_DATABASES);
+        baselineRoles = names(NAMES_OF_ROLES);
+        baselineSchemas = names(NAMES_OF_SCHEMAS);
+        baselineExtensions = names(NAMES_OF_EXTENSIONS);
+        baselineEventTriggers = names(NAMES_OF_EVENT_TRIGGERS);
+        baselinePublications = names(NAMES_OF_PUBLICATIONS);
+        List<String> comment = strings(PUBLIC_COMMENT);
+        baselinePublicComment = comment.isEmpty() ? null : comment.get(0);
     }
 
     /** @return the verified catalog state after the reset, equal to the baseline */
@@ -78,7 +107,8 @@ public final class DatabaseResetter {
         softReset(errors);
         DatabaseState state = new DatabaseState(template);
         StateDiff difference = state.diff(baseline);
-        if (difference.isEmpty()) {
+        Set<String> leftoverDatabases = added(NAMES_OF_DATABASES, baselineDatabases);
+        if (difference.isEmpty() && leftoverDatabases.isEmpty()) {
             return state;
         }
 
@@ -87,11 +117,23 @@ public final class DatabaseResetter {
         softReset(errors);
         state = new DatabaseState(template);
         difference = state.diff(baseline);
-        if (difference.isEmpty()) {
+        leftoverDatabases = added(NAMES_OF_DATABASES, baselineDatabases);
+        if (difference.isEmpty() && leftoverDatabases.isEmpty()) {
             return state;
         }
-        throw new ResetFailedException("Reset did not restore the baseline.\n" + difference.describe()
-                + (errors.isEmpty() ? "" : "Failed reset statements:\n  " + String.join("\n  ", errors)));
+        String failure = "Reset did not restore the baseline.\n" + difference.describe()
+                + (leftoverDatabases.isEmpty() ? "" : "Databases still there: " + leftoverDatabases + "\n")
+                + (errors.isEmpty() ? "" : "Failed reset statements:\n  " + String.join("\n  ", errors));
+        if (restart == null) {
+            throw new ResetFailedException(failure);
+        }
+
+        // a freshly started container is clean by definition, so it becomes the new baseline
+        System.out.println("Restarting the container, reset failed: " + failure.lines().limit(3).toList());
+        restarts++;
+        restart.run();
+        captureBaseline();
+        return baseline;
     }
 
     public int resets() {
@@ -102,7 +144,16 @@ public final class DatabaseResetter {
         return hardResets;
     }
 
+    /** How often the container was restarted because even the hard reset failed. */
+    public int restarts() {
+        return restarts;
+    }
+
     private void softReset(List<String> errors) {
+        // first, so objects owned by the new roles in those databases don't block DROP ROLE
+        for (String database : added(NAMES_OF_DATABASES, baselineDatabases)) {
+            dropDatabase(database, errors);
+        }
         Set<String> newRoles = added(NAMES_OF_ROLES, baselineRoles);
         for (String role : newRoles) {
             execute("DROP OWNED BY " + quote(role) + " CASCADE", errors);
@@ -143,13 +194,27 @@ public final class DatabaseResetter {
         }
     }
 
-    /** Recreates public with the Postgres 16 defaults; also undoes changed privileges and comments on it. */
+    /**
+     * Recreates public with the Postgres 16 defaults; also undoes changed privileges and comments on it. The comment
+     * is restored as it was in the baseline, because Cedar has none.
+     */
     private void hardReset(List<String> errors) {
         execute("DROP SCHEMA IF EXISTS public CASCADE", errors);
         execute("CREATE SCHEMA public", errors);
         execute("ALTER SCHEMA public OWNER TO pg_database_owner", errors);
         execute("GRANT USAGE ON SCHEMA public TO PUBLIC", errors);
-        execute("COMMENT ON SCHEMA public IS 'standard public schema'", errors);
+        execute("COMMENT ON SCHEMA public IS " + (baselinePublicComment == null
+                ? "NULL" : "'" + baselinePublicComment.replace("'", "''") + "'"), errors);
+    }
+
+    /** FORCE ends open sessions on the database; plain DROP DATABASE is the fallback if FORCE is rejected. */
+    private void dropDatabase(String database, List<String> errors) {
+        List<String> forceErrors = new ArrayList<>();
+        execute("DROP DATABASE IF EXISTS " + quote(database) + " WITH (FORCE)", forceErrors);
+        if (!forceErrors.isEmpty()) {
+            errors.addAll(forceErrors);
+            execute("DROP DATABASE IF EXISTS " + quote(database), errors);
+        }
     }
 
     private Set<String> added(String namesQuery, Set<String> baselineNames) {
@@ -160,10 +225,17 @@ public final class DatabaseResetter {
 
     /** Catalog tables Cedar does not have simply count as empty. */
     private Set<String> names(String sql) {
+        return new HashSet<>(strings(sql));
+    }
+
+    /** Null values are left out. */
+    private List<String> strings(String sql) {
         try {
-            return new HashSet<>(jdbc.queryForList(sql, String.class));
+            List<String> values = new ArrayList<>(jdbc.queryForList(sql, String.class));
+            values.removeIf(Objects::isNull);
+            return values;
         } catch (RuntimeException e) {
-            return new HashSet<>();
+            return List.of();
         }
     }
 

@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__pg_attribute__value_diff__atthasdef__a430e497",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|pg_attribute|VALUE_DIFF|atthasdef",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "table" : "pg_attribute",
     "diffKind" : "VALUE_DIFF",
@@ -13,5 +13,22 @@
   "lastSeen" : "2026-11-16T19:27:21.990517684Z",
   "hitCount" : 9,
   "migrations" : [ "V20260929_142226__.sql", "V20261001_100702__.sql", "V20260923_085021__.sql", "V20260929_135330__.sql", "V20260929_141557__.sql", "V20260923_085126__.sql", "V20260929_115836__.sql", "V20260720_230722__.sql", "V20260923_093609__.sql" ],
-  "details" : "pg_attribute: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [atthasdef] in {nspname=public, relname=employees, attnum=6, attnotnull=false, atthasdef=true, attidentity=, attgenerated=, attisdropped=false}\n      atthasdef: postgres=true, cedar=false\n"
+  "details" : "pg_attribute: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [atthasdef] in {nspname=public, relname=employees, attnum=6, attnotnull=false, atthasdef=true, attidentity=, attgenerated=, attisdropped=false}\n      atthasdef: postgres=true, cedar=false\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 62,
+    "reproducerStatements" : 1,
+    "originalLength" : 11079,
+    "reproducerLength" : 77,
+    "oracleRuns" : 51,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 62 -> 21 statements", "c. round 1: 21 -> 4 statements", "d. statement 1: columns and constraints of CREATE TABLE 6 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 6 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 7 -> 1", "d. statement 4: columns and constraints of CREATE TABLE 12 -> 1", "d. round 1: 1463 -> 263 characters", "c. round 2: 4 -> 1 statements", "d. round 2: 78 -> 78 characters", "c. round 3: 1 -> 1 statements", "d. round 3: 78 -> 78 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 569,
+    "reducedAt" : "2026-11-23T16:57:03.120617Z"
+  }
 }

@@ -2,7 +2,7 @@
   "signatureId" : "cedar_failure__0lp01__grant_on_table__invalid_privilege_type_insert_delete_tru__72c9e252",
   "kind" : "CEDAR_FAILURE",
   "canonical" : "CEDAR_FAILURE|0LP01|GRANT ON TABLE|invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "sqlState" : "0LP01",
     "statementType" : "GRANT ON TABLE",
@@ -13,5 +13,26 @@
   "lastSeen" : "2026-11-16T18:12:31.005637695Z",
   "hitCount" : 2,
   "migrations" : [ "V20260918_170108__.sql", "V20260918_194213__.sql" ],
-  "details" : "Statement 75 of 79 failed [0LP01]: ERROR: invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER\n  Detail: at: GRANT ALL PRIVILEGES *error*  ON customers_id_seq, addresses_id_seq, categories_id_seq, products_id_seq, inventory_movements_id_seq, orders_id_seq, order_items_id_seq, payments_id_seq, shipment_tracking_id_seq, audit_events_id_seq TO app_owner\nGRANT ALL PRIVILEGES ON customers_id_seq, addresses_id_seq, categories_id_seq, products_id_seq, inventory_movements_id_seq, orders_id_seq, order_items_id_seq, payments_id_seq, shipment_tracking_id_seq, audit_events_id_seq TO app_owner"
+  "details" : "Statement 75 of 79 failed [0LP01]: ERROR: invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER\n  Detail: at: GRANT ALL PRIVILEGES *error*  ON customers_id_seq, addresses_id_seq, categories_id_seq, products_id_seq, inventory_movements_id_seq, orders_id_seq, order_items_id_seq, payments_id_seq, shipment_tracking_id_seq, audit_events_id_seq TO app_owner\nGRANT ALL PRIVILEGES ON customers_id_seq, addresses_id_seq, categories_id_seq, products_id_seq, inventory_movements_id_seq, orders_id_seq, order_items_id_seq, payments_id_seq, shipment_tracking_id_seq, audit_events_id_seq TO app_owner",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 79,
+    "reproducerStatements" : 12,
+    "originalLength" : 15924,
+    "reproducerLength" : 1634,
+    "oracleRuns" : 72,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 79 -> 75 statements", "c. round 1: 75 -> 12 statements", "d. round 1: 1624 -> 1624 characters", "c. round 2: 12 -> 12 statements", "d. round 2: 1624 -> 1624 characters", "Verified reproducer with 12 statements" ],
+    "hardResets" : {
+      "cedar" : 4,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 225,
+    "reducedAt" : "2026-11-23T17:47:33.434Z"
+  }
 }

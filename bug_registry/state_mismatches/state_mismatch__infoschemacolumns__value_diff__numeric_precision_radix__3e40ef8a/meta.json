@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__infoschemacolumns__value_diff__numeric_precision_radix__3e40ef8a",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|infoSchemaColumns|VALUE_DIFF|numeric_precision_radix",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "table" : "infoSchemaColumns",
     "diffKind" : "VALUE_DIFF",
@@ -13,5 +13,22 @@
   "lastSeen" : "2026-11-16T13:41:26.356716862Z",
   "hitCount" : 17,
   "migrations" : [ "V20260929_133254__.sql", "V20261001_105941__.sql", "V20260929_124027__.sql", "V20260929_135946__.sql", "V20260929_130825__.sql", "V20260929_142552__.sql", "V20260929_135240__.sql", "V20260929_120003__.sql", "V20260929_140456__.sql", "V20260929_113310__.sql", "V20260929_112213__.sql", "V20260929_120201__.sql", "V20260929_144358__.sql", "V20260929_111328__.sql", "V20261001_103617__.sql", "V20260918_160744__.sql", "V20260929_124222__.sql" ],
-  "details" : "infoSchemaColumns: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [numeric_precision_radix, numeric_scale, udt_name] in {table_catalog=postgres, table_schema=public, table_name=order_details_summary, column_name=processing_days, ordinal_position=13, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=10, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=numeric, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=13, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=NO}\n      numeric_precision_radix: postgres=10, cedar=2\n      numeric_scale: postgres=null, cedar=0\n      udt_name: postgres=numeric, cedar=int4\n"
+  "details" : "infoSchemaColumns: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [numeric_precision_radix, numeric_scale, udt_name] in {table_catalog=postgres, table_schema=public, table_name=order_details_summary, column_name=processing_days, ordinal_position=13, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=10, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=numeric, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=13, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=NO}\n      numeric_precision_radix: postgres=10, cedar=2\n      numeric_scale: postgres=null, cedar=0\n      udt_name: postgres=numeric, cedar=int4\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 54,
+    "reproducerStatements" : 6,
+    "originalLength" : 11518,
+    "reproducerLength" : 2139,
+    "oracleRuns" : 376,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 54 -> 39 statements", "c. round 1: 39 -> 7 statements", "d. statement 1: columns and constraints of CREATE TABLE 5 -> 2", "d. statement 1: clauses of column department_name 2 -> 0", "d. statement 2: columns and constraints of CREATE TABLE 12 -> 4", "d. statement 2: clauses of column first_name 1 -> 0", "d. statement 2: clauses of column last_name 1 -> 0", "d. statement 2: clauses of column department_id 1 -> 0", "d. statement 3: columns and constraints of CREATE TABLE 11 -> 3", "d. statement 3: clauses of column company_name 1 -> 0", "d. statement 3: clauses of column credit_limit 1 -> 0", "d. statement 4: columns and constraints of CREATE TABLE 9 -> 1", "d. statement 5: columns and constraints of CREATE TABLE 13 -> 7", "d. statement 5: clauses of column customer_id 2 -> 0", "d. statement 5: clauses of column employee_id 1 -> 0", "d. statement 5: clauses of column order_date 2 -> 0", "d. statement 5: clauses of column freight_charge 1 -> 0", "d. statement 6: columns and constraints of CREATE TABLE 7 -> 6", "d. statement 6: clauses of column order_item_id 1 -> 0", "d. statement 6: clauses of column order_id 2 -> 0", "d. statement 6: clauses of column quantity 1 -> 0", "d. statement 6: clauses of column unit_price 1 -> 0", "d. statement 6: clauses of column discount_percentage 1 -> 0", "d. statement 6: clauses of column tax_rate 1 -> 0", "d. round 1: 3976 -> 2243 characters", "c. round 2: 7 -> 6 statements", "d. statement 1: clauses of column department_id 1 -> 0", "d. statement 2: clauses of column employee_id 1 -> 0", "d. statement 3: clauses of column customer_id 1 -> 0", "d. statement 4: clauses of column order_id 1 -> 0", "d. round 2: 2183 -> 2135 characters", "c. round 3: 6 -> 6 statements", "d. round 3: 2135 -> 2135 characters", "Verified reproducer with 6 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 3743,
+    "reducedAt" : "2026-11-23T17:05:29.852391Z"
+  }
 }

@@ -2,7 +2,7 @@
   "signatureId" : "cedar_failure__3f000__drop_function__schema_does_not_exist__bde49421",
   "kind" : "CEDAR_FAILURE",
   "canonical" : "CEDAR_FAILURE|3F000|DROP FUNCTION|schema \"?\" does not exist",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "sqlState" : "3F000",
     "statementType" : "DROP FUNCTION",
@@ -13,5 +13,22 @@
   "lastSeen" : "2026-11-16T18:48:33.311700743Z",
   "hitCount" : 7,
   "migrations" : [ "V20261112_145445__.sql", "V20261112_150531__.sql", "V20260820_154016__.sql", "V20260820_174414__.sql", "V20260820_172614__.sql", "V20260813_135115__.sql", "V20260820_172752__.sql" ],
-  "details" : "Statement 3 of 85 failed [3F000]: ERROR: schema \"app_core\" does not exist\n  Detail: at: DROP FUNCTION IF EXISTS app_core.fn_order_total(bigint) *error* \n  Hint: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nDROP FUNCTION IF EXISTS app_core.fn_order_total(bigint)"
+  "details" : "Statement 3 of 85 failed [3F000]: ERROR: schema \"app_core\" does not exist\n  Detail: at: DROP FUNCTION IF EXISTS app_core.fn_order_total(bigint) *error* \n  Hint: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nDROP FUNCTION IF EXISTS app_core.fn_order_total(bigint)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 85,
+    "reproducerStatements" : 1,
+    "originalLength" : 13455,
+    "reproducerLength" : 55,
+    "oracleRuns" : 7,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 85 -> 3 statements", "c. round 1: 3 -> 1 statements", "d. round 1: 56 -> 56 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 56 -> 56 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 116,
+    "reducedAt" : "2026-11-23T16:03:34.115659Z"
+  }
 }

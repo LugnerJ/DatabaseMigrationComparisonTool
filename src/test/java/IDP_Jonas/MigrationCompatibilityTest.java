@@ -24,6 +24,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.convert.DurationStyle;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.datasource.DelegatingDataSource;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -85,6 +86,9 @@ class MigrationCompatibilityTest {
                 + "/postgres?user=postgres&password=" + dbPassword;
     }
 
+    /** Delegating, so a restarted container can take over without replacing the templates and executors. */
+    private DelegatingDataSource postgresDataSource;
+    private DelegatingDataSource cedarDataSource;
     private NamedParameterJdbcTemplate postgresTemplate;
     private NamedParameterJdbcTemplate cedarTemplate;
     private MigrationExecutor postgresExecutor;
@@ -93,13 +97,39 @@ class MigrationCompatibilityTest {
     @BeforeEach
     void setUpDatabases() {
         Startables.deepStart(postgres, cedar).join();
-        DriverManagerDataSource postgresDataSource = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
-        DriverManagerDataSource cedarDataSource = new DriverManagerDataSource(cedarJdbcUrl(cedar));
+        postgresDataSource = new DelegatingDataSource(postgresConnection(postgres));
+        cedarDataSource = new DelegatingDataSource(new DriverManagerDataSource(cedarJdbcUrl(cedar)));
 
         postgresTemplate = new NamedParameterJdbcTemplate(postgresDataSource);
         cedarTemplate = new NamedParameterJdbcTemplate(cedarDataSource);
         postgresExecutor = createMigrationExecutor(postgresDataSource);
         cedarExecutor = createMigrationExecutor(cedarDataSource);
+    }
+
+    private static DriverManagerDataSource postgresConnection(PostgreSQLContainer<?> container) {
+        return new DriverManagerDataSource(container.getJdbcUrl(), container.getUsername(), container.getPassword());
+    }
+
+    /** Replaces the Postgres container with a fresh one; used by the resetter when even a hard reset fails. */
+    private void restartPostgres() {
+        postgres.stop();
+        postgres = newPostgresContainer();
+        postgres.start();
+        postgresDataSource.setTargetDataSource(postgresConnection(postgres));
+    }
+
+    /** Replaces the Cedar container with a fresh one; used by the resetter when even a hard reset fails. */
+    private void restartCedar() {
+        cedar.stop();
+        cedar = newCedarContainer();
+        cedar.start();
+        cedarDataSource.setTargetDataSource(new DriverManagerDataSource(cedarJdbcUrl(cedar)));
+    }
+
+    /** Resetters for the containers of this test that restart a container if its reset fails. */
+    private Resetters newResetters() {
+        return new Resetters(new DatabaseResetter(postgresTemplate, this::restartPostgres),
+                new DatabaseResetter(cedarTemplate, this::restartCedar));
     }
 
     private static MigrationExecutor createMigrationExecutor(DataSource dataSource) {
@@ -235,7 +265,7 @@ class MigrationCompatibilityTest {
         if (!AUTO_REDUCE) {
             return null;
         }
-        return new Resetters(new DatabaseResetter(postgresTemplate), new DatabaseResetter(cedarTemplate));
+        return newResetters();
     }
 
     /**
@@ -304,8 +334,8 @@ class MigrationCompatibilityTest {
     @EnabledIfSystemProperty(named = "bugRegistry.reduce", matches = "true")
     void reduceRegisteredBug(String signatureId) {
         BugRegistry.RegisteredBug bug = BUG_REGISTRY.read(BUG_REGISTRY.directoryOf(signatureId));
-        ReductionOutcome outcome = reduceAndStore(bug,
-                new DatabaseResetter(postgresTemplate), new DatabaseResetter(cedarTemplate));
+        Resetters resetters = newResetters();
+        ReductionOutcome outcome = reduceAndStore(bug, resetters.postgres(), resetters.cedar());
         Reducer.Result result = outcome.result();
         if (result.status() != Reducer.Status.REDUCED) {
             Assumptions.abort(result.status() + ": " + result.log().get(result.log().size() - 1));
@@ -345,6 +375,7 @@ class MigrationCompatibilityTest {
                 proposer, limits).reduce(SqlScriptSplitter.splitIntoStatements(bug.originalSql()));
         Map<String, Object> meta = new LinkedHashMap<>(result.toMeta());
         meta.put("hardResets", Map.of("postgres", postgresResetter.hardResets(), "cedar", cedarResetter.hardResets()));
+        meta.put("restarts", Map.of("postgres", postgresResetter.restarts(), "cedar", cedarResetter.restarts()));
 
         String status;
         if (result.status() != Reducer.Status.REDUCED) {

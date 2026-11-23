@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__infoschemacolumns__value_diff__is_nullable__0f1a720a",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|infoSchemaColumns|VALUE_DIFF|is_nullable",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "table" : "infoSchemaColumns",
     "diffKind" : "VALUE_DIFF",
@@ -13,5 +13,22 @@
   "lastSeen" : "2026-11-16T13:06:56.008337758Z",
   "hitCount" : 1,
   "migrations" : [ "V20260813_123426__.sql" ],
-  "details" : "infoSchemaColumns: 0 missing in Cedar, 0 extra in Cedar, 3 with different values\n  ~ [is_nullable] in {table_catalog=postgres, table_schema=public, table_name=archive_employees, column_name=id, ordinal_position=1, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=2, numeric_scale=0, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=int4, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=1, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n      is_nullable: postgres=YES, cedar=NO\n  ~ [is_nullable] in {table_catalog=postgres, table_schema=public, table_name=archive_projects, column_name=id, ordinal_position=1, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=2, numeric_scale=0, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=int4, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=1, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n      is_nullable: postgres=YES, cedar=NO\n  ~ [is_nullable] in {table_catalog=postgres, table_schema=public, table_name=archive_projects, column_name=title, ordinal_position=2, is_nullable=YES, character_maximum_length=255, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=varchar, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=2, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n      is_nullable: postgres=YES, cedar=NO\n"
+  "details" : "infoSchemaColumns: 0 missing in Cedar, 0 extra in Cedar, 3 with different values\n  ~ [is_nullable] in {table_catalog=postgres, table_schema=public, table_name=archive_employees, column_name=id, ordinal_position=1, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=2, numeric_scale=0, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=int4, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=1, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n      is_nullable: postgres=YES, cedar=NO\n  ~ [is_nullable] in {table_catalog=postgres, table_schema=public, table_name=archive_projects, column_name=id, ordinal_position=1, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=2, numeric_scale=0, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=int4, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=1, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n      is_nullable: postgres=YES, cedar=NO\n  ~ [is_nullable] in {table_catalog=postgres, table_schema=public, table_name=archive_projects, column_name=title, ordinal_position=2, is_nullable=YES, character_maximum_length=255, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=varchar, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=2, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n      is_nullable: postgres=YES, cedar=NO\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 62,
+    "reproducerStatements" : 2,
+    "originalLength" : 5262,
+    "reproducerLength" : 109,
+    "oracleRuns" : 40,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 62 -> 51 statements", "c. round 1: 51 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 6 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 8 -> 1", "d. statement 2: clauses of column id 1 -> 0", "d. round 1: 581 -> 164 characters", "c. round 2: 3 -> 2 statements", "d. round 2: 109 -> 109 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 109 -> 109 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 772,
+    "reducedAt" : "2026-11-23T16:15:42.362206Z"
+  }
 }

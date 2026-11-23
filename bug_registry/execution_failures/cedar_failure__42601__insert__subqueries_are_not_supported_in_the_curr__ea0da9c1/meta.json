@@ -2,7 +2,7 @@
   "signatureId" : "cedar_failure__42601__insert__subqueries_are_not_supported_in_the_curr__ea0da9c1",
   "kind" : "CEDAR_FAILURE",
   "canonical" : "CEDAR_FAILURE|42601|INSERT|subqueries are not supported in the current context",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "sqlState" : "42601",
     "statementType" : "INSERT",
@@ -13,5 +13,22 @@
   "lastSeen" : "2026-11-16T20:20:11.267738921Z",
   "hitCount" : 69,
   "migrations" : [ "V20261112_153631__.sql", "V20261112_153835__.sql", "V20260929_121101__.sql", "V20261112_154740__.sql", "V20261001_100902__.sql", "V20261112_153412__.sql", "V20261112_154242__.sql", "V20260923_092949__.sql", "V20260929_111824__.sql", "V20260923_091032__.sql", "V20260702_152037__.sql", "V20260929_135104__.sql", "V20260923_091731__.sql", "V20260923_084409__.sql", "V20260929_133918__.sql", "V20261001_104934__.sql", "V20260923_083230__.sql", "V20260923_082128__.sql", "V20260923_091825__.sql", "V20260918_191151__.sql", "V20261001_110424__.sql", "V20260929_121707__.sql", "V20260720_162246__.sql", "V20260929_122419__.sql", "V20260929_120059__.sql", "V20261001_095256__.sql", "V20260929_132743__.sql", "V20260929_143005__.sql", "V20260929_114024__.sql", "V20260929_141803__.sql", "V20261001_105851__.sql", "V20261001_095925__.sql", "V20260929_121327__.sql", "V20260918_191711__.sql", "V20260929_133348__.sql", "V20260929_130722__.sql", "V20260929_113447__.sql", "V20261001_102441__.sql", "V20260929_125426__.sql", "V20260720_163351__.sql", "V20260929_134231__.sql", "V20260918_195445__.sql", "V20260929_112426__.sql", "V20260929_114540__.sql", "V20261001_102933__.sql", "V20261001_104809__.sql", "V20260625_172401__.sql", "V20260720_231148__.sql", "V20260923_081927__.sql", "V20260923_082333__.sql", "V20261001_095749__.sql", "V20260929_131331__.sql", "V20260929_120311__.sql", "V20260929_113208__.sql", "V20260923_093038__.sql", "V20260929_114241__.sql", "V20261001_100028__.sql", "V20261001_101430__.sql", "V20260929_113404__.sql", "V20260929_122124__.sql", "V20260929_122733__.sql", "V20261001_104254__.sql", "V20260923_082908__.sql", "V20260923_092551__.sql", "V20261001_110734__.sql", "V20261001_103530__.sql", "V20261001_103039__.sql", "V20260929_144253__.sql", "V20260929_133117__.sql" ],
-  "details" : "Statement 41 of 51 failed [42601]: ERROR: subqueries are not supported in the current context\n  Detail: at:     ((SELECT id FROM departments WHERE code = 'ENG') *error* , NULL, 'alice.smith@example.com', 'Alice', 'Smith', '2020-01-15', 120000.00, TRUE),\nINSERT INTO employees (department_id, manager_id, email, first_name, last_name, hired_on, salary, is_active)\nVALUES\n    ((SELECT id FROM departments WHERE code = 'ENG'), NULL, 'alice.smith@example.com', 'Alice', 'Smith', '2020-01-15', 120000.00, TRUE),\n    ((SELECT id FROM departments WHERE code = 'ENG'), 1, 'bob.jones@example.com', 'Bob', 'Jones', '2021-03-01', 95000.00, TRUE),\n    ((SELECT id FROM departments WHERE code = 'OPS'), NULL, 'carol.white@example.com', 'Carol', 'White', '2019-07-22', 105000.00, TRUE),\n    ((SELECT id FROM departments WHERE code = 'FIN'), NULL, 'dan.brown@example.com', 'Dan', 'Brown', '2022-11-10', 88000.00, TRUE),\n    ((SELECT id FROM departments WHERE code = 'HR'), NULL, 'eve.davis@example.com', 'Eve', 'Davis', '2023-05-05', 76000.00, FALSE)"
+  "details" : "Statement 41 of 51 failed [42601]: ERROR: subqueries are not supported in the current context\n  Detail: at:     ((SELECT id FROM departments WHERE code = 'ENG') *error* , NULL, 'alice.smith@example.com', 'Alice', 'Smith', '2020-01-15', 120000.00, TRUE),\nINSERT INTO employees (department_id, manager_id, email, first_name, last_name, hired_on, salary, is_active)\nVALUES\n    ((SELECT id FROM departments WHERE code = 'ENG'), NULL, 'alice.smith@example.com', 'Alice', 'Smith', '2020-01-15', 120000.00, TRUE),\n    ((SELECT id FROM departments WHERE code = 'ENG'), 1, 'bob.jones@example.com', 'Bob', 'Jones', '2021-03-01', 95000.00, TRUE),\n    ((SELECT id FROM departments WHERE code = 'OPS'), NULL, 'carol.white@example.com', 'Carol', 'White', '2019-07-22', 105000.00, TRUE),\n    ((SELECT id FROM departments WHERE code = 'FIN'), NULL, 'dan.brown@example.com', 'Dan', 'Brown', '2022-11-10', 88000.00, TRUE),\n    ((SELECT id FROM departments WHERE code = 'HR'), NULL, 'eve.davis@example.com', 'Eve', 'Davis', '2023-05-05', 76000.00, FALSE)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 51,
+    "reproducerStatements" : 3,
+    "originalLength" : 8151,
+    "reproducerLength" : 1072,
+    "oracleRuns" : 239,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 51 -> 41 statements", "c. round 1: 41 -> 4 statements", "d. statement 1: columns and constraints of CREATE TABLE 6 -> 4", "d. statement 1: clauses of column code 2 -> 0", "d. statement 1: clauses of column name 1 -> 0", "d. statement 1: clauses of column budget 3 -> 0", "d. statement 2: columns and constraints of CREATE TABLE 11 -> 9", "d. statement 2: clauses of column department_id 2 -> 0", "d. statement 2: clauses of column manager_id 1 -> 0", "d. statement 2: columns and constraints of CREATE TABLE 9 -> 8", "d. statement 2: clauses of column email 3 -> 0", "d. statement 2: clauses of column first_name 1 -> 0", "d. statement 2: clauses of column last_name 1 -> 0", "d. statement 2: clauses of column hired_on 2 -> 0", "d. statement 2: clauses of column salary 1 -> 0", "d. statement 2: clauses of column is_active 2 -> 0", "d. round 1: 1938 -> 1336 characters", "c. round 2: 4 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 4 -> 2", "d. statement 1: clauses of column id 1 -> 0", "d. round 2: 1132 -> 1071 characters", "c. round 3: 3 -> 3 statements", "d. round 3: 1071 -> 1071 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 2782,
+    "reducedAt" : "2026-11-23T16:48:33.073515Z"
+  }
 }

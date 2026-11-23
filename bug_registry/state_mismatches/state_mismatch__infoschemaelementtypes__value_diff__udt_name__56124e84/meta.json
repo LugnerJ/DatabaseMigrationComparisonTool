@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__infoschemaelementtypes__value_diff__udt_name__56124e84",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|InfoSchemaElementTypes|VALUE_DIFF|udt_name",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "table" : "InfoSchemaElementTypes",
     "diffKind" : "VALUE_DIFF",
@@ -10,8 +10,25 @@
   },
   "firstMigration" : "V20260813_133214__.sql",
   "firstSeen" : "2026-11-16T12:50:33.872975418Z",
-  "lastSeen" : "2026-11-16T19:20:16.710295007Z",
-  "hitCount" : 10,
-  "migrations" : [ "V20260813_133214__.sql", "V20260918_133444__.sql", "V20260918_133740__.sql", "V20260918_134029__.sql", "V20260813_115432__.sql", "V20260929_124627__.sql", "V20260929_114725__.sql", "V20260918_140702__.sql", "V20260918_140219__.sql", "V20260918_135038__.sql" ],
-  "details" : "InfoSchemaElementTypes: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [data_type, udt_name] in {object_catalog=postgres, object_schema=public, object_name=tasks, object_type=TABLE, collection_type_identifier=10, data_type=character varying, character_maximum_length=null, character_octet_length=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, collation_catalog=null, collation_schema=null, collation_name=null, numeric_precision_radix=null, datetime_precision=null, interval_type=null, interval_precision=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=varchar, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=a10}\n      data_type: postgres=character varying, cedar=text\n      udt_name: postgres=varchar, cedar=text\n"
+  "lastSeen" : "2026-11-23T15:58:26.551504Z",
+  "hitCount" : 11,
+  "migrations" : [ "V20260813_133214__.sql", "V20260918_133444__.sql", "V20260918_133740__.sql", "V20260918_134029__.sql", "V20260813_115432__.sql", "V20260929_124627__.sql", "V20260929_114725__.sql", "V20260918_140702__.sql", "V20260918_140219__.sql", "V20260918_135038__.sql", "V20261117_152037_2__.sql" ],
+  "details" : "InfoSchemaElementTypes: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [data_type, udt_name] in {object_catalog=postgres, object_schema=public, object_name=tasks, object_type=TABLE, collection_type_identifier=10, data_type=character varying, character_maximum_length=null, character_octet_length=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, collation_catalog=null, collation_schema=null, collation_name=null, numeric_precision_radix=null, datetime_precision=null, interval_type=null, interval_precision=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=varchar, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=a10}\n      data_type: postgres=character varying, cedar=text\n      udt_name: postgres=varchar, cedar=text\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 62,
+    "reproducerStatements" : 1,
+    "originalLength" : 5976,
+    "reproducerLength" : 46,
+    "oracleRuns" : 41,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 62 -> 12 statements", "c. round 1: 12 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 10 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 9 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 10 -> 1", "d. round 1: 1079 -> 161 characters", "c. round 2: 3 -> 1 statements", "d. round 2: 47 -> 47 characters", "c. round 3: 1 -> 1 statements", "d. round 3: 47 -> 47 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 775,
+    "reducedAt" : "2026-11-23T16:43:07.536361Z"
+  }
 }

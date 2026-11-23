@@ -2,7 +2,7 @@
   "signatureId" : "cedar_failure__42p07__create_table__relation_already_exists__a8e85960",
   "kind" : "CEDAR_FAILURE",
   "canonical" : "CEDAR_FAILURE|42P07|CREATE TABLE|relation \"?\" already exists",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "sqlState" : "42P07",
     "statementType" : "CREATE TABLE",
@@ -13,5 +13,22 @@
   "lastSeen" : "2026-11-19T22:25:19.897558Z",
   "hitCount" : 4,
   "migrations" : [ "V20260918_140829__.sql", "V20261117_145516__.sql", "V20261117_151439__.sql", "V20261117_145958__.sql" ],
-  "details" : "Statement 14 of 91 failed [42P07]: ERROR: relation \"fk_project\" already exists\n  Detail: The error occurred during: CREATE TABLE project_tasks (\n    task_id SERIAL PRIMARY KEY,\n    project_id INTEGER NOT NULL,\n    as...\n  Hint: An object with the same name already exists. Use IF NOT EXISTS, or drop the existing object. Docs: https://cedardb.com/docs/references/objects/\nCREATE TABLE project_tasks (\n    task_id SERIAL PRIMARY KEY,\n    project_id INTEGER NOT NULL,\n    assigned_to INTEGER,\n    title VARCHAR(255) NOT NULL,\n    priority INTEGER DEFAULT 1,\n    progress INTEGER DEFAULT 0,\n    deadline TIMESTAMP WITH TIME ZONE,\n    is_completed BOOLEAN DEFAULT FALSE,\n    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT fk_project FOREIGN KEY (project_id) REFERENCES projects(project_id),\n    CONSTRAINT fk_assigned FOREIGN KEY (assigned_to) REFERENCES application_users(user_id)\n)"
+  "details" : "Statement 14 of 91 failed [42P07]: ERROR: relation \"fk_project\" already exists\n  Detail: The error occurred during: CREATE TABLE project_tasks (\n    task_id SERIAL PRIMARY KEY,\n    project_id INTEGER NOT NULL,\n    as...\n  Hint: An object with the same name already exists. Use IF NOT EXISTS, or drop the existing object. Docs: https://cedardb.com/docs/references/objects/\nCREATE TABLE project_tasks (\n    task_id SERIAL PRIMARY KEY,\n    project_id INTEGER NOT NULL,\n    assigned_to INTEGER,\n    title VARCHAR(255) NOT NULL,\n    priority INTEGER DEFAULT 1,\n    progress INTEGER DEFAULT 0,\n    deadline TIMESTAMP WITH TIME ZONE,\n    is_completed BOOLEAN DEFAULT FALSE,\n    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT fk_project FOREIGN KEY (project_id) REFERENCES projects(project_id),\n    CONSTRAINT fk_assigned FOREIGN KEY (assigned_to) REFERENCES application_users(user_id)\n)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 91,
+    "reproducerStatements" : 3,
+    "originalLength" : 4874,
+    "reproducerLength" : 339,
+    "oracleRuns" : 78,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 91 -> 14 statements", "c. round 1: 14 -> 4 statements", "d. statement 1: columns and constraints of CREATE TABLE 9 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 10 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 7 -> 2", "d. statement 3: clauses of column project_id 1 -> 0", "d. statement 4: columns and constraints of CREATE TABLE 11 -> 2", "d. statement 4: clauses of column project_id 1 -> 0", "d. round 1: 1769 -> 404 characters", "c. round 2: 4 -> 3 statements", "d. round 2: 338 -> 338 characters", "c. round 3: 3 -> 3 statements", "d. round 3: 338 -> 338 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 1090,
+    "reducedAt" : "2026-11-23T16:20:15.459907Z"
+  }
 }

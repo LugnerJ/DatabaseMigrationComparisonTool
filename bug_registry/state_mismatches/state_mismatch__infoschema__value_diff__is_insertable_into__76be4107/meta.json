@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__infoschema__value_diff__is_insertable_into__76be4107",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|infoSchema|VALUE_DIFF|is_insertable_into",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "table" : "infoSchema",
     "diffKind" : "VALUE_DIFF",
@@ -13,5 +13,22 @@
   "lastSeen" : "2026-11-16T13:38:50.681303653Z",
   "hitCount" : 10,
   "migrations" : [ "V20260929_123751__.sql", "V20260625_120248__.sql", "V20260820_152249__.sql", "V20261112_153546__.sql", "V20260813_135025__.sql", "V20260929_112213__.sql", "V20260918_165133__.sql", "V20260929_135605__.sql", "V20260820_152023__.sql", "V20260625_160055__.sql" ],
-  "details" : "infoSchema: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [is_insertable_into] in {table_catalog=postgres, table_schema=public, table_name=employee_public_info, table_type=VIEW, self_referencing_column_name=null, reference_generation=null, user_defined_type_catalog=null, user_defined_type_schema=null, user_defined_type_name=null, is_insertable_into=YES, is_typed=NO, commit_action=null}\n      is_insertable_into: postgres=YES, cedar=NO\n"
+  "details" : "infoSchema: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [is_insertable_into] in {table_catalog=postgres, table_schema=public, table_name=employee_public_info, table_type=VIEW, self_referencing_column_name=null, reference_generation=null, user_defined_type_catalog=null, user_defined_type_schema=null, user_defined_type_name=null, is_insertable_into=YES, is_typed=NO, commit_action=null}\n      is_insertable_into: postgres=YES, cedar=NO\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 46,
+    "reproducerStatements" : 2,
+    "originalLength" : 8359,
+    "reproducerLength" : 425,
+    "oracleRuns" : 226,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 46 -> 27 statements", "c. round 1: 27 -> 4 statements", "d. statement 1: columns and constraints of CREATE TABLE 6 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 6 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 13 -> 9", "d. statement 3: clauses of column id 1 -> 0", "d. statement 3: clauses of column first_name 1 -> 0", "d. statement 3: clauses of column last_name 1 -> 0", "d. statement 3: clauses of column email 2 -> 0", "d. statement 3: clauses of column hire_date 1 -> 0", "d. statement 3: clauses of column department_id 1 -> 0", "d. statement 3: clauses of column position_id 1 -> 0", "d. statement 3: clauses of column status 1 -> 0", "d. round 1: 1426 -> 533 characters", "c. round 2: 4 -> 2 statements", "d. round 2: 425 -> 425 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 425 -> 425 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 2955,
+    "reducedAt" : "2026-11-23T16:52:20.054474Z"
+  }
 }

@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__pg_attribute__value_diff__attnotnull__40caf0e0",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|pg_attribute|VALUE_DIFF|attnotnull",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "table" : "pg_attribute",
     "diffKind" : "VALUE_DIFF",
@@ -13,5 +13,22 @@
   "lastSeen" : "2026-11-16T13:06:56.015845954Z",
   "hitCount" : 1,
   "migrations" : [ "V20260813_123426__.sql" ],
-  "details" : "pg_attribute: 0 missing in Cedar, 0 extra in Cedar, 3 with different values\n  ~ [attnotnull] in {nspname=public, relname=archive_employees, attnum=1, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n      attnotnull: postgres=false, cedar=true\n  ~ [attnotnull] in {nspname=public, relname=archive_projects, attnum=1, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n      attnotnull: postgres=false, cedar=true\n  ~ [attnotnull] in {nspname=public, relname=archive_projects, attnum=2, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n      attnotnull: postgres=false, cedar=true\n"
+  "details" : "pg_attribute: 0 missing in Cedar, 0 extra in Cedar, 3 with different values\n  ~ [attnotnull] in {nspname=public, relname=archive_employees, attnum=1, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n      attnotnull: postgres=false, cedar=true\n  ~ [attnotnull] in {nspname=public, relname=archive_projects, attnum=1, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n      attnotnull: postgres=false, cedar=true\n  ~ [attnotnull] in {nspname=public, relname=archive_projects, attnum=2, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n      attnotnull: postgres=false, cedar=true\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 62,
+    "reproducerStatements" : 2,
+    "originalLength" : 5262,
+    "reproducerLength" : 109,
+    "oracleRuns" : 40,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 62 -> 51 statements", "c. round 1: 51 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 6 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 8 -> 1", "d. statement 2: clauses of column id 1 -> 0", "d. round 1: 581 -> 164 characters", "c. round 2: 3 -> 2 statements", "d. round 2: 109 -> 109 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 109 -> 109 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 816,
+    "reducedAt" : "2026-11-23T16:43:49.840206Z"
+  }
 }

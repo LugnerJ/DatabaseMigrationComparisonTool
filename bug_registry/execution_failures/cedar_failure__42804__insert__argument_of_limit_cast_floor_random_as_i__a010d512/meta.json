@@ -2,7 +2,7 @@
   "signatureId" : "cedar_failure__42804__insert__argument_of_limit_cast_floor_random_as_i__a010d512",
   "kind" : "CEDAR_FAILURE",
   "canonical" : "CEDAR_FAILURE|42804|INSERT|argument of LIMIT CAST(FLOOR(RANDOM() * ?) + ? AS INT) must be a constant",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "sqlState" : "42804",
     "statementType" : "INSERT",
@@ -13,5 +13,22 @@
   "lastSeen" : "2026-11-16T12:54:00.347375630Z",
   "hitCount" : 1,
   "migrations" : [ "V20260929_124746__.sql" ],
-  "details" : "Statement 28 of 63 failed [42804]: ERROR: argument of LIMIT CAST(FLOOR(RANDOM() * 3) + 1 AS INT) must be a constant\n  Detail: at:     LIMIT CAST(FLOOR(RANDOM() * 3) + 1 AS INT) *error* \n  Hint: Input data does not match the expected type or input format. Docs: https://cedardb.com/docs/references/datatypes/\nINSERT INTO order_items (order_id, product_id, quantity, unit_price, discount)\nSELECT\n    o.order_id,\n    p.product_id,\n    CAST(FLOOR(RANDOM() * 5) + 1 AS INT) AS quantity,\n    p.price AS unit_price,\n    CASE\n        WHEN o.order_id % 5 = 0 THEN CAST(p.price * 0.10 AS NUMERIC(12,2))\n        WHEN o.order_id % 5 = 1 THEN CAST(p.price * 0.05 AS NUMERIC(12,2))\n        ELSE 0.00\n    END AS discount\nFROM orders o\nCROSS JOIN LATERAL (\n    SELECT product_id, price\n    FROM products\n    ORDER BY (random() * o.order_id)\n    LIMIT CAST(FLOOR(RANDOM() * 3) + 1 AS INT)\n) p"
+  "details" : "Statement 28 of 63 failed [42804]: ERROR: argument of LIMIT CAST(FLOOR(RANDOM() * 3) + 1 AS INT) must be a constant\n  Detail: at:     LIMIT CAST(FLOOR(RANDOM() * 3) + 1 AS INT) *error* \n  Hint: Input data does not match the expected type or input format. Docs: https://cedardb.com/docs/references/datatypes/\nINSERT INTO order_items (order_id, product_id, quantity, unit_price, discount)\nSELECT\n    o.order_id,\n    p.product_id,\n    CAST(FLOOR(RANDOM() * 5) + 1 AS INT) AS quantity,\n    p.price AS unit_price,\n    CASE\n        WHEN o.order_id % 5 = 0 THEN CAST(p.price * 0.10 AS NUMERIC(12,2))\n        WHEN o.order_id % 5 = 1 THEN CAST(p.price * 0.05 AS NUMERIC(12,2))\n        ELSE 0.00\n    END AS discount\nFROM orders o\nCROSS JOIN LATERAL (\n    SELECT product_id, price\n    FROM products\n    ORDER BY (random() * o.order_id)\n    LIMIT CAST(FLOOR(RANDOM() * 3) + 1 AS INT)\n) p",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 63,
+    "reproducerStatements" : 4,
+    "originalLength" : 11768,
+    "reproducerLength" : 832,
+    "oracleRuns" : 156,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 63 -> 28 statements", "c. round 1: 28 -> 6 statements", "d. statement 1: columns and constraints of CREATE TABLE 4 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 8 -> 2", "d. statement 2: clauses of column price 1 -> 0", "d. statement 3: columns and constraints of CREATE TABLE 7 -> 1", "d. statement 4: columns and constraints of CREATE TABLE 5 -> 1", "d. statement 5: columns and constraints of CREATE TABLE 6 -> 5", "d. statement 5: clauses of column order_id 1 -> 0", "d. statement 5: clauses of column product_id 1 -> 0", "d. statement 5: clauses of column quantity 1 -> 0", "d. statement 5: clauses of column unit_price 1 -> 0", "d. statement 5: clauses of column discount 1 -> 0", "d. round 1: 1942 -> 979 characters", "c. round 2: 6 -> 4 statements", "d. statement 1: clauses of column product_id 1 -> 0", "d. statement 2: clauses of column order_id 1 -> 0", "d. round 2: 854 -> 830 characters", "c. round 3: 4 -> 4 statements", "d. round 3: 830 -> 830 characters", "Verified reproducer with 4 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 1901,
+    "reducedAt" : "2026-11-23T16:33:53.662930Z"
+  }
 }
