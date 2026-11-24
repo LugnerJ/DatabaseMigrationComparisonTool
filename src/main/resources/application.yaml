@@ -27,7 +27,7 @@ license:
   key: "${MY_LICENSE_KEY}"
 
 migration:
-  output-dir: "src/test/resources/migrations_clean"
+  output-dir: "src/test/resources/migrations"
   generation-runs: 300
   # how many generations run at the same time (each starts its own Postgres container for validation); 1 = sequential
   concurrency: 8

@@ -9,8 +9,12 @@ import java.util.List;
 
 /**
  * Title and Markdown body of the GitHub issue for one bug: summary, reproducer, the error (or catalog difference) it
- * produces, environment and signature. The body ends with a hidden marker that identifies the bug, so an existing
- * issue is found again even if meta.json lost its link.
+ * produces, environment and signature. The body ends with one hidden marker per bug it covers, so an existing issue
+ * is found again even if meta.json lost its link.
+ * <p>
+ * One issue can cover several signatures: a single Cedar bug often shows up in several catalog tables at once (e.g.
+ * pg_constraint, key_column_usage and constraint_column_usage), and every table difference is its own signature.
+ * Signatures that the reproducer produces together are reported in one issue ({@code related}).
  */
 public record IssueReport(String title, String body) {
 
@@ -18,19 +22,36 @@ public record IssueReport(String title, String body) {
     /** GitHub allows 65536 characters per body; leave room for the rest of the text. */
     private static final int MAX_BLOCK = 20_000;
 
+    public static final String MARKER_PREFIX = "<!-- bug-signature: ";
+
     public static String marker(String signatureId) {
-        return "<!-- bug-signature: " + signatureId + " -->";
+        return MARKER_PREFIX + signatureId + " -->";
     }
 
     public static IssueReport of(BugEvidence evidence, Triage triage) {
-        return new IssueReport(title(evidence, triage), body(evidence, triage));
+        return of(evidence, List.of(), triage);
     }
 
-    static String title(BugEvidence evidence, Triage triage) {
+    /**
+     * @param evidence the bug the issue is filed for; for a group its {@code diff} should already hold the
+     *                 differences of all signatures (see {@link BugEvidence#withDiff})
+     * @param related  further signatures the same reproducer produces, covered by this issue too
+     */
+    public static IssueReport of(BugEvidence evidence, List<BugEvidence> related, Triage triage) {
+        return new IssueReport(title(evidence, related, triage), body(evidence, related, triage));
+    }
+
+    static String title(BugEvidence evidence, List<BugEvidence> related, Triage triage) {
         if (triage != null && triage.title() != null && !triage.title().isBlank()) {
             return abbreviate(triage.title().strip());
         }
-        return abbreviate(defaultTitle(evidence));
+        String title = defaultTitle(evidence);
+        if (!related.isEmpty()) {
+            String more = "+" + related.size() + " related";
+            title = title.endsWith(")") ? title.substring(0, title.length() - 1) + ", " + more + ")"
+                    : title + " (" + more + ")";
+        }
+        return abbreviate(title);
     }
 
     /** A title built from the evidence alone, for verdicts by rule or without an LLM title. */
@@ -58,7 +79,7 @@ public record IssueReport(String title, String body) {
         };
     }
 
-    static String body(BugEvidence evidence, Triage triage) {
+    static String body(BugEvidence evidence, List<BugEvidence> related, Triage triage) {
         StringBuilder body = new StringBuilder();
         if (triage != null && triage.summary() != null) {
             body.append(triage.summary().strip()).append("\n\n");
@@ -80,7 +101,7 @@ public record IssueReport(String title, String body) {
             case POSTGRES_ONLY_FAILURE -> body.append("## Error (PostgreSQL 16)\n\n")
                     .append(errorBlock(evidence))
                     .append("\nCedarDB: all statements succeed.\n\n");
-            case STATE_MISMATCH -> body.append("## Catalog difference\n\n")
+            case STATE_MISMATCH -> body.append(related.isEmpty() ? "## Catalog difference\n\n" : "## Catalog differences\n\n")
                     .append("`postgres` is the expected value, `cedar` the actual one.\n\n")
                     .append(fence("", evidence.diff())).append('\n');
         }
@@ -95,10 +116,45 @@ public record IssueReport(String title, String body) {
                 .append("- Signature: `").append(evidence.canonical()).append("`\n")
                 .append("- Bug id: `").append(evidence.signatureId()).append("`\n")
                 .append("- Hit by ").append(evidence.migrations()).append(" generated migration(s)\n");
+        if (!related.isEmpty()) {
+            body.append("- The reproducer also produces these signatures, very likely the same bug:\n");
+            for (BugEvidence other : related) {
+                body.append("  - `").append(other.canonical()).append("` (`").append(other.signatureId())
+                        .append("`, ").append(other.migrations()).append(" migration(s))\n");
+            }
+        }
         if (triage != null) {
             body.append("- Triage (").append(triage.source()).append("): ").append(triage.reason()).append('\n');
         }
         body.append("\n</details>\n\n").append(marker(evidence.signatureId())).append('\n');
+        for (BugEvidence other : related) {
+            body.append(marker(other.signatureId())).append('\n');
+        }
+        return body.toString();
+    }
+
+    /**
+     * Comment that adds a bug to an existing issue: because the triage found it to be a duplicate, or because it
+     * appears together with a bug of that issue. Carries the markers, so the bug is found on this issue later.
+     */
+    public static String comment(BugEvidence evidence, List<BugEvidence> related, String reason) {
+        StringBuilder body = new StringBuilder("Another signature with very likely the same cause: `")
+                .append(evidence.canonical()).append("`");
+        for (BugEvidence other : related) {
+            body.append(", `").append(other.canonical()).append('`');
+        }
+        body.append("\n\n").append(reason.strip()).append("\n\n");
+        body.append("### Reproducer\n\n").append(fence("sql", evidence.reproducerSql())).append('\n');
+        switch (evidence.kind()) {
+            case CEDAR_FAILURE -> body.append("### Error (CedarDB)\n\n").append(errorBlock(evidence)).append('\n');
+            case POSTGRES_ONLY_FAILURE -> body.append("### Error (PostgreSQL 16)\n\n").append(errorBlock(evidence)).append('\n');
+            case STATE_MISMATCH -> body.append("### Catalog difference\n\n").append(fence("", evidence.diff())).append('\n');
+        }
+        body.append("Hit by ").append(evidence.migrations()).append(" generated migration(s).\n\n")
+                .append(marker(evidence.signatureId())).append('\n');
+        for (BugEvidence other : related) {
+            body.append(marker(other.signatureId())).append('\n');
+        }
         return body.toString();
     }
 

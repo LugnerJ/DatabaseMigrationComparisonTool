@@ -35,17 +35,28 @@ The tests also check database stability after execution, including invalid index
 
 ### Migration corpus and classifications
 
-SQL files are stored under `src/test/resources`:
+All migrations are in `src/test/resources/migrations`, and the test never moves them. The result of the last run per migration is stored in `results/outcomes.json` (sorted by file name, so a run only changes the lines of the migrations it ran):
 
-| Directory | Meaning |
-| --- | --- |
-| `migrations_clean` | Migrations queued for compatibility testing and newly generated PostgreSQL-valid migrations. |
-| `migrations_success` | Migrations that completed successfully and matched in both databases. |
-| `migrations_unsupported` | Migrations using CedarDB features that are not implemented or supported yet. |
-| `migrations_type_errors` | Migrations rejected because of incompatible or unsupported types. |
-| `known_issues` | Migrations that hit a known CedarDB compatibility issue. |
+```json
+"V20261112_145445__.sql" : {
+  "outcome" : "BUG",
+  "signatures" : [ "cedar_failure__3f000__drop_function__schema_does_not_exist__bde49421" ],
+  "detail" : "Cedar: Statement 3 of 85 failed [3F000]: ERROR: schema \"app_core\" does not exist",
+  "cedarVersion" : "...",
+  "testedAt" : "2026-11-24T..."
+}
+```
 
-When the parameterized compatibility test handles a migration successfully, it moves the file from `migrations_clean` to `migrations_success`. When CedarDB reports a recognized unsupported feature or type issue, it moves the file to the corresponding diagnostic directory and aborts that individual case. Consequently, running the full test suite changes files in the test-resource directories; review those changes before committing them.
+| Outcome | Meaning | Test result |
+| --- | --- | --- |
+| `SUCCESS` | Both databases behave the same and Cedar passes the stability checks. | passed |
+| `BUG` | A divergence that is not a known limitation; `signatures` are its bug registry ids (empty for a failed stability check). | failed |
+| `KNOWN_LIMITATION` | Cedar rejects a feature it does not support (yet): a "not implemented" error, a `KnownLimitations` rule (see below) or a bug whose stored triage says so. | skipped |
+| `LICENSE_MISSING` | Cedar needs `MY_LICENSE_KEY` for a statement. | skipped |
+| `BOTH_FAIL` | Both databases fail; the migration itself is invalid. | skipped |
+| `ERROR` | The test itself failed (timeout, lost connection, ...). | error |
+
+A migration without an entry is untested. `-Dmigrations.select` chooses which migrations the delta test and the sequential test run, as a comma separated list: `untested` (default), `all`, `failed` (`BUG` and `ERROR`) or outcome names such as `bug`, `limitations`, `success`, `both_fail`. For example, after a new Cedar release, `-Dmigrations.select=limitations` checks whether known limitations are gone, and `-Dmigrations.select=bug` whether bugs were fixed. `-Dmigrations.dir` and `-Dmigrations.outcomes` change the locations.
 
 `SystemCatalogQuery` defines the state queries used by the comparison. Queries can be enabled or disabled individually where PostgreSQL and CedarDB expose different representations or where the result is not currently comparable.
 
@@ -59,7 +70,7 @@ Every divergence between PostgreSQL and CedarDB is reduced to a `BugSignature` t
 | `POSTGRES_ONLY_FAILURE` (Postgres fails, Cedar succeeds) | same fields, taken from the PostgreSQL error |
 | `STATE_MISMATCH` (both succeed, catalog delta differs) | system table + diff kind (`MISSING_ROWS`, `EXTRA_ROWS`, `VALUE_DIFF`, `QUERY_FAILED`) + for value diffs one differing column, e.g. `pg_attribute / VALUE_DIFF / [attnotnull]`; for `QUERY_FAILED` the database and the normalized error, e.g. `infoSchemaColumns / QUERY_FAILED / [cedar: invalid number format for integer: no digits found in "?"]` |
 
-A Cedar error saying a feature is not implemented (`... not implemented yet`, `... not yet implemented`, `... has not been implemented`) is a known gap, not a bug: it gets no signature, is not registered or reduced, the migration moves to `migrations_unsupported`, and the test is skipped instead of failing.
+A Cedar error saying a feature is not implemented (`... not implemented yet`, `... not yet implemented`, `... has not been implemented`) is a known gap, not a bug: it gets no signature, is not registered or reduced, the outcome is `KNOWN_LIMITATION`, and the test is skipped instead of failing.
 
 `DatabaseState.diff()` reports every differing system table. A catalog query that fails in only one database (for example Cedar's `information_schema.columns` as soon as a table has an `INTERVAL` column) does not abort the snapshot: the error is kept instead of the rows and reported as `QUERY_FAILED`, so the migration is registered as a bug instead of ending as a test error. A query that fails in both databases is not compared. Rows are compared as multisets; a PostgreSQL row and a CedarDB row with the same key columns (`SystemCatalogQuery` key columns) are reported as a `VALUE_DIFF` instead of one missing and one extra row. One system table can therefore yield several signatures: one for missing rows, one for extra rows and one per differing column. A column that differs in many rows, or together with other columns, is still one signature, so every type of mismatch gets exactly one reproducer.
 
@@ -71,11 +82,7 @@ bug_registry/
   state_mismatches/<signature-id>/     STATE_MISMATCH
 ```
 
-Each folder holds `meta.json` (signature, hit counter, all migrations that hit it, error or the diff rows of exactly this mismatch from the first hit) and `original.sql` (the first migration that hit it). `Files.createDirectory` is the claim, so only the first migration with a new signature is stored, even with parallel tests; later hits only add to the counter. The compatibility test registers every divergence automatically. To (re)fill the registry from `known_issues/` without moving files:
-
-```shell
-mvn test -Dtest='MigrationCompatibilityTest#fillBugRegistryFromKnownIssues' -DbugRegistry.fill=true
-```
+Each folder holds `meta.json` (signature, hit counter, all migrations that hit it, error or the diff rows of exactly this mismatch from the first hit) and `original.sql` (the first migration that hit it). `Files.createDirectory` is the claim, so only the first migration with a new signature is stored, even with parallel tests; later hits only add to the counter. The compatibility test registers every divergence automatically. To (re)fill the registry from migrations that diverged before, rerun them, e.g. with `-Dmigrations.select=bug,limitations`.
 
 `-DbugRegistry.dir=...` changes the registry location.
 
@@ -90,7 +97,7 @@ mvn test -Dtest='MigrationCompatibilityTest#fillBugRegistryFromKnownIssues' -Dbu
 
 Steps 3 and 4 repeat until nothing more can be removed, and the result is verified on two more runs. Every candidate starts on a clean database: `DatabaseResetter` drops everything a migration can add (including new databases, with `DROP DATABASE ... WITH (FORCE)`), then checks the reset by comparing a full catalog snapshot with the snapshot taken on the fresh container; a new database that is still there counts as a difference, because the snapshot does not compare `pg_database`. If the snapshots differ, it recreates `public` (restoring the baseline's comment on it, which Cedar does not have) and checks again. If they still differ, for example because Cedar cannot run `DROP OWNED BY` and a role with privileges on `public` stays behind, the container is replaced by a freshly started one, which becomes the new baseline; a candidate is never judged on a dirty database. Hard resets and restarts are counted under `reduction` in `meta.json`. The final check in fresh containers has no restart and fails instead. The outcome (status, statement counts, oracle runs, log) is stored under `reduction` in `meta.json`.
 
-**Automatic reduction.** When the compatibility test (or the `known_issues` fill) registers a *new* signature, it reduces that bug right away on the same containers, after the test's own checks. The baseline for the reset is taken before the migration runs. A failed reduction is logged and stored in `meta.json`, but does not change the test's result. Turn it off with `-DbugRegistry.autoReduce=false`. Add `-DbugRegistry.llm=true` to include the LLM loop.
+**Automatic reduction.** When the compatibility test registers a *new* signature, it reduces that bug right away on the same containers, after the test's own checks. The baseline for the reset is taken before the migration runs. A failed reduction is logged and stored in `meta.json`, but does not change the test's result. Turn it off with `-DbugRegistry.autoReduce=false`. Add `-DbugRegistry.llm=true` to include the LLM loop.
 
 To reduce registered bugs by hand, for example after an automatic run timed out or was turned off:
 
@@ -121,7 +128,15 @@ Many divergences are not bugs but features CedarDB does not implement yet, and C
 
 Only `BUG` gets an issue (`UNSURE` too with `-DbugRegistry.issueUnsure=true`). The verdict is stored under `triage` in `meta.json` and reused on later runs (`-DbugRegistry.retriage=true` triages again). To overrule it, set `"triage": {"verdict": "BUG" | "KNOWN_LIMITATION", "source": "manual", "reason": "..."}` in `meta.json`; manual verdicts are never overwritten.
 
-Before triage, the reproducer runs again on fresh containers. The issue therefore shows the error of the reproducer itself, and a bug the current Cedar image no longer has is not filed (`issue.status = NOT_REPRODUCED`). The issue contains the title, a summary, `reproducer.sql`, Cedar's error with the failing statement (or the catalog diff), the Cedar version and the signature. A hidden marker `<!-- bug-signature: <id> -->` at the end of the body plus the `issue` entry in `meta.json` (`number`, `url`) prevent duplicates. Every issue is also written as `issue.md` into the bug folder.
+Before triage, the reproducer runs again on fresh containers. The issue therefore shows the error of the reproducer itself, and a bug the current Cedar image no longer has is not filed (`issue.status = NOT_REPRODUCED`). The issue contains the title, a summary, `reproducer.sql`, Cedar's error with the failing statement (or the catalog diff), the Cedar version and the signature. Every issue is also written as `issue.md` into the bug folder.
+
+**One issue per bug, not per signature.** One Cedar bug often changes several catalog tables at once (e.g. `pg_constraint`, `key_column_usage` and `constraint_column_usage`, each with missing and extra rows: six signatures that always occur together), and the same cause can show up with different statements or messages (`GRANT ALL` and `REVOKE ALL` on a sequence). Before an issue is created:
+
+1. **Grouping:** every registered signature that the reproducer produces as well goes into the same issue (all differences in the body, all signatures in the details). Their `meta.json` get the same issue with `status: GROUPED` and `groupedWith`.
+2. **Existing issue:** if the bug or a bug of its group already has an issue (in `meta.json`, or on GitHub by its hidden marker `<!-- bug-signature: <id> -->` in the body or a comment), it is linked to it (`EXISTING`, or `LINKED` with a comment that adds the new signature).
+3. **LLM duplicate check** (`DuplicateCheck`): the LLM compares the new report with the open issues of this tool and answers with the number of an issue with the same root cause or none. On a duplicate, the reproducer and error are added as a comment to that issue (`DUPLICATE`, with the reason in `meta.json`) instead of opening a new one. When in doubt it answers "no duplicate", and an answer that names no open issue of this tool is ignored. Turn it off with `-DbugRegistry.duplicateCheck=false`.
+
+Filing is serialized within the test JVM, so two bugs of one group that run in parallel never both create an issue. Issues are found by listing the repository's issues, which is up to date immediately; only markers in comments rely on the search, which can lag about a minute behind.
 
 ```shell
 GITHUB_TOKEN=... mvn test -Dtest='MigrationCompatibilityTest#createGithubIssue' -DbugRegistry.issues=true
@@ -129,7 +144,7 @@ GITHUB_TOKEN=... mvn test -Dtest='MigrationCompatibilityTest#createGithubIssue' 
 
 Without `GITHUB_TOKEN`, or with `-Dgithub.dryRun=true`, only `issue.md` is written (dry run). The repository and labels are set by `github.repo` and `github.labels` in `application.yaml` (overridable with `-Dgithub.repo=owner/name`); a label for the kind (`cedar-error`, `postgres-only-error`, `catalog-mismatch`) is added. The token needs the *Issues: read and write* permission on that repository. `-DbugRegistry.only=...` works as above. To file issues automatically for new bugs during the compatibility test, add `-DbugRegistry.autoIssue=true`: after a successful auto reduction the bug is triaged and, if it is a real bug, filed right away.
 
-**Progress output.** The delta test, the registry fill, the reduction and the refinement print a line when a case starts and when it finishes, with its outcome and the totals so far, plus a heartbeat every minute with the cases that are still running:
+**Progress output.** The delta test, the reduction, the refinement and the issue run print a line when a case starts and when it finishes, with its outcome and the totals so far, plus a heartbeat every minute with the cases that are still running:
 
 ```
 [reduce 12/45 finished] DONE cedar_failure__42p07__... (18m10s): 91 -> 3 statements, 15924 -> 339 characters, 72 oracle runs
@@ -137,7 +152,7 @@ Without `GITHUB_TOKEN`, or with `-Dgithub.dryRun=true`, only `issue.md` is writt
 [reduce heartbeat] running: state_mismatch__pg_class__extra_rows__d9b6ddc1 (14m31s), ...
 ```
 
-The names in brackets are `delta`, `fill`, `reduce`, `refine` and `issue`; the delta outcomes are `SUCCESS`, `MISMATCH`, `EXECUTION_FAILURE`, `UNSUPPORTED`, `TYPE_ERROR`, `KNOWN_ISSUE`, `LICENSE_MISSING` and `ERROR`. To see only the progress: `mvn test ... | grep -E '^\[(delta|fill|reduce|refine|issue)'`.
+The names in brackets are `delta`, `reduce`, `refine` and `issue`; the delta outcomes are those of `results/outcomes.json`. To see only the progress: `mvn test ... | grep -E '^\[(delta|reduce|refine|issue)'`.
 
 ## Requirements
 
@@ -160,7 +175,7 @@ Important settings include:
 | `openrouter.api-key` | OpenRouter bearer token used by migration generation. |
 | `openrouter.url` | OpenRouter chat-completions URL. |
 | `openrouter.model` | Model used for generation. |
-| `migration.output-dir` | Destination for generated migrations; currently `src/test/resources/migrations_clean`. |
+| `migration.output-dir` | Destination for generated migrations; currently `src/test/resources/migrations`. |
 | `MY_LICENSE_KEY` | License passed to CedarDB during tests. |
 | `CEDAR_PASSWORD` | Optional CedarDB password override used by tests. |
 
@@ -205,7 +220,7 @@ Start the Spring Boot application:
 ./mvnw spring-boot:run
 ```
 
-The `AppRunner` invokes generation 300 times. Successful files are written to `src/test/resources/migrations_clean`; statistics are written to the repository root. Stop the application after the batch completes.
+The `AppRunner` invokes generation 300 times. Successful files are written to `src/test/resources/migrations` (untested until the compatibility test ran them); statistics are written to the repository root. Stop the application after the batch completes.
 
 To change the model or generation behavior, update `openrouter.model` and the prompts/constants in `MigrationSqlGenerationService`.
 
@@ -224,11 +239,19 @@ To change the model or generation behavior, update `openrouter.model` and the pr
 │   └── service/
 │       └── MigrationSqlGenerationService.java
 ├── src/main/resources/application.yaml  Runtime configuration
+├── results/outcomes.json                Outcome of the last run per migration
+├── bug_registry/                        One folder per bug: reproducer, triage, issue
 └── src/test/
     ├── java/IDP_Jonas/
     │   ├── MigrationCompatibilityTest.java       Cross-database integration tests
-    │   └── SystemCatalogQuery.java      Comparable state queries
-    └── resources/                       Migration corpus and classifications
+    │   ├── SystemCatalogQuery.java      Comparable state queries
+    │   ├── bugs/                        Signatures, registry, known limitations, triage
+    │   ├── issues/                      GitHub issue text and client
+    │   ├── reduce/                      Reproducer reduction
+    │   └── results/OutcomeStore.java    results/outcomes.json and the migration selection
+    └── resources/
+        ├── migrations/                  All migrations (never moved)
+        └── known_limitations.txt        Error patterns of known Cedar limitations
 ```
 
 ## Limitations and operational notes
@@ -247,9 +270,9 @@ Check that Docker is running and that the current user can access the Docker soc
 
 Set `CEDAR_PASSWORD` to the password expected by the image and make sure `MY_LICENSE_KEY` is exported. The tests pass both values into the CedarDB container.
 
-### A migration disappears from `migrations_clean`
+### Which migrations ran, and how did they end?
 
-This is expected when `MigrationCompatibilityTest` classifies it. Inspect `migrations_success`, `migrations_unsupported`, `migrations_type_errors`, or `known_issues`; the test logs the reason before moving the file.
+Look up the file name in `results/outcomes.json`. A test run only adds or updates entries there; the migration files never move.
 
 ### Generation fails repeatedly
 

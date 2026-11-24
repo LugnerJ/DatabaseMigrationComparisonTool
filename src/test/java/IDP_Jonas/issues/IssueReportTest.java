@@ -52,6 +52,32 @@ class IssueReportTest {
     }
 
     @Test
+    void groupReportCarriesEverySignatureAndMarker() {
+        BugEvidence other = new BugEvidence("state_mismatch__pg_constraint__y", BugSignature.Kind.STATE_MISMATCH,
+                "STATE_MISMATCH|pg_constraint|MISSING_ROWS|", MISMATCH.statements(), null, null, null, "diff y", null, 4);
+        BugEvidence combined = MISMATCH.withDiff("[a]\ndiff x\n\n[b]\ndiff y");
+
+        IssueReport report = IssueReport.of(combined, List.of(other),
+                new Triage(Triage.Verdict.BUG, Triage.SOURCE_RULE, "r", null, null));
+
+        assertThat(report.title()).endsWith("(different values, +1 related)");
+        assertThat(report.body())
+                .contains("## Catalog differences")
+                .contains("diff x").contains("diff y")
+                .contains("`STATE_MISMATCH|pg_constraint|MISSING_ROWS|` (`state_mismatch__pg_constraint__y`, 4 migration(s))")
+                .contains(IssueReport.marker("state_mismatch__pg_attribute__x"))
+                .contains(IssueReport.marker("state_mismatch__pg_constraint__y"));
+    }
+
+    @Test
+    void commentCarriesMarkersOfTheAddedBugs() {
+        String comment = IssueReport.comment(FAILURE, List.of(), "Same cause.");
+
+        assertThat(comment).contains("Same cause.").contains("```sql\nDROP FUNCTION IF EXISTS app_core.f(bigint);")
+                .contains("[3F000]").endsWith(IssueReport.marker("cedar_failure__3f000__abc") + "\n");
+    }
+
+    @Test
     void fenceIsLongerThanBackticksInside() {
         BugEvidence withBackticks = new BugEvidence("id", BugSignature.Kind.CEDAR_FAILURE, "c",
                 List.of("SELECT '```'"), "42000", "ERROR: x", "SELECT '```'", null, null, 1);

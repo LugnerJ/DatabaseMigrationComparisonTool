@@ -29,6 +29,12 @@ public record BugEvidence(String signatureId,
         statements = List.copyOf(statements);
     }
 
+    /** The same evidence with another diff, e.g. the differences of all signatures one reproducer produces. */
+    public BugEvidence withDiff(String newDiff) {
+        return new BugEvidence(signatureId, kind, canonical, statements, sqlState, errorMessage, failedStatement,
+                newDiff, cedarVersion, migrations);
+    }
+
     /** The reproducer as one script, every statement terminated by a semicolon. */
     public String reproducerSql() {
         StringBuilder sql = new StringBuilder();

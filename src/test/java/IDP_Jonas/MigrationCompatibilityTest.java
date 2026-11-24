@@ -11,6 +11,7 @@ import IDP_Jonas.execution.MigrationResult;
 import IDP_Jonas.execution.MigrationExecutionException;
 import IDP_Jonas.execution.MigrationExecutor;
 import IDP_Jonas.execution.SqlScriptSplitter;
+import IDP_Jonas.issues.DuplicateCheck;
 import IDP_Jonas.issues.GithubIssues;
 import IDP_Jonas.issues.IssueReport;
 import IDP_Jonas.llm.LlmClient;
@@ -19,8 +20,10 @@ import IDP_Jonas.reduce.LlmCandidateProposer;
 import IDP_Jonas.reduce.LlmClients;
 import IDP_Jonas.reduce.Reducer;
 import IDP_Jonas.reduce.ReproducerOracle;
+import IDP_Jonas.results.OutcomeStore;
 import IDP_Jonas.state.DatabaseState;
 import IDP_Jonas.state.StateDiff;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.parallel.Execution;
@@ -61,26 +64,26 @@ class MigrationCompatibilityTest {
     private static final Duration STATEMENT_TIMEOUT = Duration.ofSeconds(120);
     private static final Duration REDUCTION_STATEMENT_TIMEOUT = Duration.ofSeconds(30);
     private static final Duration CEDAR_STARTUP_TIMEOUT = Duration.ofMinutes(2);
-    private static final Pattern MISSING_TYPE = Pattern.compile("type \"[^\"]*\" does not exist");
     /** Reduce a new bug right after it was found; {@code -DbugRegistry.autoReduce=false} turns it off. */
     private static final boolean AUTO_REDUCE =
             !"false".equalsIgnoreCase(System.getProperty("bugRegistry.autoReduce", "true"));
     private static final BugRegistry BUG_REGISTRY =new BugRegistry(Paths.get(System.getProperty("bugRegistry.dir", "bug_registry")));
-
-    private static final String ABORT_LICENSE = "Cedar needs MY_LICENSE_KEY for this statement: ";
-    private static final String ABORT_NOT_IMPLEMENTED = "Feature is not yet implemented in cedar";
-    private static final String ABORT_TYPES = "Query contains unsupported types";
-    private static final String ABORT_FEATURE = "Query contains unsupported feature";
+    /** All migrations; the test never moves them, their outcome goes to {@link #OUTCOMES}. */
+    private static final Path MIGRATIONS_DIR =
+            Paths.get(System.getProperty("migrations.dir", "src/test/resources/migrations"));
+    private static final OutcomeStore OUTCOMES =
+            new OutcomeStore(Paths.get(System.getProperty("migrations.outcomes", "results/outcomes.json")));
 
     /** Progress lines ([delta 12/2153 finished] ...) and a heartbeat per run; grep for the name in brackets. */
     private static final Progress DELTA_PROGRESS = new Progress("delta");
-    private static final Progress FILL_PROGRESS = new Progress("fill");
     private static final Progress REDUCE_PROGRESS = new Progress("reduce");
     private static final Progress REFINE_PROGRESS = new Progress("refine");
     private static final Progress ISSUE_PROGRESS = new Progress("issue");
     /** Triage and file an issue for a new bug right after its auto reduction; {@code -DbugRegistry.autoIssue=true}. */
     private static final boolean AUTO_ISSUE = Boolean.getBoolean("bugRegistry.autoIssue");
     private static final KnownLimitations KNOWN_LIMITATIONS = KnownLimitations.load();
+    /** Serializes the filing of issues, so two bugs of one group never both create an issue. */
+    private static final java.util.concurrent.locks.ReentrantLock ISSUE_LOCK = new java.util.concurrent.locks.ReentrantLock();
     /** What the running test found (signatures, auto reductions), for its progress line; one instance per test. */
     private final List<String> progressNotes = new ArrayList<>();
 
@@ -179,7 +182,7 @@ class MigrationCompatibilityTest {
     void testSingleSQL() throws IOException {
         String testfile = "test.sql";
         System.out.println("Starting test for: " + testfile);
-        String sqlQuery = Files.readString((Path.of("src/test/resources/migrations_clean/" + testfile)));
+        String sqlQuery = Files.readString((MIGRATIONS_DIR.resolve(testfile)));
         DatabaseState pgBefore = new DatabaseState(postgresTemplate);
         DatabaseState cedarBefore = new DatabaseState(cedarTemplate);
         postgresExecutor.execute(sqlQuery).throwIfFailed();
@@ -234,7 +237,7 @@ class MigrationCompatibilityTest {
             NamedParameterJdbcTemplate localCedarTemplate = new NamedParameterJdbcTemplate(cedarDataSource);
 
             System.out.println("Starting test for: " + testfile);
-            String sqlQuery = Files.readString((Path.of("src/test/resources/migrations_clean/" + testfile)));
+            String sqlQuery = Files.readString((MIGRATIONS_DIR.resolve(testfile)));
 
             DatabaseState pgBefore = new DatabaseState(localPgTemplate);
             DatabaseState cedarBefore = new DatabaseState(localCedarTemplate);
@@ -251,29 +254,38 @@ class MigrationCompatibilityTest {
         }
     }
 
+    /**
+     * Runs the selected migrations ({@code -Dmigrations.select}, default {@code untested}) on both databases, registers
+     * every divergence in the bug registry and stores the outcome per migration in {@link #OUTCOMES}. The migration
+     * files are never moved. BUG fails the test, KNOWN_LIMITATION, LICENSE_MISSING and BOTH_FAIL skip it.
+     */
     @ParameterizedTest(name = "Compare state DELTA for {0}")
     @MethodSource("provideDeltaFiles")
     void testSqlStatementDeltaAgainstBothDatabases(Path sqlFilePath) throws Exception {
         String testCase = sqlFilePath.getFileName().toString();
         DELTA_PROGRESS.start(testCase);
-        String outcome = "ERROR";
+        String outcome = OutcomeStore.Outcome.ERROR.name();
         String detail = "";
+        Classification classification = null;
         try {
-            compareDelta(sqlFilePath);
-            outcome = "SUCCESS";
-        } catch (TestAbortedException e) {
-            outcome = abortOutcome(e.getMessage());
-            throw e;
-        } catch (MigrationExecutionException e) {
-            outcome = "EXECUTION_FAILURE";
-            detail = Progress.firstLine(e.getMessage());
-            throw e;
-        } catch (AssertionError e) {
-            outcome = "MISMATCH";
-            detail = Progress.firstLine(e.getMessage());
-            throw e;
+            System.out.println("Current test file: " + sqlFilePath);
+            classification = compareDelta(sqlFilePath);
+            OUTCOMES.record(testCase, classification.outcome(), classification.signatures(), classification.detail(),
+                    cedarVersion());
+            outcome = classification.outcome().name();
+            detail = classification.detail();
+            switch (classification.outcome()) {
+                case SUCCESS -> {
+                }
+                case BUG -> Assertions.fail(classification.detail() + (classification.signatures().isEmpty() ? ""
+                        : "\nBugs: " + String.join(", ", classification.signatures())));
+                default -> Assumptions.abort(classification.outcome() + ": " + classification.detail());
+            }
         } catch (Throwable e) {
-            detail = Progress.firstLine(e.toString());
+            if (classification == null) {
+                detail = Progress.firstLine(e.toString());
+                OUTCOMES.record(testCase, OutcomeStore.Outcome.ERROR, List.of(), detail, null);
+            }
             throw e;
         } finally {
             List<String> parts = new ArrayList<>();
@@ -285,52 +297,78 @@ class MigrationCompatibilityTest {
         }
     }
 
-    /** The outcome category of an aborted delta test, from the message handleCedarFailure aborted with. */
-    private static String abortOutcome(String message) {
-        String text = message == null ? "" : message;
-        if (text.startsWith(ABORT_LICENSE)) {
-            return "LICENSE_MISSING";
-        } else if (text.startsWith(ABORT_NOT_IMPLEMENTED)) {
-            return "UNSUPPORTED";
-        } else if (text.startsWith(ABORT_TYPES)) {
-            return "TYPE_ERROR";
-        } else if (text.startsWith(ABORT_FEATURE)) {
-            return "KNOWN_ISSUE";
-        }
-        return "SKIPPED";
+    /** How one migration ended, with the bug registry ids it hit and a short reason. */
+    private record Classification(OutcomeStore.Outcome outcome, List<String> signatures, String detail) {
     }
 
-    private void compareDelta(Path sqlFilePath) throws Exception {
-        System.out.println("Current test file: " + sqlFilePath);
-
+    private Classification compareDelta(Path sqlFilePath) throws IOException {
         String sqlQuery = Files.readString(sqlFilePath);
         Resetters resetters = captureBaselineForAutoReduction();
         Detection detection = runAndDetect(sqlQuery);
         List<BugRegistry.Registration> registrations = registerBugs(sqlFilePath, sqlQuery, detection);
-
         try {
-            MigrationResult postgresResult = detection.postgres();
-            MigrationResult cedarResult = detection.cedar();
-            if (!postgresResult.isSuccessful()) {
-                if (!cedarResult.isSuccessful()) {
-                    // invalid migration, not a Cedar bug
-                    throw new MigrationExecutionException(postgresResult);
-                }
-                Assertions.fail("Postgres failed but Cedar succeeded: " + postgresResult.errorDescription());
-            }
-            if (!cedarResult.isSuccessful()) {
-                handleCedarFailure(sqlFilePath, cedarResult);
-            }
-
-            assertDatabaseStability(cedarTemplate, "cedar");
-            assertDatabaseStability(postgresTemplate, "postgres");
-            assertNoDiff(detection.diff());
-
-            moveSqlFile(sqlFilePath, "migrations_success", "successful execution");
+            return classify(sqlQuery, detection,
+                    registrations.stream().map(BugRegistry.Registration::signatureId).toList());
         } finally {
-            // after the checks, because the reduction resets the databases the checks look at
+            // after the stability checks in classify, because the reduction resets the databases they look at
             autoReduceNewBugs(registrations, resetters);
         }
+    }
+
+    /**
+     * Known limitations are recognized like in the issue triage: Cedar's "not implemented" errors, the
+     * {@link KnownLimitations} rules, and bugs whose stored triage (LLM or manual) says KNOWN_LIMITATION.
+     */
+    private Classification classify(String sql, Detection detection, List<String> signatureIds) {
+        MigrationResult postgresResult = detection.postgres();
+        MigrationResult cedarResult = detection.cedar();
+        if (!postgresResult.isSuccessful() && !cedarResult.isSuccessful()) {
+            return new Classification(OutcomeStore.Outcome.BOTH_FAIL, List.of(),
+                    "Postgres: " + Progress.firstLine(postgresResult.errorDescription()));
+        }
+        if (!postgresResult.isSuccessful()) {
+            return new Classification(OutcomeStore.Outcome.BUG, signatureIds,
+                    "Postgres failed but Cedar succeeded: " + Progress.firstLine(postgresResult.errorDescription()));
+        }
+        if (!cedarResult.isSuccessful()) {
+            String error = Progress.firstLine(cedarResult.errorDescription());
+            if (BugSignature.isLicenseLimitation(cedarResult)) {
+                return new Classification(OutcomeStore.Outcome.LICENSE_MISSING, List.of(), error);
+            }
+            if (BugSignature.isNotImplemented(cedarResult)) {
+                return new Classification(OutcomeStore.Outcome.KNOWN_LIMITATION, List.of(), error);
+            }
+            Optional<KnownLimitations.Match> rule = KNOWN_LIMITATIONS.classify(BugSignature.Kind.CEDAR_FAILURE,
+                    cedarResult.sqlState(), cedarResult.errorMessage(), sql);
+            if (rule.isPresent() && rule.get().verdict() == Triage.Verdict.KNOWN_LIMITATION) {
+                return new Classification(OutcomeStore.Outcome.KNOWN_LIMITATION, signatureIds,
+                        error + " (" + rule.get().rule() + ")");
+            }
+            if (triagedAsKnownLimitation(signatureIds)) {
+                return new Classification(OutcomeStore.Outcome.KNOWN_LIMITATION, signatureIds, error + " (triage)");
+            }
+            return new Classification(OutcomeStore.Outcome.BUG, signatureIds, "Cedar: " + error);
+        }
+        if (!signatureIds.isEmpty()) {
+            OutcomeStore.Outcome outcome = triagedAsKnownLimitation(signatureIds)
+                    ? OutcomeStore.Outcome.KNOWN_LIMITATION : OutcomeStore.Outcome.BUG;
+            return new Classification(outcome, signatureIds, Progress.firstLine(detection.diff().describe()));
+        }
+        try {
+            assertDatabaseStability(cedarTemplate, "cedar");
+            assertDatabaseStability(postgresTemplate, "postgres");
+        } catch (AssertionError e) {
+            return new Classification(OutcomeStore.Outcome.BUG, List.of(), Progress.firstLine(e.getMessage()));
+        }
+        return new Classification(OutcomeStore.Outcome.SUCCESS, List.of(), "");
+    }
+
+    /** True if every bug was triaged (by LLM or by hand) as a known limitation. */
+    private static boolean triagedAsKnownLimitation(List<String> signatureIds) {
+        return !signatureIds.isEmpty() && signatureIds.stream().allMatch(id -> {
+            Triage triage = BUG_REGISTRY.triage(BUG_REGISTRY.directoryOf(id));
+            return triage != null && triage.verdict() == Triage.Verdict.KNOWN_LIMITATION;
+        });
     }
 
     /** Both resetters, or null if auto reduction is off. */
@@ -377,39 +415,6 @@ class MigrationCompatibilityTest {
                 progressNotes.add("auto reduction " + registration.signatureId() + " failed: "
                         + Progress.firstLine(e.toString()));
             }
-        }
-    }
-
-    /**
-     * Fills bug_registry/ from the migrations in known_issues/ without moving them. Run with
-     * {@code mvn test -Dtest='MigrationCompatibilityTest#fillBugRegistryFromKnownIssues' -DbugRegistry.fill=true}
-     */
-    @ParameterizedTest(name = "Register bugs of {0}")
-    @MethodSource("provideKnownIssueFiles")
-    @EnabledIfSystemProperty(named = "bugRegistry.fill", matches = "true")
-    void fillBugRegistryFromKnownIssues(Path sqlFilePath) throws Exception {
-        String testCase = sqlFilePath.getFileName().toString();
-        FILL_PROGRESS.start(testCase);
-        String outcome = "ERROR";
-        try {
-            String sqlQuery = Files.readString(sqlFilePath);
-            Resetters resetters = captureBaselineForAutoReduction();
-            Detection detection = runAndDetect(sqlQuery);
-            autoReduceNewBugs(registerBugs(sqlFilePath, sqlQuery, detection), resetters);
-            if (detection.signatures().isEmpty()) {
-                outcome = detection.postgres().isSuccessful() ? "NO_DIVERGENCE" : "BOTH_FAIL";
-                Assumptions.abort(detection.postgres().isSuccessful()
-                        ? "No divergence any more, Postgres and Cedar behave the same"
-                        : "Postgres and Cedar both fail: " + detection.postgres().errorDescription());
-            }
-            outcome = "REGISTERED";
-        } catch (TestAbortedException e) {
-            throw e;
-        } catch (Throwable e) {
-            progressNotes.add(Progress.firstLine(e.toString()));
-            throw e;
-        } finally {
-            FILL_PROGRESS.finish(testCase, outcome, String.join("; ", progressNotes));
         }
     }
 
@@ -571,7 +576,8 @@ class MigrationCompatibilityTest {
     }
 
     /**
-     * @param outcome CREATED, EXISTING, DRY_RUN, KNOWN_LIMITATION, UNSURE or NOT_REPRODUCED
+     * @param outcome CREATED, EXISTING, LINKED (to the issue of a bug of its group), DUPLICATE (added to an issue the
+     *                LLM found to have the same cause), GROUPED, DRY_RUN, KNOWN_LIMITATION, UNSURE or NOT_REPRODUCED
      * @param filed   true if an issue exists (or would, in a dry run)
      */
     private record IssueOutcome(String outcome, String detail, boolean filed) {
@@ -579,6 +585,10 @@ class MigrationCompatibilityTest {
 
     private IssueOutcome triageAndFileIssue(BugRegistry.RegisteredBug bug, Resetters resetters) {
         Path directory = bug.directory();
+        JsonNode previous = BUG_REGISTRY.meta(directory).path("issue");
+        if (isDryRun() && "DRY_RUN".equals(previous.path("status").asText()) && previous.has("groupedWith")) {
+            return new IssueOutcome("GROUPED", "dry run, in issue.md of " + previous.path("groupedWith").asText(), true);
+        }
         List<String> statements = reproducerStatements(bug);
         DatabaseState postgresBefore = resetters.postgres().reset();
         DatabaseState cedarBefore = resetters.cedar().reset();
@@ -603,7 +613,23 @@ class MigrationCompatibilityTest {
             return new IssueOutcome("NOT_REPRODUCED", observed, false);
         }
 
-        BugEvidence evidence = evidence(bug, statements, detection, signature.get(), cedarVersion);
+        BugEvidence own = evidence(bug, statements, detection, signature.get(), cedarVersion);
+        // every other registered bug this reproducer produces too: very likely the same cause, so one issue
+        List<BugEvidence> related = new ArrayList<>();
+        for (BugSignature other : detection.signatures()) {
+            Path otherDirectory = BUG_REGISTRY.directoryOf(other);
+            if (other.equals(signature.get()) || !Files.isRegularFile(otherDirectory.resolve(BugRegistry.META_FILE))) {
+                continue;
+            }
+            Triage otherTriage = BUG_REGISTRY.triage(otherDirectory);
+            if (otherTriage == null || otherTriage.verdict() != Triage.Verdict.KNOWN_LIMITATION) {
+                related.add(evidence(BUG_REGISTRY.read(otherDirectory), statements, detection, other, cedarVersion));
+            }
+        }
+        BugEvidence evidence = related.isEmpty() ? own : own.withDiff(Stream.concat(Stream.of(own), related.stream())
+                .map(each -> "[" + each.canonical() + "]\n" + each.diff().strip())
+                .collect(Collectors.joining("\n\n")));
+
         Triage triage = BUG_REGISTRY.triage(directory);
         if (triage == null || (!triage.isManual() && Boolean.getBoolean("bugRegistry.retriage"))) {
             triage = newTriage().triage(evidence);
@@ -616,35 +642,154 @@ class MigrationCompatibilityTest {
             return new IssueOutcome(triage.verdict().name(), triage.source() + ": " + triage.reason(), false);
         }
 
-        IssueReport report = IssueReport.of(evidence, triage);
+        IssueReport report = IssueReport.of(evidence, related, triage);
+        // serialized: two bugs of one group (or two duplicates) running in parallel must not both create an issue
+        ISSUE_LOCK.lock();
+        try {
+            return fileIssue(bug, evidence, related, triage, report);
+        } finally {
+            ISSUE_LOCK.unlock();
+        }
+    }
+
+    /**
+     * Creates the issue, unless this bug or one of its group already has one (then it is linked, with a comment if it
+     * is new to that issue) or the LLM finds it to be a duplicate of an open issue (then it is added as a comment).
+     * The issue is stored in the meta.json of every bug it covers.
+     */
+    private IssueOutcome fileIssue(BugRegistry.RegisteredBug bug, BugEvidence evidence, List<BugEvidence> related,
+                                   Triage triage, IssueReport report) {
+        Path directory = bug.directory();
+        JsonNode ownIssue = BUG_REGISTRY.meta(directory).path("issue");
+        if (ownIssue.has("number")) {
+            // another bug of the group was filed while this one was triaged
+            return new IssueOutcome("EXISTING", ownIssue.path("url").asText(), true);
+        }
+        if (isDryRun()) {
+            if (ownIssue.path("status").asText().equals("DRY_RUN") && ownIssue.has("groupedWith")) {
+                return new IssueOutcome("GROUPED", "dry run, in issue.md of " + ownIssue.path("groupedWith").asText(), true);
+            }
+            try {
+                Files.writeString(directory.resolve("issue.md"), "# " + report.title() + "\n\n" + report.body());
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            BUG_REGISTRY.storeIssue(directory, Map.of("status", "DRY_RUN", "title", report.title()));
+            for (BugEvidence other : related) {
+                BUG_REGISTRY.storeIssue(BUG_REGISTRY.directoryOf(other.signatureId()),
+                        Map.of("status", "DRY_RUN", "groupedWith", bug.signatureId()));
+            }
+            return new IssueOutcome("DRY_RUN", report.title() + " -> " + directory.resolve("issue.md")
+                    + (related.isEmpty() ? "" : ", groups " + related.size() + " more"), true);
+        }
+
+        GithubIssues github = new GithubIssues(LlmClients.setting("github.repo", ""), System.getenv("GITHUB_TOKEN"));
+        List<GithubIssues.TrackedIssue> tracked = github.trackedIssues();
+
+        // 1. this bug already has an issue (found by its marker), or a bug of its group has one
+        Optional<GithubIssues.Issue> own = github.findBySignature(bug.signatureId(), tracked);
+        if (own.isPresent()) {
+            // only this bug: the others of the group carry their own marker if they are on this issue
+            storeIssueFor(github, own.get(), "EXISTING", report.title(), bug.signatureId(), List.of(), null);
+            return new IssueOutcome("EXISTING", own.get().url(), true);
+        }
+        for (BugEvidence other : related) {
+            Optional<GithubIssues.Issue> groupIssue = issueOf(other.signatureId(), github, tracked);
+            if (groupIssue.isPresent()) {
+                List<BugEvidence> notOnIssue = related.stream()
+                        .filter(each -> !each.signatureId().equals(other.signatureId())).toList();
+                github.comment(groupIssue.get().number(), IssueReport.comment(evidence, notOnIssue,
+                        "The reproducer of this bug also produces `" + other.canonical() + "` of this issue."));
+                storeIssueFor(github, groupIssue.get(), "LINKED", report.title(), bug.signatureId(), related, null);
+                return new IssueOutcome("LINKED", groupIssue.get().url() + " (group of " + other.signatureId() + ")", true);
+            }
+        }
+
+        // 2. same cause as an open issue, according to the LLM
+        DuplicateCheck.Verdict duplicate = newDuplicateCheck()
+                .map(check -> check.check(report, tracked))
+                .orElse(new DuplicateCheck.Verdict(null, "duplicate check off"));
+        if (duplicate.isDuplicate()) {
+            GithubIssues.TrackedIssue target = tracked.stream()
+                    .filter(issue -> issue.number() == duplicate.duplicateOf()).findFirst().orElseThrow();
+            github.comment(target.number(), IssueReport.comment(evidence, related, duplicate.reason()));
+            storeIssueFor(github, target.issue(), "DUPLICATE", report.title(), bug.signatureId(), related,
+                    duplicate.reason());
+            return new IssueOutcome("DUPLICATE", target.url() + ": " + duplicate.reason(), true);
+        }
+
+        // 3. new issue for the whole group
         try {
             Files.writeString(directory.resolve("issue.md"), "# " + report.title() + "\n\n" + report.body());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        String token = System.getenv("GITHUB_TOKEN");
-        String repository = LlmClients.setting("github.repo", "");
-        if (token == null || token.isBlank() || Boolean.getBoolean("github.dryRun")) {
-            BUG_REGISTRY.storeIssue(directory, Map.of("status", "DRY_RUN", "title", report.title()));
-            return new IssueOutcome("DRY_RUN", report.title() + " -> " + directory.resolve("issue.md"), true);
-        }
-        GithubIssues github = new GithubIssues(repository, token);
-        Optional<GithubIssues.Issue> existing = github.findBySignature(bug.signatureId());
         List<String> labels = IssueReport.labels(
                 Arrays.stream(LlmClients.setting("github.labels", "").split(",")).map(String::strip).toList(),
                 bug.kind());
-        GithubIssues.Issue issue = existing.orElseGet(() -> github.create(report.title(), report.body(), labels));
-        String status = existing.isPresent() ? "EXISTING" : "CREATED";
+        GithubIssues.Issue issue = github.create(report.title(), report.body(), labels);
+        storeIssueFor(github, issue, "CREATED", report.title(), bug.signatureId(), related, null);
+        System.out.println(bug.signatureId() + ": issue CREATED " + issue.url()
+                + (related.isEmpty() ? "" : " for " + (related.size() + 1) + " signatures"));
+        return new IssueOutcome("CREATED", issue.url() + (related.isEmpty() ? "" : ", groups " + related.size() + " more"), true);
+    }
+
+    /** Without GITHUB_TOKEN or with {@code -Dgithub.dryRun=true} only issue.md is written. */
+    private static boolean isDryRun() {
+        String token = System.getenv("GITHUB_TOKEN");
+        return token == null || token.isBlank() || Boolean.getBoolean("github.dryRun");
+    }
+
+    /** The issue a bug is linked to in meta.json, or found by its marker on GitHub. */
+    private static Optional<GithubIssues.Issue> issueOf(String signatureId, GithubIssues github,
+                                                        List<GithubIssues.TrackedIssue> tracked) {
+        JsonNode issue = BUG_REGISTRY.meta(BUG_REGISTRY.directoryOf(signatureId)).path("issue");
+        if (issue.has("number")) {
+            return Optional.of(new GithubIssues.Issue(issue.path("number").asInt(), issue.path("url").asText()));
+        }
+        return github.findBySignature(signatureId, tracked);
+    }
+
+    /**
+     * Links the bug to the issue in its meta.json, and the bugs of its group that are not linked to an issue yet
+     * ({@code GROUPED}, with {@code groupedWith}).
+     */
+    private static void storeIssueFor(GithubIssues github, GithubIssues.Issue issue, String status, String title,
+                                      String signatureId, List<BugEvidence> related, String reason) {
         Map<String, Object> meta = new LinkedHashMap<>();
         meta.put("status", status);
         meta.put("repository", github.repository());
         meta.put("number", issue.number());
         meta.put("url", issue.url());
-        meta.put("title", report.title());
-        meta.put("cedarVersion", cedarVersion);
-        BUG_REGISTRY.storeIssue(directory, meta);
-        System.out.println(bug.signatureId() + ": issue " + status + " " + issue.url());
-        return new IssueOutcome(status, issue.url(), true);
+        meta.put("title", title);
+        if (reason != null) {
+            meta.put("reason", reason);
+        }
+        BUG_REGISTRY.storeIssue(BUG_REGISTRY.directoryOf(signatureId), meta);
+        for (BugEvidence other : related) {
+            Path otherDirectory = BUG_REGISTRY.directoryOf(other.signatureId());
+            if (BUG_REGISTRY.meta(otherDirectory).path("issue").has("number")) {
+                continue;
+            }
+            Map<String, Object> grouped = new LinkedHashMap<>(meta);
+            grouped.put("status", "GROUPED");
+            grouped.put("groupedWith", signatureId);
+            BUG_REGISTRY.storeIssue(otherDirectory, grouped);
+        }
+    }
+
+    /** The LLM duplicate check, unless {@code -DbugRegistry.duplicateCheck=false} or the LLM can't be created. */
+    private static Optional<DuplicateCheck> newDuplicateCheck() {
+        if ("false".equalsIgnoreCase(System.getProperty("bugRegistry.duplicateCheck"))) {
+            return Optional.empty();
+        }
+        try {
+            LlmClient client = LlmClients.fromConfiguration();
+            return Optional.of(new DuplicateCheck(client, client.defaultModel()));
+        } catch (RuntimeException e) {
+            System.out.println("LLM duplicate check unavailable: " + e.getMessage());
+            return Optional.empty();
+        }
     }
 
     private static BugEvidence evidence(BugRegistry.RegisteredBug bug, List<String> statements, Detection detection,
@@ -910,7 +1055,7 @@ class MigrationCompatibilityTest {
     @Test
     void testSequentialMigrationsWithoutRestart() throws Exception {
         System.out.println("Starting sequential migrations test...");
-        List<Path> sqlFiles = provideSqlFiles().sorted().toList();
+        List<Path> sqlFiles = provideSqlFiles().toList();
         DatabaseState pgInitial = new DatabaseState(postgresTemplate);
         DatabaseState cedarInitial = new DatabaseState(cedarTemplate);
 
@@ -945,49 +1090,19 @@ class MigrationCompatibilityTest {
         assertNoDiff(cedarTotalDelta.diff(pgTotalDelta));
     }
 
-    private void handleCedarFailure(Path sqlFilePath, MigrationResult result) throws Exception {
-        String errorMessage = result.errorMessage().toLowerCase();
-        if (BugSignature.isLicenseLimitation(result)) {
-            Assumptions.abort(ABORT_LICENSE + result.errorMessage());
-        } else if (BugSignature.isNotImplemented(result)) {
-            moveSqlFile(sqlFilePath, "migrations_unsupported", "not yet implemented");
-            System.out.println(errorMessage);
-            Assumptions.abort(ABORT_NOT_IMPLEMENTED);
-        } else if (errorMessage.contains("unsupported argument types") || MISSING_TYPE.matcher(errorMessage).find() || errorMessage.contains("unknown function or overload")) {
-            moveSqlFile(sqlFilePath, "migrations_type_errors", "type error");
-            Assumptions.abort(ABORT_TYPES);
-        } else if (errorMessage.contains("does not exist") || errorMessage.contains("not supported") || errorMessage.contains("not yet supported")) {
-            moveSqlFile(sqlFilePath, "known_issues", "known issue");
-            Assumptions.abort(ABORT_FEATURE);
-        } else {
-            throw new MigrationExecutionException(result);
-        }
-    }
-
-    private void moveSqlFile(Path sqlFilePath, String targetDirectory, String reason) throws IOException {
-        Path targetDir = Paths.get("src/test/resources", targetDirectory);
-        if (!Files.exists(targetDir)) {
-            Files.createDirectories(targetDir);
-        }
-        Path targetPath = targetDir.resolve(sqlFilePath.getFileName());
-        Files.move(sqlFilePath, targetPath, StandardCopyOption.REPLACE_EXISTING);
-        System.out.println("File moved due to '" + reason + "': " + sqlFilePath.getFileName());
-    }
-
+    /** The migrations selected by {@code -Dmigrations.select} (default {@code untested}), sorted by name. */
     static Stream<Path> provideSqlFiles() throws IOException {
-        return sqlFilesIn("migrations_clean");
+        var selected = OUTCOMES.selection(System.getProperty("migrations.select", "untested"));
+        return sqlFilesIn(MIGRATIONS_DIR)
+                .filter(path -> selected.test(path.getFileName().toString()))
+                .sorted();
     }
 
     static Stream<Path> provideDeltaFiles() throws IOException {
         return DELTA_PROGRESS.track(provideSqlFiles());
     }
 
-    static Stream<Path> provideKnownIssueFiles() throws IOException {
-        return FILL_PROGRESS.track(sqlFilesIn("known_issues").sorted());
-    }
-
-    private static Stream<Path> sqlFilesIn(String directory) throws IOException {
-        Path sqlDirectory = Paths.get("src/test/resources", directory);
+    private static Stream<Path> sqlFilesIn(Path sqlDirectory) throws IOException {
         return Files.walk(sqlDirectory)
                 .filter(Files::isRegularFile)
                 .filter(path -> path.toString().endsWith(".sql"));

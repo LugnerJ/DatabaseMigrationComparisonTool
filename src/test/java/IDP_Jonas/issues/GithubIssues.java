@@ -12,12 +12,14 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * Minimal GitHub REST client: finds the issue of a bug by its hidden marker and creates new issues. Calls are
+ * Minimal GitHub REST client: lists the issues of this tool, finds the issue of a bug by its hidden marker, creates
+ * issues and comments. Calls are
  * serialized, because GitHub's secondary rate limits punish parallel issue creation; a rate-limit answer is retried
  * after the time GitHub asks for.
  */
@@ -48,19 +50,81 @@ public final class GithubIssues {
         return repository;
     }
 
-    /** An open or closed issue whose body contains the marker of this bug. */
-    public Optional<Issue> findBySignature(String signatureId) {
-        String query = "repo:" + repository + " is:issue in:body \"" + IssueReport.marker(signatureId)
-                .replace("<!-- ", "").replace(" -->", "") + "\"";
+    /** An issue of this tool: its body contains at least one bug marker. */
+    public record TrackedIssue(int number, String url, String title, String body, boolean open) {
+        public Issue issue() {
+            return new Issue(number, url);
+        }
+    }
+
+    /**
+     * All issues (open and closed) whose body carries a bug marker. Unlike the search, the issue list is consistent
+     * right after an issue was created, so issues created a moment ago are found.
+     */
+    public List<TrackedIssue> trackedIssues() {
+        List<TrackedIssue> issues = new ArrayList<>();
+        for (int page = 1; page <= 50; page++) {
+            JsonNode items = send(HttpRequest.newBuilder(URI.create(API + "/repos/" + repository
+                    + "/issues?state=all&per_page=100&page=" + page)).GET(), 200);
+            for (JsonNode item : items) {
+                String body = item.path("body").asText("");
+                if (!item.has("pull_request") && body.contains(IssueReport.MARKER_PREFIX)) {
+                    issues.add(new TrackedIssue(item.path("number").asInt(), item.path("html_url").asText(),
+                            item.path("title").asText(), body, "open".equals(item.path("state").asText())));
+                }
+            }
+            if (items.size() < 100) {
+                break;
+            }
+        }
+        return issues;
+    }
+
+    /**
+     * The issue that carries the marker of this bug, in its body or (for bugs added later as duplicates) in a
+     * comment. Bodies are checked in {@code tracked}; comments are found by the search, which may lag a minute behind.
+     */
+    public Optional<Issue> findBySignature(String signatureId, List<TrackedIssue> tracked) {
+        String marker = IssueReport.marker(signatureId);
+        for (TrackedIssue issue : tracked) {
+            if (issue.body().contains(marker)) {
+                return Optional.of(issue.issue());
+            }
+        }
+        String query = "repo:" + repository + " is:issue \"" + marker.replace("<!-- ", "").replace(" -->", "") + "\"";
         JsonNode result = send(HttpRequest.newBuilder(URI.create(API + "/search/issues?per_page=5&q="
                 + URLEncoder.encode(query, StandardCharsets.UTF_8))).GET(), 200);
         for (JsonNode item : result.path("items")) {
             // the search is fuzzy, the marker has to be there verbatim
-            if (item.path("body").asText("").contains(IssueReport.marker(signatureId))) {
-                return Optional.of(new Issue(item.path("number").asInt(), item.path("html_url").asText()));
+            int number = item.path("number").asInt();
+            if (item.path("body").asText("").contains(marker) || commentsContain(number, marker)) {
+                return Optional.of(new Issue(number, item.path("html_url").asText()));
             }
         }
         return Optional.empty();
+    }
+
+    private boolean commentsContain(int number, String text) {
+        for (int page = 1; page <= 10; page++) {
+            JsonNode comments = send(HttpRequest.newBuilder(URI.create(API + "/repos/" + repository + "/issues/"
+                    + number + "/comments?per_page=100&page=" + page)).GET(), 200);
+            for (JsonNode comment : comments) {
+                if (comment.path("body").asText("").contains(text)) {
+                    return true;
+                }
+            }
+            if (comments.size() < 100) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    public void comment(int number, String body) {
+        ObjectNode payload = objectMapper.createObjectNode().put("body", body);
+        send(HttpRequest.newBuilder(URI.create(API + "/repos/" + repository + "/issues/" + number + "/comments"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(payload.toString())), 201);
     }
 
     /** Creates the issue; if GitHub rejects the labels (no push access), it is created without them. */
