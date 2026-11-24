@@ -18,6 +18,11 @@ openrouter:
   api-key: ""
   model: "google/gemini-3.1-flash-lite"
   url: "https://openrouter.ai/api/v1/chat/completions"
+github:
+  # repository the bug issues are created in (owner/name); the token comes from GITHUB_TOKEN
+  repo: "LugnerJ/DatabaseMigrationComparisonTool"
+  # comma separated; a label for the kind of bug (cedar-error, catalog-mismatch, ...) is added automatically
+  labels: "cedardb-bug"
 license:
   key: "${MY_LICENSE_KEY}"
 

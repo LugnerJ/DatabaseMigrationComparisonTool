@@ -112,6 +112,23 @@ with-secrets mvn test -Dtest='MigrationCompatibilityTest#refineReproducerWithLlm
 
 It picks bugs whose `reproducer.sql` has at least 300 characters of SQL (`-DbugRegistry.refineMinLength=300`) and that were not refined before (`-DbugRegistry.refineAgain=true` includes them); `-DbugRegistry.only`, `-DbugRegistry.llmCalls` and `-DbugRegistry.timeLimit` work as above. `reproducer.sql` is only replaced if the result is smaller and passes the two verification runs and the final check in fresh containers; otherwise it stays untouched. The status stays `DONE`, and the outcome (`IMPROVED`, `NOT_SMALLER`, `NOT_VERIFIED`, `FRESH_CHECK_FAILED`, ...) with statement counts and LLM calls is stored under `refinement` in `meta.json`.
 
+### GitHub issues for real bugs (triage + filing)
+
+Many divergences are not bugs but features CedarDB does not implement yet, and Cedar words that in many ways ("not implemented yet", "Not yet supported format pattern", "unknown function or overload", "argument of OFFSET must be a constant", ...). Before an issue is created, each reduced bug (status `DONE`) is triaged in two stages:
+
+1. **Rules** (`KnownLimitations`): SQLSTATE `0A000`, a missing built-in type (unless the reproducer creates it) and the regexes in [`src/test/resources/known_limitations.txt`](src/test/resources/known_limitations.txt), matched against the first line of Cedar's error, give `KNOWN_LIMITATION`. An internal error (`XX...`) that no pattern matches gives `BUG`. Add patterns to the file; keep them strict, because a broad pattern hides real bugs.
+2. **LLM** (`BugTriage`) for everything the rules don't decide, including all state mismatches: it gets the reproducer and the error or catalog diff and answers `BUG`, `KNOWN_LIMITATION` or `UNSURE`, plus an issue title and summary. Provider and model as for the reduction (`llm.provider` in `application.yaml`). Without an LLM (`-DbugRegistry.triageLlm=false`) or with an unparsable answer the verdict is `UNSURE`.
+
+Only `BUG` gets an issue (`UNSURE` too with `-DbugRegistry.issueUnsure=true`). The verdict is stored under `triage` in `meta.json` and reused on later runs (`-DbugRegistry.retriage=true` triages again). To overrule it, set `"triage": {"verdict": "BUG" | "KNOWN_LIMITATION", "source": "manual", "reason": "..."}` in `meta.json`; manual verdicts are never overwritten.
+
+Before triage, the reproducer runs again on fresh containers. The issue therefore shows the error of the reproducer itself, and a bug the current Cedar image no longer has is not filed (`issue.status = NOT_REPRODUCED`). The issue contains the title, a summary, `reproducer.sql`, Cedar's error with the failing statement (or the catalog diff), the Cedar version and the signature. A hidden marker `<!-- bug-signature: <id> -->` at the end of the body plus the `issue` entry in `meta.json` (`number`, `url`) prevent duplicates. Every issue is also written as `issue.md` into the bug folder.
+
+```shell
+GITHUB_TOKEN=... mvn test -Dtest='MigrationCompatibilityTest#createGithubIssue' -DbugRegistry.issues=true
+```
+
+Without `GITHUB_TOKEN`, or with `-Dgithub.dryRun=true`, only `issue.md` is written (dry run). The repository and labels are set by `github.repo` and `github.labels` in `application.yaml` (overridable with `-Dgithub.repo=owner/name`); a label for the kind (`cedar-error`, `postgres-only-error`, `catalog-mismatch`) is added. The token needs the *Issues: read and write* permission on that repository. `-DbugRegistry.only=...` works as above. To file issues automatically for new bugs during the compatibility test, add `-DbugRegistry.autoIssue=true`: after a successful auto reduction the bug is triaged and, if it is a real bug, filed right away.
+
 **Progress output.** The delta test, the registry fill, the reduction and the refinement print a line when a case starts and when it finishes, with its outcome and the totals so far, plus a heartbeat every minute with the cases that are still running:
 
 ```
@@ -120,7 +137,7 @@ It picks bugs whose `reproducer.sql` has at least 300 characters of SQL (`-DbugR
 [reduce heartbeat] running: state_mismatch__pg_class__extra_rows__d9b6ddc1 (14m31s), ...
 ```
 
-The names in brackets are `delta`, `fill`, `reduce` and `refine`; the delta outcomes are `SUCCESS`, `MISMATCH`, `EXECUTION_FAILURE`, `UNSUPPORTED`, `TYPE_ERROR`, `KNOWN_ISSUE`, `LICENSE_MISSING` and `ERROR`. To see only the progress: `mvn test ... | grep -E '^\[(delta|fill|reduce|refine)'`.
+The names in brackets are `delta`, `fill`, `reduce`, `refine` and `issue`; the delta outcomes are `SUCCESS`, `MISMATCH`, `EXECUTION_FAILURE`, `UNSUPPORTED`, `TYPE_ERROR`, `KNOWN_ISSUE`, `LICENSE_MISSING` and `ERROR`. To see only the progress: `mvn test ... | grep -E '^\[(delta|fill|reduce|refine|issue)'`.
 
 ## Requirements
 

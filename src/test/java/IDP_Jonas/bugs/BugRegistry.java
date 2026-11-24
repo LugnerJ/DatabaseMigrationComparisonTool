@@ -249,6 +249,58 @@ public class BugRegistry {
         }
     }
 
+    /** meta.json of a registered bug, as stored on disk. */
+    public JsonNode meta(Path directory) {
+        try {
+            return objectMapper.readTree(directory.resolve(META_FILE).toFile());
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read " + directory.resolve(META_FILE), e);
+        }
+    }
+
+    /** The stored triage, or null if the bug was not triaged yet. */
+    public Triage triage(Path directory) {
+        JsonNode node = meta(directory).path("triage");
+        if (!node.isObject()) {
+            return null;
+        }
+        return new Triage(Triage.Verdict.valueOf(node.path("verdict").asText()), node.path("source").asText(),
+                node.path("reason").asText(""), textOrNull(node.path("title")), textOrNull(node.path("summary")));
+    }
+
+    private static String textOrNull(JsonNode node) {
+        return node.isTextual() && !node.asText().isBlank() ? node.asText() : null;
+    }
+
+    /** Stores the triage under {@code triage} in meta.json. */
+    public void storeTriage(Path directory, Triage triage) {
+        ObjectNode node = objectMapper.valueToTree(triage.toMeta());
+        node.put("triagedAt", Instant.now().toString());
+        updateMeta(directory, "triage", node);
+    }
+
+    /** Stores the GitHub issue (number, url, ...) or the outcome of the last issue run under {@code issue}. */
+    public void storeIssue(Path directory, Map<String, Object> issue) {
+        ObjectNode node = objectMapper.valueToTree(issue);
+        node.put("updatedAt", Instant.now().toString());
+        updateMeta(directory, "issue", node);
+    }
+
+    private void updateMeta(Path directory, String field, JsonNode value) {
+        JVM_LOCK.lock();
+        try (FileChannel channel = FileChannel.open(root.resolve(LOCK_FILE),
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+             FileLock ignored = channel.lock()) {
+            ObjectNode meta = (ObjectNode) objectMapper.readTree(directory.resolve(META_FILE).toFile());
+            meta.set(field, value);
+            writeMeta(directory, meta);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not store " + field + " of " + directory, e);
+        } finally {
+            JVM_LOCK.unlock();
+        }
+    }
+
     private ObjectNode newMeta(BugSignature signature, String migrationName, String details) {
         ObjectNode meta = objectMapper.createObjectNode();
         meta.put("signatureId", signature.id());

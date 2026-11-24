@@ -40,6 +40,16 @@ public final class LlmClients {
         }
     }
 
+    /**
+     * Any other setting of application.yaml (e.g. {@code github.repo}), overridable with a system property of the
+     * same key.
+     *
+     * @return {@code fallback} if neither the system property nor application.yaml has it
+     */
+    public static String setting(String key, String fallback) {
+        return System.getProperty(key, loadApplicationYaml().getProperty(key, fallback));
+    }
+
     private static String openRouterKey(Properties yaml) {
         String key = property(yaml, "openrouter.api-key");
         if (key.isBlank()) {

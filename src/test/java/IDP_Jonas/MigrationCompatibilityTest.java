@@ -1,12 +1,18 @@
 package IDP_Jonas;
 
+import IDP_Jonas.bugs.BugEvidence;
 import IDP_Jonas.bugs.BugRegistry;
 import IDP_Jonas.bugs.BugSignature;
+import IDP_Jonas.bugs.BugTriage;
 import IDP_Jonas.bugs.Detection;
+import IDP_Jonas.bugs.KnownLimitations;
+import IDP_Jonas.bugs.Triage;
 import IDP_Jonas.execution.MigrationResult;
 import IDP_Jonas.execution.MigrationExecutionException;
 import IDP_Jonas.execution.MigrationExecutor;
 import IDP_Jonas.execution.SqlScriptSplitter;
+import IDP_Jonas.issues.GithubIssues;
+import IDP_Jonas.issues.IssueReport;
 import IDP_Jonas.llm.LlmClient;
 import IDP_Jonas.reduce.DatabaseResetter;
 import IDP_Jonas.reduce.LlmCandidateProposer;
@@ -71,6 +77,10 @@ class MigrationCompatibilityTest {
     private static final Progress FILL_PROGRESS = new Progress("fill");
     private static final Progress REDUCE_PROGRESS = new Progress("reduce");
     private static final Progress REFINE_PROGRESS = new Progress("refine");
+    private static final Progress ISSUE_PROGRESS = new Progress("issue");
+    /** Triage and file an issue for a new bug right after its auto reduction; {@code -DbugRegistry.autoIssue=true}. */
+    private static final boolean AUTO_ISSUE = Boolean.getBoolean("bugRegistry.autoIssue");
+    private static final KnownLimitations KNOWN_LIMITATIONS = KnownLimitations.load();
     /** What the running test found (signatures, auto reductions), for its progress line; one instance per test. */
     private final List<String> progressNotes = new ArrayList<>();
 
@@ -357,6 +367,11 @@ class MigrationCompatibilityTest {
                 System.out.println("Auto reduction of " + registration.signatureId() + ": " + outcome.status());
                 progressNotes.add("auto reduction " + registration.signatureId() + ": " + outcome.status()
                         + " (" + describe(outcome.result()) + ")");
+                if (AUTO_ISSUE && BugRegistry.STATUS_DONE.equals(outcome.status())) {
+                    IssueOutcome issue = triageAndFileIssue(BUG_REGISTRY.read(registration.directory()), resetters);
+                    progressNotes.add("issue " + registration.signatureId() + ": " + issue.outcome()
+                            + (issue.detail().isEmpty() ? "" : " (" + issue.detail() + ")"));
+                }
             } catch (RuntimeException e) {
                 System.out.println("Auto reduction of " + registration.signatureId() + " failed: " + e);
                 progressNotes.add("auto reduction " + registration.signatureId() + " failed: "
@@ -515,6 +530,179 @@ class MigrationCompatibilityTest {
         } finally {
             REFINE_PROGRESS.finish(signatureId, outcome, detail);
         }
+    }
+
+    /**
+     * Triages a reduced bug and creates a GitHub issue for it if it is a real bug. The reproducer runs once more on
+     * fresh containers, so the issue shows the error of the reproducer itself (not of the original migration) and no
+     * issue is created for a bug the current Cedar image no longer has. Known limitations ("feature xy not supported
+     * yet") are filtered by {@link KnownLimitations} rules and, where those don't decide, by the LLM.
+     * <p>
+     * Run with {@code GITHUB_TOKEN=... mvn test -Dtest='MigrationCompatibilityTest#createGithubIssue'
+     * -DbugRegistry.issues=true}. Without {@code GITHUB_TOKEN}, or with {@code -Dgithub.dryRun=true}, only issue.md
+     * is written into the bug folder. Further options: {@code -DbugRegistry.only=...}, {@code -Dgithub.repo=owner/name},
+     * {@code -DbugRegistry.retriage=true} (triage again, except manual verdicts), {@code -DbugRegistry.issueUnsure=true}
+     * (also file UNSURE verdicts), {@code -DbugRegistry.triageLlm=false} (rules only), plus the LLM settings of
+     * {@link #reduceRegisteredBug}.
+     */
+    @ParameterizedTest(name = "Issue for {0}")
+    @MethodSource("provideBugsForIssues")
+    @EnabledIfSystemProperty(named = "bugRegistry.issues", matches = "true")
+    void createGithubIssue(String signatureId) {
+        ISSUE_PROGRESS.start(signatureId);
+        String outcome = "ERROR";
+        String detail = "";
+        try {
+            BugRegistry.RegisteredBug bug = BUG_REGISTRY.read(BUG_REGISTRY.directoryOf(signatureId));
+            IssueOutcome result = triageAndFileIssue(bug, newResetters());
+            outcome = result.outcome();
+            detail = result.detail();
+            if (!result.filed()) {
+                Assumptions.abort(outcome + ": " + detail);
+            }
+        } catch (RuntimeException | Error e) {
+            if ("ERROR".equals(outcome)) {
+                detail = Progress.firstLine(e.toString());
+            }
+            throw e;
+        } finally {
+            ISSUE_PROGRESS.finish(signatureId, outcome, detail);
+        }
+    }
+
+    /**
+     * @param outcome CREATED, EXISTING, DRY_RUN, KNOWN_LIMITATION, UNSURE or NOT_REPRODUCED
+     * @param filed   true if an issue exists (or would, in a dry run)
+     */
+    private record IssueOutcome(String outcome, String detail, boolean filed) {
+    }
+
+    private IssueOutcome triageAndFileIssue(BugRegistry.RegisteredBug bug, Resetters resetters) {
+        Path directory = bug.directory();
+        List<String> statements = reproducerStatements(bug);
+        DatabaseState postgresBefore = resetters.postgres().reset();
+        DatabaseState cedarBefore = resetters.cedar().reset();
+        Detection detection = Detection.run(statements,
+                new Detection.Database(postgresTemplate, postgresExecutor), postgresBefore,
+                new Detection.Database(cedarTemplate, cedarExecutor), cedarBefore);
+        String cedarVersion = cedarVersion();
+        Optional<BugSignature> signature = detection.signatures().stream()
+                .filter(candidate -> candidate.canonical().equals(bug.canonical()))
+                .findFirst();
+        if (signature.isEmpty()) {
+            String observed = "postgres " + (detection.postgres().isSuccessful() ? "ok"
+                    : BugSignature.normalizeMessage(detection.postgres().errorMessage()))
+                    + ", cedar " + (detection.cedar().isSuccessful() ? "ok"
+                    : BugSignature.normalizeMessage(detection.cedar().errorMessage()))
+                    + ", signatures " + detection.signatures().stream().map(BugSignature::canonical).toList();
+            Map<String, Object> issue = new LinkedHashMap<>();
+            issue.put("status", "NOT_REPRODUCED");
+            issue.put("observed", observed);
+            issue.put("cedarVersion", cedarVersion);
+            BUG_REGISTRY.storeIssue(directory, issue);
+            return new IssueOutcome("NOT_REPRODUCED", observed, false);
+        }
+
+        BugEvidence evidence = evidence(bug, statements, detection, signature.get(), cedarVersion);
+        Triage triage = BUG_REGISTRY.triage(directory);
+        if (triage == null || (!triage.isManual() && Boolean.getBoolean("bugRegistry.retriage"))) {
+            triage = newTriage().triage(evidence);
+            BUG_REGISTRY.storeTriage(directory, triage);
+        }
+        boolean file = triage.verdict() == Triage.Verdict.BUG
+                || (triage.verdict() == Triage.Verdict.UNSURE && Boolean.getBoolean("bugRegistry.issueUnsure"));
+        if (!file) {
+            BUG_REGISTRY.storeIssue(directory, Map.of("status", "NOT_FILED", "verdict", triage.verdict().name()));
+            return new IssueOutcome(triage.verdict().name(), triage.source() + ": " + triage.reason(), false);
+        }
+
+        IssueReport report = IssueReport.of(evidence, triage);
+        try {
+            Files.writeString(directory.resolve("issue.md"), "# " + report.title() + "\n\n" + report.body());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        String token = System.getenv("GITHUB_TOKEN");
+        String repository = LlmClients.setting("github.repo", "");
+        if (token == null || token.isBlank() || Boolean.getBoolean("github.dryRun")) {
+            BUG_REGISTRY.storeIssue(directory, Map.of("status", "DRY_RUN", "title", report.title()));
+            return new IssueOutcome("DRY_RUN", report.title() + " -> " + directory.resolve("issue.md"), true);
+        }
+        GithubIssues github = new GithubIssues(repository, token);
+        Optional<GithubIssues.Issue> existing = github.findBySignature(bug.signatureId());
+        List<String> labels = IssueReport.labels(
+                Arrays.stream(LlmClients.setting("github.labels", "").split(",")).map(String::strip).toList(),
+                bug.kind());
+        GithubIssues.Issue issue = existing.orElseGet(() -> github.create(report.title(), report.body(), labels));
+        String status = existing.isPresent() ? "EXISTING" : "CREATED";
+        Map<String, Object> meta = new LinkedHashMap<>();
+        meta.put("status", status);
+        meta.put("repository", github.repository());
+        meta.put("number", issue.number());
+        meta.put("url", issue.url());
+        meta.put("title", report.title());
+        meta.put("cedarVersion", cedarVersion);
+        BUG_REGISTRY.storeIssue(directory, meta);
+        System.out.println(bug.signatureId() + ": issue " + status + " " + issue.url());
+        return new IssueOutcome(status, issue.url(), true);
+    }
+
+    private static BugEvidence evidence(BugRegistry.RegisteredBug bug, List<String> statements, Detection detection,
+                                        BugSignature signature, String cedarVersion) {
+        MigrationResult failed = switch (bug.kind()) {
+            case CEDAR_FAILURE -> detection.cedar();
+            case POSTGRES_ONLY_FAILURE -> detection.postgres();
+            case STATE_MISMATCH -> null;
+        };
+        int migrations = BUG_REGISTRY.meta(bug.directory()).path("hitCount").asInt(1);
+        return new BugEvidence(bug.signatureId(), bug.kind(), bug.canonical(), statements,
+                failed == null ? null : failed.sqlState(),
+                failed == null ? null : failed.errorMessage(),
+                failed == null ? null : failed.failedStatement(),
+                failed == null ? signature.evidence(detection.diff()) : null,
+                cedarVersion, migrations);
+    }
+
+    private String cedarVersion() {
+        try {
+            return cedarTemplate.getJdbcTemplate().queryForObject("SELECT version()", String.class);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Rules plus the configured LLM, unless {@code -DbugRegistry.triageLlm=false} or the LLM can't be created. */
+    private static BugTriage newTriage() {
+        if ("false".equalsIgnoreCase(System.getProperty("bugRegistry.triageLlm"))) {
+            return new BugTriage(KNOWN_LIMITATIONS, null, null);
+        }
+        try {
+            LlmClient client = LlmClients.fromConfiguration();
+            return new BugTriage(KNOWN_LIMITATIONS, client, client.defaultModel());
+        } catch (RuntimeException e) {
+            System.out.println("LLM triage unavailable, using rules only: " + e.getMessage());
+            return new BugTriage(KNOWN_LIMITATIONS, null, null);
+        }
+    }
+
+    /**
+     * Reduced bugs (status DONE) without a GitHub issue. Bugs already triaged as KNOWN_LIMITATION are skipped without
+     * starting containers, unless {@code -DbugRegistry.retriage=true} (manual verdicts are always respected).
+     */
+    static Stream<String> provideBugsForIssues() {
+        String only = System.getProperty("bugRegistry.only", "");
+        boolean retriage = Boolean.getBoolean("bugRegistry.retriage");
+        return ISSUE_PROGRESS.track(BUG_REGISTRY.list().stream()
+                .filter(bug -> bug.signatureId().contains(only))
+                .filter(bug -> BugRegistry.STATUS_DONE.equals(bug.status()))
+                .filter(bug -> Files.exists(bug.directory().resolve(BugRegistry.REPRODUCER_FILE)))
+                .filter(bug -> !BUG_REGISTRY.meta(bug.directory()).path("issue").has("number"))
+                .filter(bug -> {
+                    Triage triage = BUG_REGISTRY.triage(bug.directory());
+                    return triage == null || triage.verdict() != Triage.Verdict.KNOWN_LIMITATION
+                            || (retriage && !triage.isManual());
+                })
+                .map(BugRegistry.RegisteredBug::signatureId));
     }
 
     /** Short summary of a reduction for the progress lines. */

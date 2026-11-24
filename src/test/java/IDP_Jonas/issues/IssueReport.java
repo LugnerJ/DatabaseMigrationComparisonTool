@@ -1,0 +1,148 @@
+package IDP_Jonas.issues;
+
+import IDP_Jonas.bugs.BugEvidence;
+import IDP_Jonas.bugs.BugSignature;
+import IDP_Jonas.bugs.StatementType;
+import IDP_Jonas.bugs.Triage;
+
+import java.util.List;
+
+/**
+ * Title and Markdown body of the GitHub issue for one bug: summary, reproducer, the error (or catalog difference) it
+ * produces, environment and signature. The body ends with a hidden marker that identifies the bug, so an existing
+ * issue is found again even if meta.json lost its link.
+ */
+public record IssueReport(String title, String body) {
+
+    private static final int MAX_TITLE = 120;
+    /** GitHub allows 65536 characters per body; leave room for the rest of the text. */
+    private static final int MAX_BLOCK = 20_000;
+
+    public static String marker(String signatureId) {
+        return "<!-- bug-signature: " + signatureId + " -->";
+    }
+
+    public static IssueReport of(BugEvidence evidence, Triage triage) {
+        return new IssueReport(title(evidence, triage), body(evidence, triage));
+    }
+
+    static String title(BugEvidence evidence, Triage triage) {
+        if (triage != null && triage.title() != null && !triage.title().isBlank()) {
+            return abbreviate(triage.title().strip());
+        }
+        return abbreviate(defaultTitle(evidence));
+    }
+
+    /** A title built from the evidence alone, for verdicts by rule or without an LLM title. */
+    static String defaultTitle(BugEvidence evidence) {
+        return switch (evidence.kind()) {
+            case CEDAR_FAILURE -> StatementType.of(evidence.failedStatement()) + " fails on CedarDB: "
+                    + evidence.errorFirstLine();
+            case POSTGRES_ONLY_FAILURE -> "CedarDB accepts " + StatementType.of(evidence.failedStatement())
+                    + " that PostgreSQL rejects: " + evidence.errorFirstLine();
+            case STATE_MISMATCH -> {
+                String[] parts = evidence.canonical().split("\\|", -1);
+                String table = parts.length > 1 ? parts[1] : "catalog";
+                String diffKind = parts.length > 2 ? parts[2] : "";
+                String columns = parts.length > 3 && !parts[3].isEmpty() ? "." + parts[3] : "";
+                String last = evidence.statements().isEmpty() ? "migration"
+                        : StatementType.of(evidence.statements().get(evidence.statements().size() - 1));
+                yield table + columns + " differs from PostgreSQL after " + last + " (" + switch (diffKind) {
+                    case "MISSING_ROWS" -> "rows missing in CedarDB";
+                    case "EXTRA_ROWS" -> "extra rows in CedarDB";
+                    case "VALUE_DIFF" -> "different values";
+                    case "QUERY_FAILED" -> "catalog query fails";
+                    default -> diffKind.toLowerCase();
+                } + ")";
+            }
+        };
+    }
+
+    static String body(BugEvidence evidence, Triage triage) {
+        StringBuilder body = new StringBuilder();
+        if (triage != null && triage.summary() != null) {
+            body.append(triage.summary().strip()).append("\n\n");
+        }
+        body.append(switch (evidence.kind()) {
+            case CEDAR_FAILURE -> "CedarDB fails on this script, PostgreSQL 16 runs every statement successfully.";
+            case POSTGRES_ONLY_FAILURE -> "PostgreSQL 16 rejects the last statement of this script, CedarDB accepts it.";
+            case STATE_MISMATCH -> "Both PostgreSQL 16 and CedarDB run this script successfully, but the system "
+                    + "catalog differs afterwards.";
+        }).append("\n\n");
+
+        body.append("## Reproducer\n\n").append(fence("sql", evidence.reproducerSql())).append('\n');
+
+        switch (evidence.kind()) {
+            case CEDAR_FAILURE -> body.append("## Error (CedarDB)\n\n")
+                    .append(errorBlock(evidence))
+                    .append("\nPostgreSQL 16: all ").append(evidence.statements().size())
+                    .append(evidence.statements().size() == 1 ? " statement succeeds.\n\n" : " statements succeed.\n\n");
+            case POSTGRES_ONLY_FAILURE -> body.append("## Error (PostgreSQL 16)\n\n")
+                    .append(errorBlock(evidence))
+                    .append("\nCedarDB: all statements succeed.\n\n");
+            case STATE_MISMATCH -> body.append("## Catalog difference\n\n")
+                    .append("`postgres` is the expected value, `cedar` the actual one.\n\n")
+                    .append(fence("", evidence.diff())).append('\n');
+        }
+
+        body.append("## Environment\n\n")
+                .append("- CedarDB: ").append(evidence.cedarVersion() == null ? "`cedardb/cedardb` (latest image)"
+                        : "`" + evidence.cedarVersion().strip() + "`").append('\n')
+                .append("- PostgreSQL: `postgres:16-alpine`\n")
+                .append("- Each statement runs in autocommit mode on a fresh database.\n\n");
+
+        body.append("<details><summary>Detection details</summary>\n\n")
+                .append("- Signature: `").append(evidence.canonical()).append("`\n")
+                .append("- Bug id: `").append(evidence.signatureId()).append("`\n")
+                .append("- Hit by ").append(evidence.migrations()).append(" generated migration(s)\n");
+        if (triage != null) {
+            body.append("- Triage (").append(triage.source()).append("): ").append(triage.reason()).append('\n');
+        }
+        body.append("\n</details>\n\n").append(marker(evidence.signatureId())).append('\n');
+        return body.toString();
+    }
+
+    private static String errorBlock(BugEvidence evidence) {
+        String text = "[" + evidence.sqlState() + "] " + evidence.errorMessage().strip();
+        if (evidence.failedStatement() != null) {
+            int index = evidence.statements().indexOf(evidence.failedStatement());
+            String which = index < 0 ? "" : " (statement " + (index + 1) + " of " + evidence.statements().size() + ")";
+            text += "\n\nFailing statement" + which + ":\n" + evidence.failedStatement().strip();
+        }
+        return fence("", text);
+    }
+
+    /** A code block whose fence is longer than any backtick run inside the text. */
+    private static String fence(String language, String text) {
+        String content = text == null ? "" : text;
+        if (content.length() > MAX_BLOCK) {
+            content = content.substring(0, MAX_BLOCK) + "\n... (truncated)";
+        }
+        int longest = 0;
+        int run = 0;
+        for (char c : content.toCharArray()) {
+            run = c == '`' ? run + 1 : 0;
+            longest = Math.max(longest, run);
+        }
+        String ticks = "`".repeat(Math.max(3, longest + 1));
+        return ticks + language + "\n" + content.stripTrailing() + "\n" + ticks + "\n";
+    }
+
+    private static String abbreviate(String title) {
+        String oneLine = title.replaceAll("\\s+", " ").strip();
+        return oneLine.length() <= MAX_TITLE ? oneLine : oneLine.substring(0, MAX_TITLE - 3).stripTrailing() + "...";
+    }
+
+    /** Labels for the issue: the configured ones plus one for the kind of bug. */
+    public static List<String> labels(List<String> configured, BugSignature.Kind kind) {
+        String kindLabel = switch (kind) {
+            case CEDAR_FAILURE -> "cedar-error";
+            case POSTGRES_ONLY_FAILURE -> "postgres-only-error";
+            case STATE_MISMATCH -> "catalog-mismatch";
+        };
+        return java.util.stream.Stream.concat(configured.stream(), java.util.stream.Stream.of(kindLabel))
+                .filter(label -> !label.isBlank())
+                .distinct()
+                .toList();
+    }
+}

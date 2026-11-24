@@ -1,0 +1,25 @@
+# Error messages of CedarDB that mean "this PostgreSQL feature is not there (yet)", not "this is a bug".
+# A Cedar failure whose error matches one of these patterns gets no GitHub issue (verdict KNOWN_LIMITATION).
+#
+# One Java regex per line, matched (find, case-insensitive) against the first line of Cedar's error message.
+# Lines starting with # are comments. Everything the patterns don't catch goes to the LLM triage, so keep them strict:
+# a pattern that is too broad hides real bugs.
+#
+# Besides these patterns, KnownLimitations has two built-in rules:
+#   - SQLSTATE 0A000 (feature_not_supported) is always a known limitation;
+#   - 'type "x" does not exist' is one, unless the reproducer creates x itself (CREATE TYPE / DOMAIN).
+
+# "not implemented yet", "not yet implemented", "has not been implemented", "not supported", "not yet supported", ...
+\bnot\s+(?:yet\s+)?(?:been\s+)?(?:implemented|supported)\b
+\b(?:unimplemented|unsupported)\b
+\bno\s+support\s+for\b
+\bcurrently\s+(?:only|not)\b
+
+# a PostgreSQL built-in function or overload Cedar does not have (the reproducer runs on PostgreSQL, so it exists there)
+\bunknown function or overload\b
+
+# missing procedural languages, system catalogs and statistics views
+\blanguage "[^"]*" does not exist
+\brelation "(?:pg_catalog\.)?pg_[^"]*" does not exist
+\brelation "information_schema\.[^"]*" does not exist
+\bfunction pg_\w+\([^)]*\) does not exist
