@@ -10,9 +10,9 @@
   },
   "firstMigration" : "V20260813_123426__.sql",
   "firstSeen" : "2026-11-16T13:06:56.015845954Z",
-  "lastSeen" : "2026-11-16T13:06:56.015845954Z",
-  "hitCount" : 1,
-  "migrations" : [ "V20260813_123426__.sql" ],
+  "lastSeen" : "2026-11-24T20:40:41.566929Z",
+  "hitCount" : 2,
+  "migrations" : [ "V20260813_123426__.sql", "V20261117_144921_3__.sql" ],
   "details" : "pg_attribute: 0 missing in Cedar, 0 extra in Cedar, 3 with different values\n  ~ [attnotnull] in {nspname=public, relname=archive_employees, attnum=1, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n      attnotnull: postgres=false, cedar=true\n  ~ [attnotnull] in {nspname=public, relname=archive_projects, attnum=1, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n      attnotnull: postgres=false, cedar=true\n  ~ [attnotnull] in {nspname=public, relname=archive_projects, attnum=2, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n      attnotnull: postgres=false, cedar=true\n",
   "reduction" : {
     "status" : "REDUCED",

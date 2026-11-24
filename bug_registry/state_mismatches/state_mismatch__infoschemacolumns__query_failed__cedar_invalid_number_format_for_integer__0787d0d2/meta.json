@@ -1,0 +1,51 @@
+{
+  "signatureId" : "state_mismatch__infoschemacolumns__query_failed__cedar_invalid_number_format_for_integer__0787d0d2",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|infoSchemaColumns|QUERY_FAILED|cedar: invalid number format for integer: no digits found in \"?\"",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "infoSchemaColumns",
+    "diffKind" : "QUERY_FAILED",
+    "columns" : [ "cedar: invalid number format for integer: no digits found in \"?\"" ]
+  },
+  "firstMigration" : "V20260702_192643__.sql",
+  "firstSeen" : "2026-11-24T19:00:22.069166Z",
+  "lastSeen" : "2026-11-24T22:11:32.467531Z",
+  "hitCount" : 30,
+  "migrations" : [ "V20260702_192643__.sql", "V20260720_133042__.sql", "V20260712_155230__.sql", "V20260813_133624__.sql", "V20260820_173826__.sql", "V20260918_134650__.sql", "V20260918_135129__.sql", "V20260918_135421__.sql", "V20260918_140945__.sql", "V20260918_190404__.sql", "V20260918_193707__.sql", "V20261117_144940__.sql", "V20261117_145005_3__.sql", "V20261117_145136_2__.sql", "V20261117_150017_3__.sql", "V20261117_150037__.sql", "V20261117_151029__.sql", "V20261117_151127__.sql", "V20261117_151216__.sql", "V20261117_151705__.sql", "V20261117_152032__.sql", "V20261117_152108__.sql", "V20261117_152233__.sql", "V20261117_152256_3__.sql", "V20261117_152322__.sql", "V20261117_152438_2__.sql", "V20261117_152452_2__.sql", "V20261117_152516__.sql", "V20261117_152844__.sql", "V20260711_152031__.sql" ],
+  "details" : "infoSchemaColumns: query failed in cedar: ERROR: invalid number format for integer: no digits found in \"INTERVAL\"\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 45,
+    "reproducerStatements" : 1,
+    "originalLength" : 8594,
+    "reproducerLength" : 56,
+    "oracleRuns" : 23,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 45 -> 14 statements", "c. round 1: 14 -> 1 statements", "d. statement 1: columns and constraints of CREATE TABLE 19 -> 1", "d. statement 1: clauses of column average_lead_time 2 -> 0", "d. round 1: 823 -> 57 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 57 -> 57 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 416,
+    "reducedAt" : "2026-11-24T19:07:18.805853Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB accepts CREATE TABLE with an INTERVAL column, so it supports the type, but its information_schema.columns query then fails with an internal integer-parsing error on the type name. That is an internal error for a supported feature, not a deliberate rejection.",
+    "title" : "information_schema.columns query fails for table with INTERVAL column",
+    "summary" : "After CREATE TABLE products (average_lead_time INTERVAL) succeeds, querying information_schema.columns fails with 'invalid number format for integer: no digits found in \"INTERVAL\"'. PostgreSQL returns the column metadata normally. The catalog code appears to parse the INTERVAL type name as a number.",
+    "triagedAt" : "2026-11-24T19:07:57.037289Z"
+  },
+  "issue" : {
+    "status" : "DRY_RUN",
+    "title" : "information_schema.columns query fails for table with INTERVAL column",
+    "updatedAt" : "2026-11-24T19:07:57.238423Z"
+  }
+}

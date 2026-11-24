@@ -10,9 +10,9 @@
   },
   "firstMigration" : "V20260813_133214__.sql",
   "firstSeen" : "2026-11-16T12:50:33.872975418Z",
-  "lastSeen" : "2026-11-23T15:58:26.551504Z",
-  "hitCount" : 11,
-  "migrations" : [ "V20260813_133214__.sql", "V20260918_133444__.sql", "V20260918_133740__.sql", "V20260918_134029__.sql", "V20260813_115432__.sql", "V20260929_124627__.sql", "V20260929_114725__.sql", "V20260918_140702__.sql", "V20260918_140219__.sql", "V20260918_135038__.sql", "V20261117_152037_2__.sql" ],
+  "lastSeen" : "2026-11-24T22:05:38.625885Z",
+  "hitCount" : 37,
+  "migrations" : [ "V20260813_133214__.sql", "V20260918_133444__.sql", "V20260918_133740__.sql", "V20260918_134029__.sql", "V20260813_115432__.sql", "V20260929_124627__.sql", "V20260929_114725__.sql", "V20260918_140702__.sql", "V20260918_140219__.sql", "V20260918_135038__.sql", "V20261117_152037_2__.sql", "V20261117_144823_6__.sql", "V20261117_144849__.sql", "V20261117_144902_2__.sql", "V20261117_144859__.sql", "V20261117_145112__.sql", "V20261117_145529__.sql", "V20261117_145559__.sql", "V20261117_145616__.sql", "V20261117_150713__.sql", "V20261117_150959_2__.sql", "V20261117_151036__.sql", "V20261117_151059__.sql", "V20261117_151312_4__.sql", "V20261117_151323__.sql", "V20261117_151345__.sql", "V20261117_151347_3__.sql", "V20261117_151434__.sql", "V20261117_151528__.sql", "V20261117_151546_2__.sql", "V20261117_151914__.sql", "V20261117_152117_2__.sql", "V20261117_152144_2__.sql", "V20261117_152228_2__.sql", "V20261117_152354_2__.sql", "V20261117_152725__.sql", "V20261117_152928__.sql" ],
   "details" : "InfoSchemaElementTypes: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [data_type, udt_name] in {object_catalog=postgres, object_schema=public, object_name=tasks, object_type=TABLE, collection_type_identifier=10, data_type=character varying, character_maximum_length=null, character_octet_length=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, collation_catalog=null, collation_schema=null, collation_name=null, numeric_precision_radix=null, datetime_precision=null, interval_type=null, interval_precision=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=varchar, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=a10}\n      data_type: postgres=character varying, cedar=text\n      udt_name: postgres=varchar, cedar=text\n",
   "reduction" : {
     "status" : "REDUCED",

@@ -10,9 +10,9 @@
   },
   "firstMigration" : "V20260929_115420__.sql",
   "firstSeen" : "2026-11-16T12:44:03.364766765Z",
-  "lastSeen" : "2026-11-16T14:59:21.624362866Z",
-  "hitCount" : 18,
-  "migrations" : [ "V20260929_115420__.sql", "V20260813_133832__.sql", "V20260820_182531__.sql", "V20260929_120549__.sql", "V20261001_110048__.sql", "V20260702_191219__.sql", "V20260923_093518__.sql", "V20260923_093135__.sql", "V20261001_101849__.sql", "V20260929_115459__.sql", "V20260929_130303__.sql", "V20260929_134125__.sql", "V20261001_102737__.sql", "V20260929_121932__.sql", "V20260929_140431__.sql", "V20260929_111651__.sql", "V20260720_162514__.sql", "V20260929_134932__.sql" ],
+  "lastSeen" : "2026-11-24T22:07:27.146381Z",
+  "hitCount" : 21,
+  "migrations" : [ "V20260929_115420__.sql", "V20260813_133832__.sql", "V20260820_182531__.sql", "V20260929_120549__.sql", "V20261001_110048__.sql", "V20260702_191219__.sql", "V20260923_093518__.sql", "V20260923_093135__.sql", "V20261001_101849__.sql", "V20260929_115459__.sql", "V20260929_130303__.sql", "V20260929_134125__.sql", "V20261001_102737__.sql", "V20260929_121932__.sql", "V20260929_140431__.sql", "V20260929_111651__.sql", "V20260720_162514__.sql", "V20260929_134932__.sql", "V20261117_145314__.sql", "V20261117_151300__.sql", "V20261117_153033__.sql" ],
   "details" : "Statement 59 of 62 failed [2BP01]: ERROR: cannot add column to table \"products\" because other objects depend on it\n  Detail: warehouse_inventory_status_view depends on it\ncustomer_sales_analytics_view depends on it\nThe error occurred during: ALTER TABLE products ADD COLUMN is_discontinued BOOLEAN DEFAULT FALSE;\n  Hint: Use DROP ... CASCADE to drop the dependent objects too.\nALTER TABLE products ADD COLUMN is_discontinued BOOLEAN DEFAULT FALSE",
   "reduction" : {
     "status" : "REDUCED",
