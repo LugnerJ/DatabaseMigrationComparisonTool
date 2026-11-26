@@ -1,0 +1,470 @@
+DROP TABLE IF EXISTS project_tasks;
+DROP TABLE IF EXISTS project_members;
+DROP TABLE IF EXISTS projects;
+DROP TABLE IF EXISTS users;
+DROP USER IF EXISTS service_app;
+CREATE USER service_app WITH PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE TABLE users (
+    user_id SERIAL PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL UNIQUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT TRUE,
+    profile_data TEXT,
+    phone_number TEXT,
+    last_login TIMESTAMP WITH TIME ZONE,
+    failed_attempts INTEGER DEFAULT 0,
+    locked_until TIMESTAMP WITH TIME ZONE
+);
+CREATE TABLE projects (
+    project_id SERIAL PRIMARY KEY,
+    owner_id INTEGER REFERENCES users(user_id),
+    project_name TEXT NOT NULL,
+    description TEXT,
+    budget NUMERIC(15, 2),
+    start_date DATE,
+    end_date DATE,
+    is_public BOOLEAN DEFAULT FALSE,
+    department_code TEXT,
+    priority_level INTEGER DEFAULT 1,
+    status_label TEXT DEFAULT 'planning'
+);
+CREATE TABLE project_members (
+    membership_id SERIAL PRIMARY KEY,
+    project_id INTEGER REFERENCES projects(project_id),
+    user_id INTEGER REFERENCES users(user_id),
+    role_name TEXT,
+    joined_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    access_level INTEGER DEFAULT 1
+);
+CREATE TABLE project_tasks (
+    task_id SERIAL PRIMARY KEY,
+    project_id INTEGER REFERENCES projects(project_id),
+    assignee_id INTEGER REFERENCES users(user_id),
+    task_title TEXT NOT NULL,
+    details TEXT,
+    due_date TIMESTAMP WITH TIME ZONE,
+    estimated_hours INTEGER,
+    actual_hours INTEGER,
+    completion_percentage INTEGER DEFAULT 0,
+    is_milestone BOOLEAN DEFAULT FALSE,
+    category_tag TEXT,
+    notes TEXT,
+    created_by INTEGER REFERENCES users(user_id),
+    updated_at TIMESTAMP WITH TIME ZONE
+);
+GRANT SELECT, INSERT, UPDATE ON users TO service_app;
+GRANT SELECT, INSERT, UPDATE ON projects TO service_app;
+GRANT SELECT, INSERT, UPDATE ON project_members TO service_app;
+GRANT SELECT, INSERT, UPDATE ON project_tasks TO service_app;
+INSERT INTO users (username, email) VALUES ('admin_user', 'admin@example.com');
+INSERT INTO projects (owner_id, project_name, budget) VALUES (1, 'Legacy Migration', 50000.00);
+INSERT INTO project_members (project_id, user_id, role_name) VALUES (1, 1, 'Lead');
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Schema Design', 20);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Data Migration', 40);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Security Audit', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'User Testing', 30);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Documentation', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Final Review', 15);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Deployment', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Monitoring', 50);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Training', 20);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Support', 100);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Optimization', 25);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Refactoring', 45);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Backup Setup', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Latency Tests', 15);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'API Integration', 60);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Dashboard Creation', 35);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Bug Fixing', 20);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Log Configuration', 8);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Network Setup', 12);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'SSL Renewal', 2);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Cloud Scaling', 20);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Resource Review', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Clean Up', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Archive Logs', 3);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Final Archiving', 2);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Data Validation', 25);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Sanitization', 15);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Constraint Review', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Index Tuning', 20);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Query Analysis', 30);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Explain Plans', 15);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Cache Strategy', 20);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Redis Setup', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Session Store', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Auth Module', 40);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'User Roles', 20);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Audit Trails', 15);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Permissions', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Email Alerts', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Notification Svc', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Queue Processor', 25);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Worker Nodes', 15);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Load Balancer', 20);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Storage Sync', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Backup Logic', 15);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Restore Script', 15);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Failover Tests', 20);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Site Health', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Uptime Monitor', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Analytics', 40);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Reporting Tool', 30);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Export PDF', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'CSV Export', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'UI Components', 50);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Design Tokens', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Style Guide', 15);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Accessibility', 20);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Unit Testing', 40);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Integration Tests', 30);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Load Testing', 25);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Stress Testing', 20);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Acceptance Test', 30);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Release Prep', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Version Bump', 1);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Change Log', 2);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Tag Release', 1);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Deploy Prod', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Smoke Test', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Hotfix Queue', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Tech Debt Ref', 20);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Code Review', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'PR Merging', 2);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Git Hook Config', 3);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'CI/CD Pipeline', 25);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Artifact Build', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Containerization', 20);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Kubernetes Conf', 30);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Secret Mgmt', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Env Var Setup', 2);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Key Rotation', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Audit Logging', 15);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'IP Filtering', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Rate Limiting', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'DDoS Mitigation', 15);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Firewall Rules', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Proxy Setup', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Domain Mapping', 2);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'SEO Setup', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Analytics Tagging', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Consent Banners', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Privacy Policy', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'T&C Page', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Contact Form', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'FAQ Page', 5);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Search Index', 15);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Data Export API', 20);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Webhook Endpoints', 25);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'API Auth Logic', 30);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'Documentation Sync', 10);
+INSERT INTO project_tasks (project_id, task_title, estimated_hours) VALUES (1, 'End of Project', 5);
+ALTER TABLE users ADD COLUMN last_updated TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE projects ADD COLUMN version_number INTEGER DEFAULT 1;
+ALTER TABLE project_tasks ADD COLUMN is_flagged BOOLEAN DEFAULT FALSE;
+ALTER TABLE project_members ADD COLUMN is_deleted BOOLEAN DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN preferred_language TEXT DEFAULT 'en';
+ALTER TABLE projects ADD COLUMN visibility_mode TEXT DEFAULT 'private';
+ALTER TABLE project_tasks ADD COLUMN priority_score INTEGER DEFAULT 0;
+ALTER TABLE project_members ADD COLUMN department_id INTEGER;
+ALTER TABLE users ADD COLUMN biometric_id TEXT;
+ALTER TABLE projects ADD COLUMN archive_status BOOLEAN DEFAULT FALSE;
+ALTER TABLE project_tasks ADD COLUMN task_metadata TEXT;
+ALTER TABLE project_members ADD COLUMN security_clearance INTEGER DEFAULT 0;
+ALTER TABLE users ADD COLUMN sync_token TEXT;
+ALTER TABLE projects ADD COLUMN maintenance_window TEXT;
+ALTER TABLE project_tasks ADD COLUMN parent_task_id INTEGER;
+ALTER TABLE project_members ADD COLUMN emergency_contact TEXT;
+ALTER TABLE users ADD COLUMN referral_code TEXT;
+ALTER TABLE projects ADD COLUMN region_code TEXT;
+ALTER TABLE project_tasks ADD COLUMN impact_score INTEGER DEFAULT 0;
+ALTER TABLE project_members ADD COLUMN last_activity TIMESTAMP WITH TIME ZONE;
+ALTER TABLE users ADD COLUMN account_tier TEXT DEFAULT 'free';
+ALTER TABLE projects ADD COLUMN funding_source TEXT;
+ALTER TABLE project_tasks ADD COLUMN dependency_list TEXT;
+ALTER TABLE project_members ADD COLUMN assignment_count INTEGER DEFAULT 0;
+ALTER TABLE users ADD COLUMN login_ip_history TEXT;
+ALTER TABLE projects ADD COLUMN internal_id TEXT;
+ALTER TABLE project_tasks ADD COLUMN effort_estimate_days INTEGER DEFAULT 0;
+ALTER TABLE project_members ADD COLUMN shift_id INTEGER;
+ALTER TABLE users ADD COLUMN theme_preference TEXT;
+ALTER TABLE projects ADD COLUMN tag_list TEXT;
+ALTER TABLE project_tasks ADD COLUMN recurrence_rule TEXT;
+ALTER TABLE project_members ADD COLUMN badge_count INTEGER DEFAULT 0;
+ALTER TABLE users ADD COLUMN status_message TEXT;
+ALTER TABLE projects ADD COLUMN risk_level TEXT;
+ALTER TABLE project_tasks ADD COLUMN checklist_data TEXT;
+ALTER TABLE project_members ADD COLUMN direct_manager_id INTEGER;
+ALTER TABLE users ADD COLUMN notification_settings TEXT;
+ALTER TABLE projects ADD COLUMN billing_cycle TEXT;
+ALTER TABLE project_tasks ADD COLUMN estimated_cost NUMERIC(10, 2);
+ALTER TABLE project_members ADD COLUMN location_code TEXT;
+ALTER TABLE users ADD COLUMN social_links TEXT;
+ALTER TABLE projects ADD COLUMN compliance_flag BOOLEAN DEFAULT FALSE;
+ALTER TABLE project_tasks ADD COLUMN external_reference TEXT;
+ALTER TABLE project_members ADD COLUMN performance_rating INTEGER DEFAULT 0;
+ALTER TABLE users ADD COLUMN mfa_enabled BOOLEAN DEFAULT FALSE;
+ALTER TABLE projects ADD COLUMN launch_date TIMESTAMP WITH TIME ZONE;
+ALTER TABLE project_tasks ADD COLUMN color_code TEXT;
+ALTER TABLE project_members ADD COLUMN employment_type TEXT;
+ALTER TABLE users ADD COLUMN api_key_hash TEXT;
+ALTER TABLE projects ADD COLUMN regulatory_id TEXT;
+ALTER TABLE project_tasks ADD COLUMN archive_date TIMESTAMP WITH TIME ZONE;
+ALTER TABLE project_members ADD COLUMN team_id INTEGER;
+ALTER TABLE users ADD COLUMN terms_accepted_date TIMESTAMP WITH TIME ZONE;
+ALTER TABLE projects ADD COLUMN stakeholder_list TEXT;
+ALTER TABLE project_tasks ADD COLUMN is_recurring BOOLEAN DEFAULT FALSE;
+ALTER TABLE project_members ADD COLUMN office_location TEXT;
+ALTER TABLE users ADD COLUMN recovery_email TEXT;
+ALTER TABLE projects ADD COLUMN access_logs TEXT;
+ALTER TABLE project_tasks ADD COLUMN complexity_factor INTEGER DEFAULT 1;
+ALTER TABLE project_members ADD COLUMN clearance_level INTEGER DEFAULT 1;
+ALTER TABLE users ADD COLUMN security_questions TEXT;
+ALTER TABLE projects ADD COLUMN project_logo_url TEXT;
+ALTER TABLE project_tasks ADD COLUMN source_branch TEXT;
+ALTER TABLE project_members ADD COLUMN skill_tags TEXT;
+ALTER TABLE users ADD COLUMN session_timeout_mins INTEGER DEFAULT 30;
+ALTER TABLE projects ADD COLUMN client_contact_info TEXT;
+ALTER TABLE project_tasks ADD COLUMN verification_status TEXT;
+ALTER TABLE project_members ADD COLUMN mentor_user_id INTEGER;
+ALTER TABLE users ADD COLUMN display_name TEXT;
+ALTER TABLE projects ADD COLUMN server_cluster_id INTEGER;
+ALTER TABLE project_tasks ADD COLUMN test_coverage_pct INTEGER DEFAULT 0;
+ALTER TABLE project_members ADD COLUMN work_anniversary DATE;
+ALTER TABLE users ADD COLUMN avatar_url TEXT;
+ALTER TABLE projects ADD COLUMN contract_id TEXT;
+ALTER TABLE project_tasks ADD COLUMN story_points INTEGER DEFAULT 0;
+ALTER TABLE project_members ADD COLUMN manager_feedback TEXT;
+ALTER TABLE users ADD COLUMN last_password_change TIMESTAMP WITH TIME ZONE;
+ALTER TABLE projects ADD COLUMN deployment_env TEXT;
+ALTER TABLE project_tasks ADD COLUMN ticket_number TEXT;
+ALTER TABLE project_members ADD COLUMN availability_status TEXT;
+ALTER TABLE users ADD COLUMN audit_log_active BOOLEAN DEFAULT TRUE;
+ALTER TABLE projects ADD COLUMN storage_bucket_name TEXT;
+ALTER TABLE project_tasks ADD COLUMN peer_review_required BOOLEAN DEFAULT TRUE;
+ALTER TABLE project_members ADD COLUMN team_lead_id INTEGER;
+ALTER TABLE users ADD COLUMN data_export_requested BOOLEAN DEFAULT FALSE;
+ALTER TABLE projects ADD COLUMN log_retention_days INTEGER DEFAULT 30;
+ALTER TABLE project_tasks ADD COLUMN code_review_score INTEGER DEFAULT 0;
+ALTER TABLE project_members ADD COLUMN remote_work_eligibility BOOLEAN DEFAULT TRUE;
+ALTER TABLE users ADD COLUMN is_bot_account BOOLEAN DEFAULT FALSE;
+ALTER TABLE projects ADD COLUMN project_lead_id INTEGER;
+ALTER TABLE project_tasks ADD COLUMN security_scan_passed BOOLEAN DEFAULT FALSE;
+ALTER TABLE project_members ADD COLUMN contract_end_date DATE;
+ALTER TABLE users ADD COLUMN data_privacy_consent BOOLEAN DEFAULT TRUE;
+ALTER TABLE projects ADD COLUMN parent_project_id INTEGER;
+ALTER TABLE project_tasks ADD COLUMN dependency_id INTEGER;
+ALTER TABLE project_members ADD COLUMN payroll_id TEXT;
+ALTER TABLE users ADD COLUMN is_premium BOOLEAN DEFAULT FALSE;
+ALTER TABLE projects ADD COLUMN feature_set_id INTEGER;
+ALTER TABLE project_tasks ADD COLUMN sprint_id INTEGER;
+ALTER TABLE project_members ADD COLUMN access_expiry_date TIMESTAMP WITH TIME ZONE;
+ALTER TABLE users ADD COLUMN last_security_audit TIMESTAMP WITH TIME ZONE;
+ALTER TABLE projects ADD COLUMN integration_key TEXT;
+ALTER TABLE project_tasks ADD COLUMN acceptance_criteria TEXT;
+ALTER TABLE project_members ADD COLUMN onboarded_date DATE;
+ALTER TABLE users ADD COLUMN organization_id INTEGER;
+ALTER TABLE projects ADD COLUMN default_view_type TEXT;
+ALTER TABLE project_tasks ADD COLUMN verification_user_id INTEGER;
+ALTER TABLE project_members ADD COLUMN security_training_completed BOOLEAN DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN usage_limit_exceeded BOOLEAN DEFAULT FALSE;
+ALTER TABLE projects ADD COLUMN workflow_template_id INTEGER;
+ALTER TABLE project_tasks ADD COLUMN custom_field_data TEXT;
+ALTER TABLE project_members ADD COLUMN clearance_expiration DATE;
+ALTER TABLE users ADD COLUMN geo_location_restricted BOOLEAN DEFAULT FALSE;
+ALTER TABLE projects ADD COLUMN cache_duration_secs INTEGER DEFAULT 60;
+ALTER TABLE project_tasks ADD COLUMN task_history_log TEXT;
+ALTER TABLE project_members ADD COLUMN security_badge_id TEXT;
+ALTER TABLE users ADD COLUMN is_email_verified BOOLEAN DEFAULT FALSE;
+ALTER TABLE projects ADD COLUMN max_concurrent_users INTEGER DEFAULT 100;
+ALTER TABLE project_tasks ADD COLUMN qa_owner_id INTEGER;
+ALTER TABLE project_members ADD COLUMN office_desk_number TEXT;
+ALTER TABLE users ADD COLUMN verification_token TEXT;
+ALTER TABLE projects ADD COLUMN custom_notification_rules TEXT;
+ALTER TABLE project_tasks ADD COLUMN estimated_finish_date TIMESTAMP WITH TIME ZONE;
+ALTER TABLE project_members ADD COLUMN emergency_contact_phone TEXT;
+ALTER TABLE users ADD COLUMN timezone_offset TEXT;
+ALTER TABLE projects ADD COLUMN project_color_theme TEXT;
+ALTER TABLE project_tasks ADD COLUMN resolution_reason TEXT;
+ALTER TABLE project_members ADD COLUMN department_manager_id INTEGER;
+ALTER TABLE users ADD COLUMN account_created_by_id INTEGER;
+ALTER TABLE projects ADD COLUMN deployment_frequency_target TEXT;
+ALTER TABLE project_tasks ADD COLUMN is_urgent BOOLEAN DEFAULT FALSE;
+ALTER TABLE project_members ADD COLUMN contract_type TEXT;
+ALTER TABLE users ADD COLUMN profile_privacy_level INTEGER DEFAULT 1;
+ALTER TABLE projects ADD COLUMN compliance_standard_id INTEGER;
+ALTER TABLE project_tasks ADD COLUMN task_dependency_type TEXT;
+ALTER TABLE project_members ADD COLUMN internal_extension_number TEXT;
+ALTER TABLE users ADD COLUMN temporary_access_grant_until TIMESTAMP WITH TIME ZONE;
+ALTER TABLE projects ADD COLUMN project_summary_stats TEXT;
+ALTER TABLE project_tasks ADD COLUMN effort_log_data TEXT;
+ALTER TABLE project_members ADD COLUMN shift_pattern_id INTEGER;
+ALTER TABLE users ADD COLUMN mfa_recovery_codes TEXT;
+ALTER TABLE projects ADD COLUMN api_usage_quota INTEGER DEFAULT 1000;
+ALTER TABLE project_tasks ADD COLUMN linked_document_url TEXT;
+ALTER TABLE project_members ADD COLUMN performance_goal_id INTEGER;
+ALTER TABLE users ADD COLUMN active_device_count INTEGER DEFAULT 0;
+ALTER TABLE projects ADD COLUMN data_residency_region TEXT;
+ALTER TABLE project_tasks ADD COLUMN quality_score INTEGER DEFAULT 100;
+ALTER TABLE project_members ADD COLUMN security_clearance_date DATE;
+ALTER TABLE users ADD COLUMN last_login_device_type TEXT;
+ALTER TABLE projects ADD COLUMN project_icon_code TEXT;
+ALTER TABLE project_tasks ADD COLUMN milestone_date TIMESTAMP WITH TIME ZONE;
+ALTER TABLE project_members ADD COLUMN is_contractor BOOLEAN DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN custom_stylesheet_url TEXT;
+ALTER TABLE projects ADD COLUMN default_currency_code TEXT;
+ALTER TABLE project_tasks ADD COLUMN blocker_task_id INTEGER;
+ALTER TABLE project_members ADD COLUMN department_id_override INTEGER;
+ALTER TABLE users ADD COLUMN global_preference_json TEXT;
+ALTER TABLE projects ADD COLUMN backup_frequency_hours INTEGER DEFAULT 24;
+ALTER TABLE project_tasks ADD COLUMN task_creation_source TEXT;
+ALTER TABLE project_members ADD COLUMN access_level_notes TEXT;
+ALTER TABLE users ADD COLUMN login_count_total INTEGER DEFAULT 0;
+ALTER TABLE projects ADD COLUMN project_metadata_config TEXT;
+ALTER TABLE project_tasks ADD COLUMN is_archived_task BOOLEAN DEFAULT FALSE;
+ALTER TABLE project_members ADD COLUMN employee_id_string TEXT;
+ALTER TABLE users ADD COLUMN password_reset_token TEXT;
+ALTER TABLE projects ADD COLUMN notification_channel_url TEXT;
+ALTER TABLE project_tasks ADD COLUMN sub_task_count INTEGER DEFAULT 0;
+ALTER TABLE project_members ADD COLUMN secondary_department_id INTEGER;
+ALTER TABLE users ADD COLUMN preferred_mfa_method TEXT;
+ALTER TABLE projects ADD COLUMN project_guid_identifier TEXT;
+ALTER TABLE project_tasks ADD COLUMN resolution_code_id INTEGER;
+ALTER TABLE project_members ADD COLUMN team_lead_assignment_date DATE;
+ALTER TABLE users ADD COLUMN email_notifications_enabled BOOLEAN DEFAULT TRUE;
+ALTER TABLE projects ADD COLUMN project_setup_completed BOOLEAN DEFAULT FALSE;
+ALTER TABLE project_tasks ADD COLUMN task_type_category TEXT;
+ALTER TABLE project_members ADD COLUMN supervisor_id INTEGER;
+ALTER TABLE users ADD COLUMN system_role_type TEXT;
+ALTER TABLE projects ADD COLUMN environment_config_data TEXT;
+ALTER TABLE project_tasks ADD COLUMN priority_weight INTEGER DEFAULT 1;
+ALTER TABLE project_members ADD COLUMN workspace_identifier TEXT;
+ALTER TABLE users ADD COLUMN referral_source_id INTEGER;
+ALTER TABLE projects ADD COLUMN primary_technology_stack TEXT;
+ALTER TABLE project_tasks ADD COLUMN audit_stamp TEXT;
+ALTER TABLE project_members ADD COLUMN office_wing_code TEXT;
+ALTER TABLE users ADD COLUMN login_history_log_enabled BOOLEAN DEFAULT TRUE;
+ALTER TABLE projects ADD COLUMN project_visibility_settings TEXT;
+ALTER TABLE project_tasks ADD COLUMN is_externally_linked BOOLEAN DEFAULT FALSE;
+ALTER TABLE project_members ADD COLUMN training_status_code INTEGER DEFAULT 0;
+ALTER TABLE users ADD COLUMN account_locked_reason_code INTEGER DEFAULT 0;
+ALTER TABLE projects ADD COLUMN server_load_balancing_mode TEXT;
+ALTER TABLE project_tasks ADD COLUMN task_execution_priority INTEGER DEFAULT 1;
+ALTER TABLE project_members ADD COLUMN current_shift_code TEXT;
+ALTER TABLE users ADD COLUMN legacy_user_import_flag BOOLEAN DEFAULT FALSE;
+ALTER TABLE projects ADD COLUMN primary_business_unit_id INTEGER;
+ALTER TABLE project_tasks ADD COLUMN verification_code_hash TEXT;
+ALTER TABLE project_members ADD COLUMN internal_project_role_id INTEGER;
+ALTER TABLE users ADD COLUMN data_retention_policy_id INTEGER;
+ALTER TABLE projects ADD COLUMN project_billing_account_id TEXT;
+ALTER TABLE project_tasks ADD COLUMN auto_close_after_days INTEGER DEFAULT 30;
+ALTER TABLE project_members ADD COLUMN current_office_branch_id INTEGER;
+ALTER TABLE users ADD COLUMN marketing_newsletter_subscribed BOOLEAN DEFAULT FALSE;
+ALTER TABLE projects ADD COLUMN project_health_score INTEGER DEFAULT 100;
+ALTER TABLE project_tasks ADD COLUMN effort_log_timestamp TIMESTAMP WITH TIME ZONE;
+ALTER TABLE project_members ADD COLUMN security_screening_passed BOOLEAN DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN external_auth_provider_id TEXT;
+ALTER TABLE projects ADD COLUMN deployment_service_id INTEGER;
+ALTER TABLE project_tasks ADD COLUMN task_verification_required BOOLEAN DEFAULT FALSE;
+ALTER TABLE project_members ADD COLUMN team_role_assignment_date DATE;
+ALTER TABLE users ADD COLUMN data_processing_consent_date TIMESTAMP WITH TIME ZONE;
+ALTER TABLE projects ADD COLUMN resource_allocation_efficiency_pct INTEGER DEFAULT 0;
+ALTER TABLE project_tasks ADD COLUMN business_value_score INTEGER DEFAULT 0;
+ALTER TABLE project_members ADD COLUMN clearance_renewal_date DATE;
+ALTER TABLE users ADD COLUMN security_policy_version_accepted TEXT;
+ALTER TABLE projects ADD COLUMN project_budget_limit_notify BOOLEAN DEFAULT TRUE;
+ALTER TABLE project_tasks ADD COLUMN task_completion_quality_review TEXT;
+ALTER TABLE project_members ADD COLUMN project_specific_permissions TEXT;
+ALTER TABLE users ADD COLUMN is_staff_member BOOLEAN DEFAULT FALSE;
+ALTER TABLE projects ADD COLUMN automated_cleanup_task_enabled BOOLEAN DEFAULT TRUE;
+ALTER TABLE project_tasks ADD COLUMN last_execution_status TEXT;
+ALTER TABLE project_members ADD COLUMN office_access_key_code TEXT;
+ALTER TABLE users ADD COLUMN internal_notes_text TEXT;
+ALTER TABLE projects ADD COLUMN cross_functional_tag_list TEXT;
+ALTER TABLE project_tasks ADD COLUMN task_priority_group_id INTEGER;
+ALTER TABLE project_members ADD COLUMN emergency_contact_relation TEXT;
+ALTER TABLE users ADD COLUMN account_status_change_date TIMESTAMP WITH TIME ZONE;
+ALTER TABLE projects ADD COLUMN archival_policy_id INTEGER;
+ALTER TABLE project_tasks ADD COLUMN task_assignment_timestamp TIMESTAMP WITH TIME ZONE;
+ALTER TABLE project_members ADD COLUMN team_access_scope TEXT;
+ALTER TABLE users ADD COLUMN mfa_backup_code_used BOOLEAN DEFAULT FALSE;
+ALTER TABLE projects ADD COLUMN performance_metric_id INTEGER;
+ALTER TABLE project_tasks ADD COLUMN task_scheduling_policy_id INTEGER;
+ALTER TABLE project_members ADD COLUMN office_seat_number TEXT;
+ALTER TABLE users ADD COLUMN profile_theme_json TEXT;
+ALTER TABLE projects ADD COLUMN project_template_id INTEGER;
+ALTER TABLE project_tasks ADD COLUMN execution_engine_id INTEGER;
+ALTER TABLE project_members ADD COLUMN local_manager_id INTEGER;
+ALTER TABLE users ADD COLUMN custom_language_json TEXT;
+ALTER TABLE projects ADD COLUMN project_security_audit_date TIMESTAMP WITH TIME ZONE;
+ALTER TABLE project_tasks ADD COLUMN task_validation_required BOOLEAN DEFAULT FALSE;
+ALTER TABLE project_members ADD COLUMN clearance_level_string TEXT;
+ALTER TABLE users ADD COLUMN is_hidden_profile BOOLEAN DEFAULT FALSE;
+ALTER TABLE projects ADD COLUMN api_token_expiry_days INTEGER DEFAULT 90;
+ALTER TABLE project_tasks ADD COLUMN project_cycle_id INTEGER;
+ALTER TABLE project_members ADD COLUMN employment_status_code TEXT;
+ALTER TABLE users ADD COLUMN account_creation_ip_address TEXT;
+ALTER TABLE projects ADD COLUMN default_notification_settings_json TEXT;
+ALTER TABLE project_tasks ADD COLUMN is_priority_work BOOLEAN DEFAULT FALSE;
+ALTER TABLE project_members ADD COLUMN last_clearance_review_date DATE;
+ALTER TABLE users ADD COLUMN data_usage_opt_out BOOLEAN DEFAULT FALSE;
+ALTER TABLE projects ADD COLUMN storage_encryption_enabled BOOLEAN DEFAULT TRUE;
+ALTER TABLE project_tasks ADD COLUMN task_priority_rank INTEGER DEFAULT 1;
+ALTER TABLE project_members ADD COLUMN badge_issue_date DATE;
+ALTER TABLE users ADD COLUMN password_change_reminder_sent BOOLEAN DEFAULT FALSE;
+ALTER TABLE projects ADD COLUMN external_api_access_enabled BOOLEAN DEFAULT FALSE;
+ALTER TABLE project_tasks ADD COLUMN milestone_description TEXT;
+ALTER TABLE project_members ADD COLUMN office_building_id INTEGER;
+ALTER TABLE users ADD COLUMN two_factor_backup_key_hash TEXT;
+ALTER TABLE projects ADD COLUMN project_lifecycle_stage TEXT;
+ALTER TABLE project_tasks ADD COLUMN task_completion_log TEXT;
+ALTER TABLE project_members ADD COLUMN internal_team_assignment_date DATE;
+ALTER TABLE users ADD COLUMN is_deleted_account BOOLEAN DEFAULT FALSE;
+ALTER TABLE projects ADD COLUMN resource_request_count INTEGER DEFAULT 0;
+ALTER TABLE project_tasks ADD COLUMN dependency_resolution_date TIMESTAMP WITH TIME ZONE;
+ALTER TABLE project_members ADD COLUMN work_shift_pattern_code TEXT;
+ALTER TABLE users ADD COLUMN data_processing_agreement_version TEXT;
+ALTER TABLE projects ADD COLUMN project_impact_analysis_id INTEGER;
+ALTER TABLE project_tasks ADD COLUMN task_automation_rule_id INTEGER;
+ALTER TABLE project_members ADD COLUMN personnel_file_reference_id TEXT;
+ALTER TABLE users ADD COLUMN security_question_answer_hash TEXT;
+ALTER TABLE projects ADD COLUMN project_creation_method_id INTEGER;
+ALTER TABLE project_tasks ADD COLUMN audit_log_summary TEXT;
+ALTER TABLE project_members ADD COLUMN department_assignment_source TEXT;
+ALTER TABLE users ADD COLUMN last_activity_timestamp TIMESTAMP WITH TIME ZONE;
+ALTER TABLE projects ADD COLUMN business_segment_id INTEGER;
+ALTER TABLE project_tasks ADD COLUMN parent_node_id INTEGER;
+ALTER TABLE project_members ADD COLUMN desk_location_building_code TEXT;
+ALTER TABLE users ADD COLUMN account_deactivation_reason_code INTEGER DEFAULT 0;
+ALTER TABLE projects ADD COLUMN resource_management_flag BOOLEAN DEFAULT TRUE;
+ALTER TABLE project_tasks ADD COLUMN estimated_man_hours_required INTEGER DEFAULT 0;
+ALTER TABLE project_members ADD COLUMN security_clearance_verification_code TEXT;
+ALTER TABLE users ADD COLUMN custom_dashboard_layout_json TEXT;
+ALTER TABLE projects ADD COLUMN project_dependency_graph_json TEXT;
+ALTER TABLE project_tasks ADD COLUMN execution_success_rate_pct INTEGER DEFAULT 0;
+ALTER TABLE project_members ADD COLUMN team_hierarchy_position_id INTEGER;
+ALTER TABLE users ADD COLUMN data_recovery_token_hash TEXT;
+ALTER TABLE projects ADD COLUMN compliance_documentation_url TEXT;
+ALTER TABLE project_tasks ADD COLUMN task_status_change_history_json TEXT;
+ALTER TABLE project_members ADD COLUMN clearance_verification_status TEXT;
+ALTER TABLE users ADD COLUMN security_incident_count INTEGER DEFAULT 0;
+ALTER TABLE projects ADD COLUMN infrastructure_reference_id TEXT;
+ALTER TABLE project_tasks ADD COLUMN sub_task_dependency_graph_json TEXT;
+ALTER TABLE project_members ADD COLUMN employee_onboarding_phase_id INTEGER;
+ALTER TABLE users ADD COLUMN account_verification_status_code INTEGER DEFAULT 0;
+ALTER TABLE projects ADD COLUMN project_billing_configuration_json TEXT;
+ALTER TABLE project_tasks ADD COLUMN resource_utilization_stats_json TEXT;
+ALTER TABLE project_members ADD COLUMN workstation_security_setup_complete BOOLEAN DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN data_export_url TEXT;
+ALTER TABLE projects ADD COLUMN project_access_management_policy_json TEXT;
+ALTER TABLE project_tasks ADD COLUMN task_audit_trail_json TEXT;
+ALTER TABLE project_members ADD COLUMN department_training_progress_json TEXT;
+ALTER TABLE users ADD COLUMN account_security_level_indicator TEXT;
+ALTER TABLE projects ADD COLUMN project_environment_settings_json TEXT;
+ALTER TABLE project_tasks ADD COLUMN automated_task_result_json TEXT;
+ALTER TABLE project_members ADD COLUMN emergency_response_status_json TEXT;
+ALTER TABLE users ADD COLUMN system_audit_trail_reference_id TEXT;
+ALTER TABLE projects ADD COLUMN operational_metadata_json TEXT;
+ALTER TABLE project_tasks ADD COLUMN operational_workflow_data_json TEXT;
+ALTER TABLE project_members ADD COLUMN office_access_history_json TEXT
