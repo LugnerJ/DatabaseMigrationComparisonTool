@@ -17,11 +17,12 @@
   "issue" : {
     "status" : "GROUPED",
     "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
-    "number" : 7,
-    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/7",
-    "title" : "System catalog mislabels foreign key constraint as primary key",
-    "groupedWith" : "state_mismatch__infoschemaconstrainttableusage__missing_rows__f2f5601c",
-    "updatedAt" : "2026-11-27T10:51:46.206533Z"
+    "number" : 19,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/19",
+    "title" : "Column that is both PRIMARY KEY and FOREIGN KEY: the foreign key is missing and the primary key is reported as FOREIGN KEY",
+    "groupedWith" : "state_mismatch__infoschematableconstraints__missing_rows__895aa49f",
+    "reason" : "Split from #7 by hand: a column that is both PRIMARY KEY and FOREIGN KEY, not the 63-byte name truncation of #7",
+    "updatedAt" : "2026-12-01T11:36:31.341697Z"
   },
   "reduction" : {
     "status" : "REDUCED",
