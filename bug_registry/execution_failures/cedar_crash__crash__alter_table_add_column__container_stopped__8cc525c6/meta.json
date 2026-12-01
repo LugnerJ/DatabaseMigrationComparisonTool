@@ -33,5 +33,14 @@
     },
     "seconds" : 356,
     "reducedAt" : "2026-12-01T17:31:42.726897Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 23,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/23",
+    "title" : "CedarDB crashes on ALTER TABLE ADD COLUMN: memory grows with every added column and is never freed (OOM at ~1000 columns)",
+    "reason" : "Filed by hand: the crash point depends on the memory left, so the automatic reduction is flaky; reproducer reduced by hand (memory leak of ALTER TABLE ADD COLUMN)",
+    "updatedAt" : "2026-12-01T23:25:46.637303Z"
   }
 }
