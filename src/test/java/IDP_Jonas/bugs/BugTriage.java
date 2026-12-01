@@ -71,6 +71,10 @@ public final class BugTriage {
     }
 
     public Triage triage(BugEvidence evidence) {
+        if (evidence.kind() == BugSignature.Kind.CEDAR_CRASH) {
+            // never a missing feature: a database must not die on any input
+            return new Triage(Triage.Verdict.BUG, Triage.SOURCE_RULE, "CedarDB crashed", null, null);
+        }
         String sql = evidence.reproducerSql();
         Optional<KnownLimitations.Match> rule =
                 rules.classify(evidence.kind(), evidence.sqlState(), evidence.errorMessage(), sql);
@@ -95,6 +99,8 @@ public final class BugTriage {
         prompt.append("Kind: ").append(switch (evidence.kind()) {
             case CEDAR_FAILURE -> "CedarDB fails, PostgreSQL 16 runs every statement successfully.";
             case POSTGRES_ONLY_FAILURE -> "PostgreSQL 16 fails at the last statement, CedarDB accepts every statement.";
+            case CEDAR_CRASH -> "CedarDB crashes (its container stops or its server stops responding), PostgreSQL 16 "
+                    + "runs every statement successfully.";
             case STATE_MISMATCH -> "Both databases run every statement successfully, but the system catalog "
                     + "(pg_catalog / information_schema) differs afterwards.";
         }).append('\n');

@@ -22,6 +22,8 @@ import java.util.regex.Pattern;
  * <ul>
  *     <li>{@link Kind#CEDAR_FAILURE}: Cedar fails, Postgres succeeds. SQLSTATE + normalized message + statement type.</li>
  *     <li>{@link Kind#POSTGRES_ONLY_FAILURE}: Postgres fails, Cedar succeeds. Same fields, taken from Postgres' error.</li>
+ *     <li>{@link Kind#CEDAR_CRASH}: Cedar's container stopped or its server stopped responding. How it died + the type
+ *     of the statement it died at; the error the connection reported is only evidence, it differs with the timing.</li>
  *     <li>{@link Kind#STATE_MISMATCH}: both succeed but the catalog delta differs. System table + diff kind + columns;
  *     for {@link StateDiff.DiffKind#QUERY_FAILED} the "column" is the database and the normalized error instead.</li>
  * </ul>
@@ -34,7 +36,12 @@ public record BugSignature(Kind kind,
                            StateDiff.DiffKind diffKind,
                            List<String> columns) {
 
-    public enum Kind { CEDAR_FAILURE, POSTGRES_ONLY_FAILURE, STATE_MISMATCH }
+    public enum Kind { CEDAR_FAILURE, POSTGRES_ONLY_FAILURE, STATE_MISMATCH, CEDAR_CRASH }
+
+    /** SQLSTATE field of a {@link Kind#CEDAR_CRASH}: the connection's error differs with the timing of the crash. */
+    public static final String CRASH_STATE = "CRASH";
+    /** Statement type of a crash after every statement succeeded, e.g. during the catalog snapshot. */
+    public static final String AFTER_MIGRATION = "after the migration";
 
     private static final String LICENSE_ERROR = "requires an enterprise license";
     /** "not implemented yet", "not yet implemented", "has not been implemented", "is not yet implemented", ... */
@@ -56,6 +63,16 @@ public record BugSignature(Kind kind,
 
     public static BugSignature cedarFailure(MigrationResult cedarResult) {
         return failure(Kind.CEDAR_FAILURE, cedarResult);
+    }
+
+    /**
+     * @param cedarResult the migration on Cedar: the failed statement is the one Cedar died at; if it succeeded, Cedar
+     *                    died afterwards
+     * @param crashKind   e.g. {@link Detection.Crash#CONTAINER_STOPPED}
+     */
+    public static BugSignature cedarCrash(MigrationResult cedarResult, String crashKind) {
+        String statementType = cedarResult.isSuccessful() ? AFTER_MIGRATION : StatementType.of(cedarResult.failedStatement());
+        return new BugSignature(Kind.CEDAR_CRASH, CRASH_STATE, crashKind, statementType, null, null, List.of());
     }
 
     public static BugSignature postgresOnlyFailure(MigrationResult postgresResult) {

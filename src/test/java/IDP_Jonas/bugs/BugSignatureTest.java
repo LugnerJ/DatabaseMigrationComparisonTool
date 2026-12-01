@@ -94,6 +94,7 @@ class BugSignatureTest {
         assertThat(BugSignature.mismatch("infoSchemaColumns", StateDiff.DiffKind.QUERY_FAILED, List.of("cedar: boom"))
                 .isGeneric()).isFalse();
         assertThat(BugSignature.cedarFailure(failure("CREATE TABLE t (a int)", "boom", "XX000")).isGeneric()).isFalse();
+        assertThat(BugSignature.cedarCrash(SUCCESS, "container stopped").isGeneric()).isFalse();
     }
 
     @Test

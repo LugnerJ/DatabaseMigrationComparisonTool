@@ -61,6 +61,14 @@ public record IssueReport(String title, String body) {
                     + evidence.errorFirstLine();
             case POSTGRES_ONLY_FAILURE -> "CedarDB accepts " + StatementType.of(evidence.failedStatement())
                     + " that PostgreSQL rejects: " + evidence.errorFirstLine();
+            case CEDAR_CRASH -> {
+                // canonical: CEDAR_CRASH|CRASH|<statement type>|<container stopped / server does not respond>
+                String[] parts = evidence.canonical().split("\\|", -1);
+                String statementType = parts.length > 2 ? parts[2] : "a statement";
+                String how = parts.length > 3 ? parts[3] : "crashes";
+                yield "CedarDB crashes " + (BugSignature.AFTER_MIGRATION.equals(statementType)
+                        ? "after the migration" : "on " + statementType) + " (" + how + ")";
+            }
             case STATE_MISMATCH -> {
                 String[] parts = evidence.canonical().split("\\|", -1);
                 String table = parts.length > 1 ? parts[1] : "catalog";
@@ -89,6 +97,8 @@ public record IssueReport(String title, String body) {
             case POSTGRES_ONLY_FAILURE -> "PostgreSQL 16 rejects the last statement of this script, CedarDB accepts it.";
             case STATE_MISMATCH -> "Both PostgreSQL 16 and CedarDB run this script successfully, but the system "
                     + "catalog differs afterwards.";
+            case CEDAR_CRASH -> "**CedarDB crashes on this script**: afterwards its container has stopped or its "
+                    + "server no longer answers `SELECT 1`. PostgreSQL 16 runs every statement successfully.";
         }).append("\n\n");
 
         body.append("## Reproducer\n\n").append(fence("sql", evidence.reproducerSql())).append('\n');
@@ -101,6 +111,10 @@ public record IssueReport(String title, String body) {
             case POSTGRES_ONLY_FAILURE -> body.append("## Error (PostgreSQL 16)\n\n")
                     .append(errorBlock(evidence))
                     .append("\nCedarDB: all statements succeed.\n\n");
+            case CEDAR_CRASH -> body.append("## Crash (CedarDB)\n\n")
+                    .append(fence("", evidence.errorMessage()))
+                    .append("\nPostgreSQL 16: all ").append(evidence.statements().size())
+                    .append(evidence.statements().size() == 1 ? " statement succeeds.\n\n" : " statements succeed.\n\n");
             case STATE_MISMATCH -> body.append(related.isEmpty() ? "## Catalog difference\n\n" : "## Catalog differences\n\n")
                     .append("`postgres` is the expected value, `cedar` the actual one.\n\n")
                     .append(fence("", evidence.diff())).append('\n');
@@ -164,14 +178,18 @@ public record IssueReport(String title, String body) {
         return oneLine.length() <= MAX_TITLE ? oneLine : oneLine.substring(0, MAX_TITLE - 3).stripTrailing() + "...";
     }
 
-    /** Labels for the issue: the configured ones plus one for the kind of bug. */
+    /** Label of every crash of CedarDB, on top of {@code cedar-crash}. */
+    public static final String CRITICAL = "critical";
+
+    /** Labels for the issue: the configured ones plus the ones for the kind of bug ({@value #CRITICAL} for crashes). */
     public static List<String> labels(List<String> configured, BugSignature.Kind kind) {
-        String kindLabel = switch (kind) {
-            case CEDAR_FAILURE -> "cedar-error";
-            case POSTGRES_ONLY_FAILURE -> "postgres-only-error";
-            case STATE_MISMATCH -> "catalog-mismatch";
+        List<String> kindLabels = switch (kind) {
+            case CEDAR_FAILURE -> List.of("cedar-error");
+            case POSTGRES_ONLY_FAILURE -> List.of("postgres-only-error");
+            case STATE_MISMATCH -> List.of("catalog-mismatch");
+            case CEDAR_CRASH -> List.of("cedar-crash", CRITICAL);
         };
-        return java.util.stream.Stream.concat(configured.stream(), java.util.stream.Stream.of(kindLabel))
+        return java.util.stream.Stream.concat(configured.stream(), kindLabels.stream())
                 .filter(label -> !label.isBlank())
                 .distinct()
                 .toList();

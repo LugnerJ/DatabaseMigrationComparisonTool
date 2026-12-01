@@ -54,7 +54,8 @@ public final class ReproducerOracle implements Reducer.Oracle {
         boolean reproduces = detection.signatures().stream()
                 .anyMatch(signature -> signature.canonical().equals(targetCanonical));
         int bugStatementIndex = switch (kind) {
-            case CEDAR_FAILURE -> detection.cedar().failedStatementIndex();
+            // a crash during a statement: Cedar died at the failed statement; a crash after the migration has none
+            case CEDAR_FAILURE, CEDAR_CRASH -> detection.cedar().failedStatementIndex();
             case POSTGRES_ONLY_FAILURE -> detection.postgres().failedStatementIndex();
             case STATE_MISMATCH -> -1;
         };

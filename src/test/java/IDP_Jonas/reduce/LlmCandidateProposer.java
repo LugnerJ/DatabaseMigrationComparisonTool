@@ -81,6 +81,9 @@ public final class LlmCandidateProposer implements Reducer.CandidateProposer {
                     + "before it have to succeed on PostgreSQL.";
             case STATE_MISMATCH -> "Both databases run every statement successfully, but the system catalog "
                     + "differs afterwards. The same catalog table has to differ in the same columns.";
+            case CEDAR_CRASH -> "CedarDB crashes (its container stops or its server stops responding) while "
+                    + "PostgreSQL 16 runs every statement successfully. CedarDB has to crash at the same type of "
+                    + "statement, which has to be the LAST statement.";
         };
         StringBuilder description = new StringBuilder("Bug: ").append(what)
                 .append("\nSignature: ").append(canonical);
