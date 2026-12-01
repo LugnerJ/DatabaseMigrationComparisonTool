@@ -60,6 +60,26 @@ A migration without an entry is untested. `-Dmigrations.select` chooses which mi
 
 `SystemCatalogQuery` defines the state queries used by the comparison. Queries can be enabled or disabled individually where PostgreSQL and CedarDB expose different representations or where the result is not currently comparable.
 
+`pg_attribute` compares every column that is not an id, except the physical storage of Cedar's own engine (`attlen`, `attbyval`, `attalign`, `attstorage`), `attoptions` (PostgreSQL's internal `pg_attver` entry) and PostgreSQL's fast default (`atthasmissing`, `attmissingval`). Cedar may guarantee NOT NULL where PostgreSQL can't (e.g. for the columns of `CREATE TABLE ... AS SELECT`): in `pg_attribute.attnotnull` and `information_schema.columns.is_nullable`, NOT NULL only in Cedar is no difference, NOT NULL only in PostgreSQL still is (`SystemCatalogQuery.stricterInCedarFor`).
+
+The other queries select every column that both databases have and that is comparable. Left out on purpose, because they say nothing about the migration or differ by design:
+
+| Left out | Reason |
+| --- | --- |
+| ids (`oid`, `regclass`, `regproc`, ... columns, `information_schema.*.specific_name`) | differ per database; objects are identified by schema and name instead |
+| `relpages`, `reltuples`, `relallvisible`, `procost`, `prorows`, `proparallel` | statistics and planner estimates |
+| `relhasrules`, `relhastriggers`, `pg_tables.hastriggers` | PostgreSQL implements views with rules and foreign keys with internal triggers |
+| `attlen`, `attbyval`, `attalign`, `attstorage`, `typlen`, `typbyval`, `typalign`, `typstorage` | physical storage of Cedar's own engine |
+| `conbin`, `adbin`, `indexprs`, `indpred`, `proargdefaults`, `prosqlbody`, `typdefaultbin`, `relpartbound` | internal node trees |
+| `pg_views.definition`, `information_schema.views.view_definition`, `information_schema.columns.column_default` | Cedar formats expressions differently |
+| `connoinherit` | Cedar has no table inheritance and reports every CHECK as NO INHERIT |
+| `information_schema.columns.character_octet_length` | storage limit of `text` (1 GB in PostgreSQL, 2 GB in Cedar) |
+| array types and row types of views in `pg_type` | PostgreSQL creates them for every table and view, Cedar doesn't |
+
+Privileges (`relacl`, `attacl`, `proacl`, `typacl`, `nspacl`) are compared as sorted entries like `app_reader=U/postgres`: Cedar writes the same entries, sometimes in another order. `typacl` is left out for the row type of a table, to which Cedar copies the table's privileges. Password hashes (`rolpassword`, `pg_shadow.passwd`) are left out, they contain a random salt.
+
+`pg_indexes.indexdef` is compared without the schema `public.` in front of the table and without double quotes: Cedar leaves out both (e.g. `timestamp` instead of `"timestamp"`).
+
 ### Bug signatures and the bug registry
 
 Every divergence between PostgreSQL and CedarDB is reduced to a `BugSignature` that decides what counts as "the same bug":
@@ -133,10 +153,10 @@ Before triage, the reproducer runs again on fresh containers. The issue therefor
 **One issue per bug, not per signature.** One Cedar bug often changes several catalog tables at once (e.g. `pg_constraint`, `key_column_usage` and `constraint_column_usage`, each with missing and extra rows: six signatures that always occur together), and the same cause can show up with different statements or messages (`GRANT ALL` and `REVOKE ALL` on a sequence). Before an issue is created:
 
 1. **Grouping:** every registered signature that the reproducer produces as well goes into the same issue (all differences in the body, all signatures in the details). Their `meta.json` get the same issue with `status: GROUPED` and `groupedWith`.
-2. **Existing issue:** if the bug or a bug of its group already has an issue (in `meta.json`, or on GitHub by its hidden marker `<!-- bug-signature: <id> -->` in the body or a comment), it is linked to it (`EXISTING`, or `LINKED` with a comment that adds the new signature).
-3. **LLM duplicate check** (`DuplicateCheck`): the LLM compares the new report with the open issues of this tool and answers with the number of an issue with the same root cause or none. On a duplicate, the reproducer and error are added as a comment to that issue (`DUPLICATE`, with the reason in `meta.json`) instead of opening a new one. When in doubt it answers "no duplicate", and an answer that names no open issue of this tool is ignored. Turn it off with `-DbugRegistry.duplicateCheck=false`.
+2. **Existing issue:** if the bug or a bug of its group already has an issue (in `meta.json`, or on GitHub by its hidden marker `<!-- bug-signature: <id> -->` in the body or a comment), it is linked to it in `meta.json` (`EXISTING`, or `LINKED` for a bug of its group). A bug of the group only counts if the shared signature is specific: missing or extra rows without a column (e.g. `pg_constraint / MISSING_ROWS`) are produced by bugs with different causes, so for those the duplicate check decides.
+3. **LLM duplicate check** (`DuplicateCheck`): the LLM compares the new report with the open issues of this tool and answers with the number of an issue with the same root cause or none. On a duplicate, the bug is linked to that issue in `meta.json` (`DUPLICATE`, with the reason) instead of opening a new one. When in doubt it answers "no duplicate", and an answer that names no open issue of this tool is ignored. Turn it off with `-DbugRegistry.duplicateCheck=false`.
 
-Filing is serialized within the test JVM, so two bugs of one group that run in parallel never both create an issue. Issues are found by listing the repository's issues, which is up to date immediately; only markers in comments rely on the search, which can lag about a minute behind.
+The tool never comments on existing issues: linking a bug to an issue only changes `meta.json`. Filing is serialized within the test JVM, so two bugs of one group that run in parallel never both create an issue. Issues are found by listing the repository's issues, which is up to date immediately; only markers in comments rely on the search, which can lag about a minute behind.
 
 ```shell
 GITHUB_TOKEN=... mvn test -Dtest='MigrationCompatibilityTest#createGithubIssue' -DbugRegistry.issues=true

@@ -1,5 +1,6 @@
 package IDP_Jonas;
 
+import IDP_Jonas.state.StateDiff;
 import lombok.Getter;
 
 import java.util.List;
@@ -10,7 +11,9 @@ public enum SystemCatalogQuery {
     PG_CLASS("pg_class", """
             SELECT n.nspname AS schema_name, c.relname, c.relkind, c.relnatts, c.relchecks, c.relreplident,
                    c.relhasindex, c.relrowsecurity, c.relisshared,
-                   c.relpersistence, c.relhassubclass, c.relispopulated, c.relispartition
+                   c.relpersistence, c.relhassubclass, c.relispopulated, c.relispartition,
+                   c.relforcerowsecurity, c.reloptions::text AS reloptions,
+                   (SELECT array_agg(acl::text ORDER BY acl::text) FROM unnest(c.relacl) AS acl)::text AS relacl
             FROM pg_class c
             JOIN pg_namespace n ON n.oid = c.relnamespace
             WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
@@ -19,18 +22,17 @@ public enum SystemCatalogQuery {
 
     PG_ROLES("pg_roles", """
             SELECT rolname, rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin, rolreplication,
-                   rolbypassrls, rolconfig
+                   rolbypassrls, rolconnlimit, rolconfig
             FROM pg_roles
             WHERE rolname NOT LIKE 'pg_%'
             ORDER BY rolname;
             """, true, "rolname"),
 
+    // ACLs (here and in pg_class, pg_attribute, pg_proc, pg_type) are compared as sorted entries like
+    // app_reader=U/postgres: Cedar writes the same entries, but sometimes in another order
     PG_NAMESPACE("pgNamespace", """
             SELECT nspname,
-                   (
-                       SELECT array_agg(split_part(acl::text, '/', 1) ORDER BY split_part(acl::text, '/', 1))::text
-                       FROM unnest(nspacl) AS acl
-                   ) AS nspacl
+                   (SELECT array_agg(acl::text ORDER BY acl::text) FROM unnest(nspacl) AS acl)::text AS nspacl
             FROM pg_namespace
             ORDER BY nspname
             """, true, "nspname"),
@@ -51,6 +53,7 @@ public enum SystemCatalogQuery {
                 rolcanlogin,
                 rolreplication,
                 rolbypassrls,
+                rolconnlimit,
                 rolvaliduntil
             FROM
                 pg_authid
@@ -65,6 +68,7 @@ public enum SystemCatalogQuery {
                 collencoding,
                 collcollate,
                 collctype,
+                colliculocale,
                 collicurules,
                 collversion
             FROM pg_collation
@@ -81,19 +85,22 @@ public enum SystemCatalogQuery {
                    opcname;
             """, true, "opcname"),
 
+    // seqmax: Cedar's default maximum of a bigint sequence is 2^63-2, PostgreSQL's 2^63-1
     PG_SEQUENCE("pg_Sequence", """
-            SELECT 
-                seqstart,
-                seqincrement,
-                seqmin,
-                seqcycle
-            FROM 
-                pg_sequence
-            ORDER BY 
-                seqcycle DESC,
-                seqincrement,
-                seqstart;
-            """, true),
+            SELECT
+                n.nspname AS schema_name,
+                c.relname AS sequence_name,
+                s.seqstart,
+                s.seqincrement,
+                s.seqmax,
+                s.seqmin,
+                s.seqcache,
+                s.seqcycle
+            FROM pg_sequence s
+            JOIN pg_class c ON c.oid = s.seqrelid
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            ORDER BY n.nspname, c.relname;
+            """, true, "schema_name", "sequence_name"),
 
     PG_DESCRIPTION("PgDescription", """
             SELECT objsubid, description
@@ -114,7 +121,9 @@ public enum SystemCatalogQuery {
                 column_name,
                 ordinal_position,
                 is_nullable,
+                data_type,
                 character_maximum_length,
+                numeric_precision,
                 numeric_precision_radix,
                 numeric_scale,
                 datetime_precision,
@@ -123,6 +132,9 @@ public enum SystemCatalogQuery {
                 character_set_catalog,
                 character_set_schema,
                 character_set_name,
+                collation_catalog,
+                collation_schema,
+                collation_name,
                 domain_catalog,
                 domain_schema,
                 domain_name,
@@ -136,6 +148,12 @@ public enum SystemCatalogQuery {
                 dtd_identifier,
                 is_self_referencing,
                 is_identity,
+                identity_generation,
+                identity_start,
+                identity_increment,
+                identity_maximum,
+                identity_minimum,
+                identity_cycle,
                 is_generated,
                 generation_expression,
                 is_updatable
@@ -169,8 +187,8 @@ public enum SystemCatalogQuery {
             """, false),
 
     INFO_SCHEMA_COLLATIONS("infoSchemaCollations", """
-            SELECT * FROM information_schema.administrable_role_authorizations
-            """, true, "grantee", "role_name"),
+            SELECT * FROM information_schema.collations
+            """, true, "collation_schema", "collation_name"),
 
     INFO_SCHEMA_CHARACTER_SET_APPLICABILITY("infoSchemaCharacterSetApplicability", """
             SELECT * FROM information_schema.collation_character_set_applicability
@@ -187,7 +205,7 @@ public enum SystemCatalogQuery {
     INFO_SCHEMA_CONSTRAINS_TABLE_USAGE("infoSchemaConstraintTableUsage", """
             SELECT * FROM information_schema.constraint_table_usage
             ORDER BY constraint_name, table_name
-            """, false, "constraint_schema", "constraint_name", "table_name"),
+            """, true, "constraint_schema", "constraint_name", "table_name"),
     //remove object_name because it has different id at the end
     INFO_SCHEMA_DATA_TYPE_PRIVILEGES("infoSchemaDataTypePrivileges", """
             SELECT object_catalog, object_schema, object_type, dtd_identifier
@@ -209,7 +227,9 @@ public enum SystemCatalogQuery {
                    collation_catalog,
                    collation_schema,
                    collation_name,
+                   numeric_precision,
                    numeric_precision_radix,
+                   numeric_scale,
                    datetime_precision,
                    interval_type,
                    interval_precision,
@@ -228,7 +248,6 @@ public enum SystemCatalogQuery {
             SELECT * FROM information_schema.enabled_roles
             ORDER BY role_name
             """, true, "role_name"),
-    //ok if position_in_unique_constraint is always null?
     INFO_SCHEMA_KEY_COLUMN_USAGE("infoSchemaKeyColumnUsage", """
             SELECT\s
                 constraint_catalog,\s
@@ -238,7 +257,8 @@ public enum SystemCatalogQuery {
                 table_schema,\s
                 table_name,\s
                 column_name,\s
-                ordinal_position
+                ordinal_position,
+                position_in_unique_constraint
             FROM information_schema.key_column_usage
             ORDER BY column_name, constraint_name;
             """, true, "constraint_schema", "constraint_name", "column_name"),
@@ -260,6 +280,7 @@ public enum SystemCatalogQuery {
                    interval_type,
                    is_result,
                    maximum_cardinality,
+                   numeric_precision,
                    numeric_precision_radix,
                    numeric_scale,
                    ordinal_position,
@@ -280,6 +301,9 @@ public enum SystemCatalogQuery {
                 constraint_catalog,\s
                 constraint_schema,\s
                 constraint_name,\s
+                unique_constraint_catalog,
+                unique_constraint_schema,
+                unique_constraint_name,
                 match_option,\s
                 update_rule,\s
                 delete_rule
@@ -288,6 +312,7 @@ public enum SystemCatalogQuery {
             """, true, "constraint_schema", "constraint_name"),
     INFO_SCHEMA_ROLE_USAGE_GRANTS("infoSchemaRoleUsageGrants", """
             SELECT\s
+             grantor,
              grantee,\s
              object_catalog,\s
              object_schema,\s
@@ -298,6 +323,7 @@ public enum SystemCatalogQuery {
              FROM information_schema.role_usage_grants
              ORDER BY object_name, grantee;
             """, true, "grantee", "object_schema", "object_name", "object_type", "privilege_type"),
+    // every column except specific_name, which contains the oid of the function
     INFO_SCHEMA_ROUTINES("infoSchemaRoutines", """
             SELECT specific_catalog,
                                           specific_schema,
@@ -320,6 +346,7 @@ public enum SystemCatalogQuery {
                                           character_set_catalog,
                                           character_set_schema,
                                           character_set_name,
+                                          numeric_precision,
                                           numeric_precision_radix,
                                           numeric_scale,
                                           datetime_precision,
@@ -328,6 +355,11 @@ public enum SystemCatalogQuery {
                                           type_udt_catalog,
                                           type_udt_schema,
                                           type_udt_name,
+                                          scope_catalog,
+                                          scope_schema,
+                                          scope_name,
+                                          maximum_cardinality,
+                                          dtd_identifier,
                                           routine_body,
                                           routine_definition,
                                           external_name,
@@ -342,10 +374,14 @@ public enum SystemCatalogQuery {
                                           is_user_defined_cast,
                                           is_implicitly_invocable,
                                           security_type,
+                                          to_sql_specific_catalog,
+                                          to_sql_specific_schema,
+                                          to_sql_specific_name,
                                           created,
                                           last_altered,
                                           new_savepoint_level,
                                           is_udt_dependent,
+                                          as_locator,
                                           result_cast_from_data_type,
                                           result_cast_as_locator,
                                           result_cast_char_max_length,
@@ -364,7 +400,12 @@ public enum SystemCatalogQuery {
                                           result_cast_interval_precision,
                                           result_cast_type_udt_catalog,
                                           result_cast_type_udt_schema,
-                                          result_cast_type_udt_name
+                                          result_cast_type_udt_name,
+                                          result_cast_scope_catalog,
+                                          result_cast_scope_schema,
+                                          result_cast_scope_name,
+                                          result_cast_maximum_cardinality,
+                                          result_cast_dtd_identifier
                                       FROM information_schema.routines;""", true, "routine_schema", "routine_name"),
     INFO_SCHEMA_SCHEMATA("infoSchemaSchemata", """
             SELECT * FROM information_schema.schemata
@@ -376,10 +417,12 @@ public enum SystemCatalogQuery {
                 sequence_schema,\s
                 sequence_name,\s
                 data_type,\s
+                numeric_precision,
                 numeric_precision_radix,\s
                 numeric_scale,\s
                 start_value,\s
                 minimum_value,\s
+                maximum_value,
                 increment,\s
                 cycle_option
             FROM information_schema.sequences
@@ -396,13 +439,21 @@ public enum SystemCatalogQuery {
                 table_name,\s
                 constraint_type,\s
                 is_deferrable,\s
-                initially_deferred
+                initially_deferred,
+                enforced,
+                nulls_distinct
             FROM information_schema.table_constraints
+            -- PostgreSQL 16 lists every NOT NULL as a CHECK constraint named <schema oid>_<table oid>_<attnum>_not_null;
+            -- the oids differ per database, NOT NULL itself is compared by infoSchemaColumns.is_nullable
+            WHERE NOT (constraint_type = 'CHECK' AND constraint_name LIKE '%_not_null')
             ORDER BY constraint_name;
-            """, false, "constraint_schema", "constraint_name"),
+            """, true, "constraint_schema", "constraint_name"),
+    // without view_definition: Cedar formats the query text differently
     INFO_SCHEMA_VIEWS("infoSchemaViews", """
-            SELECT * FROM information_schema.views
-            """, false, "table_schema", "table_name"),
+            SELECT table_catalog, table_schema, table_name, check_option, is_updatable, is_insertable_into,
+                   is_trigger_updatable, is_trigger_deletable, is_trigger_insertable_into
+            FROM information_schema.views
+            """, true, "table_schema", "table_name"),
 
 
     PG_GROUP("getPGGroup", """
@@ -423,25 +474,25 @@ public enum SystemCatalogQuery {
                 rolpassword,
                 rolvaliduntil,
                 rolbypassrls,
+                rolconnlimit,
                 rolconfig
             FROM 
                 pg_roles
             ORDER BY 
                 rolname ASC;
             """, true, "rolname"),
-// disabled due to way different formatting in cedar compared to postgres
+    // without definition: Cedar formats the query text very differently
     PG_VIEWS("getPGViews", """
             SELECT 
                 schemaname,
                 viewname,
-                viewowner,
-                definition
+                viewowner
             FROM 
                 pg_views
             ORDER BY 
                 schemaname ASC,
                 viewname ASC;
-            """, false, "schemaname", "viewname"),
+            """, true, "schemaname", "viewname"),
 
     PG_SHADOW("getPgShadow", """
             SELECT 
@@ -465,7 +516,6 @@ public enum SystemCatalogQuery {
                 tableowner,
                 tablespace,
                 hasindexes,
-                hasrules,
                 hasrules,
                 rowsecurity
             FROM 
@@ -513,23 +563,37 @@ public enum SystemCatalogQuery {
                 usename ASC;
             """, true, "usename"),
 
-    // no  a.attnotnull because sometimes cedar can guarantee that a value is not null but postgres does not => mismatch
-    // removes datatype since timestamps and numerics are different (inf precision in pg but not cedar)
-    // can not include attname because the attname of the index does not get updated in postgres if you rename a column
+    // Every column that is not an id (attrelid, atttypid, attcollation are oids), except:
+    // - attlen, attbyval, attalign, attstorage: physical storage of Cedar's own engine, differ for almost every column
+    // - attoptions: Postgres stores an internal pg_attver=... entry for every column, Cedar has none
+    // - atthasmissing, attmissingval: Postgres' "fast default" (ADD COLUMN ... DEFAULT stores the value for the old
+    //   rows instead of rewriting the table), a storage optimization
+    // atttypmod and attstattarget are null for dropped columns: Postgres keeps stale values in the placeholder row.
+    // attname is null for index columns: Postgres does not rename an index column when its table column is renamed.
+    // attnotnull: Cedar may guarantee NOT NULL where Postgres can't, see stricterInCedarFor.
     PG_ATTRIBUTE("pg_attribute", """
             SELECT\s
                      n.nspname,\s
                      c.relname,\s
+                     CASE WHEN c.relkind IN ('i', 'I') THEN NULL ELSE a.attname END AS attname,
                      a.attnum,\s
+                     a.attcacheoff,
+                     CASE WHEN a.attisdropped THEN NULL ELSE a.atttypmod END AS atttypmod,
+                     a.attndims,
+                     a.attcompression,
                      a.attnotnull,
                      a.atthasdef,\s
                      a.attidentity,
                      a.attgenerated,
-                     a.attisdropped
+                     a.attisdropped,
+                     a.attislocal,
+                     a.attinhcount,
+                     CASE WHEN a.attisdropped THEN NULL ELSE a.attstattarget END AS attstattarget,
+                     (SELECT array_agg(acl::text ORDER BY acl::text) FROM unnest(a.attacl) AS acl)::text AS attacl,
+                     a.attfdwoptions::text AS attfdwoptions
                  FROM pg_attribute a
                  JOIN pg_class c ON a.attrelid = c.oid
                  JOIN pg_namespace n ON c.relnamespace = n.oid
-                 LEFT JOIN pg_attrdef ad ON a.attrelid = ad.adrelid AND a.attnum = ad.adnum
                  WHERE a.attnum > 0\s
                    AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
                  ORDER BY n.nspname, c.relname, a.attnum;
@@ -570,74 +634,74 @@ public enum SystemCatalogQuery {
             """, false),
 
 
-    // can not include indexdef because it has public. in front
     PG_INDEXES_ALL("getPGIndexes", """
             SELECT\s
                 schemaname,\s
                 tablename,\s
                 indexname,\s
-                tablespace\s
+                tablespace,
+                -- Cedar leaves out the schema of a table in public and doesn't quote keywords like "timestamp"
+                replace(replace(indexdef, ' ON public.', ' ON '), '"', '') AS indexdef
             FROM pg_indexes
             ORDER BY indexname, tablename
             """, true, "schemaname", "indexname"),
 
-    //not possible due to formatting issues
+    // without the planner estimates procost, prorows and proparallel and the internal node trees proargdefaults and
+    // prosqlbody; the arguments are compared by information_schema.parameters
     PG_PROC("getPgProc", """
-            SELECT 
-                proname,
-                procost,
-                prorows,
-                prokind,
-                prosecdef,
-                proleakproof,
-                proisstrict,
-                proretset,
-                provolatile,
-                proparallel,
-                pronargs,
-                pronargdefaults,
-                proargmodes,
-                proargnames,
-                proargdefaults,
-                prosrc,
-                probin,
-                prosqlbody,
-                proconfig,
-                proacl
-            FROM 
-                pg_proc
-            ORDER BY 
-                prokind,
-                provolatile,
-                proname;
-            """, false, "proname", "pronargs"),
+            SELECT
+                n.nspname,
+                p.proname,
+                p.prokind,
+                p.prosecdef,
+                p.proleakproof,
+                p.proisstrict,
+                p.proretset,
+                p.provolatile,
+                p.pronargs,
+                p.pronargdefaults,
+                p.proargmodes::text AS proargmodes,
+                p.proargnames::text AS proargnames,
+                p.prosrc,
+                p.probin,
+                p.proconfig::text AS proconfig,
+                (SELECT array_agg(acl::text ORDER BY acl::text) FROM unnest(p.proacl) AS acl)::text AS proacl
+            FROM pg_proc p
+            JOIN pg_namespace n ON n.oid = p.pronamespace
+            WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+            ORDER BY n.nspname, p.proname, p.pronargs;
+            """, true, "nspname", "proname", "pronargs"),
 
 
+    // identified by index name; indkey are the column numbers; without indexprs and indpred (internal node trees)
+    // and indcheckxmin (storage detail)
     PG_INDEX("pgIndex", """
             SELECT 
-                indnatts,
-                indnkeyatts,
-                indisunique,
-                indnullsnotdistinct,
-                indisprimary,
-                indisexclusion,
-                indimmediate,
-                indisclustered,
-                indisvalid,
-                indcheckxmin,
-                indisready,
-                indislive,
-                indisreplident,
-                indoption,
-                indexprs,
-                indpred
-            FROM 
-                pg_index
-            ORDER BY 
-                indisprimary DESC,
-                indisunique DESC,
-                indisvalid DESC;
-            """, false),
+                n.nspname AS schema_name,
+                ic.relname AS index_name,
+                tc.relname AS table_name,
+                i.indnatts,
+                i.indnkeyatts,
+                i.indisunique,
+                i.indnullsnotdistinct,
+                i.indisprimary,
+                i.indisexclusion,
+                i.indimmediate,
+                i.indisclustered,
+                i.indisvalid,
+                i.indisready,
+                i.indislive,
+                i.indisreplident,
+                i.indoption::text AS indoption,
+                i.indkey::text AS indkey
+            FROM pg_index i
+            JOIN pg_class ic ON ic.oid = i.indexrelid
+            JOIN pg_class tc ON tc.oid = i.indrelid
+            JOIN pg_namespace n ON n.oid = ic.relnamespace
+            -- pg_toast: PostgreSQL's internal indexes of TOAST tables (out-of-line storage), Cedar has none
+            WHERE n.nspname NOT IN ('pg_toast', 'pg_catalog', 'information_schema')
+            ORDER BY n.nspname, ic.relname;
+            """, true, "schema_name", "index_name"),
 
 
     //postgres always generates new entries here
@@ -661,37 +725,49 @@ public enum SystemCatalogQuery {
                 datname;
             """, false, "datname"),
 
-    // here cedar creates way more entries than postgres
+    // Without the array types (PostgreSQL creates one for every table and view, Cedar doesn't) and the row types of
+    // views (PostgreSQL only); without the physical storage typlen, typbyval, typalign, typstorage and the internal
+    // node tree typdefaultbin. typacl is null for the row type of a table: Cedar copies the table's privileges to it.
     PG_TYPE("PgType", """
-            SELECT 
-                typname,
-                typlen,
-                typbyval,
-                typtype,
-                typcategory,
-                typispreferred,
-                typisdefined,
-                typdelim,
-                typalign,
-                typstorage,
-                typnotnull,
-                typtypmod,
-                typndims,
-                typdefaultbin,
-                typdefault,
-                typacl
-            FROM 
-                pg_type
-            ORDER BY 
-                typtype,
-                typcategory,
-                typname;
-            """, false, "typname"),
+            SELECT
+                n.nspname,
+                t.typname,
+                t.typtype,
+                t.typcategory,
+                t.typispreferred,
+                t.typisdefined,
+                t.typdelim,
+                t.typnotnull,
+                t.typtypmod,
+                t.typndims,
+                t.typdefault,
+                CASE WHEN t.typtype = 'c' AND c.relkind IN ('r', 'p') THEN NULL
+                     ELSE (SELECT array_agg(acl::text ORDER BY acl::text) FROM unnest(t.typacl) AS acl)::text END AS typacl
+            FROM pg_type t
+            JOIN pg_namespace n ON n.oid = t.typnamespace
+            LEFT JOIN pg_class c ON c.oid = t.typrelid
+            WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+              AND t.typcategory <> 'A'
+              AND (t.typtype <> 'c' OR c.relkind IN ('r', 'p', 'c'))
+            ORDER BY n.nspname, t.typname;
+            """, true, "nspname", "typname"),
+    PG_ENUM("pgEnum", """
+            SELECT n.nspname, t.typname, e.enumlabel, e.enumsortorder
+            FROM pg_enum e
+            JOIN pg_type t ON t.oid = e.enumtypid
+            JOIN pg_namespace n ON n.oid = t.typnamespace
+            ORDER BY n.nspname, t.typname, e.enumsortorder;
+            """, true, "nspname", "typname", "enumlabel"),
 
+    // without conbin (internal node tree) and connoinherit (Cedar has no table inheritance and reports every CHECK as
+    // NO INHERIT); conkey/confkey are column numbers
     PG_CONSTRAINT("pg_constraint", """
             SELECT n.nspname AS schema_name, c.conname, c.contype,
                    COALESCE(tbl.relname, '') AS table_name,
-                   c.condeferrable, c.condeferred, c.convalidated
+                   c.condeferrable, c.condeferred, c.convalidated,
+                   c.confupdtype, c.confdeltype, c.confmatchtype,
+                   c.conislocal, c.coninhcount,
+                   c.conkey::text AS conkey, c.confkey::text AS confkey, c.confdelsetcols::text AS confdelsetcols
             FROM pg_constraint c
             JOIN pg_namespace n ON c.connamespace = n.oid
             LEFT JOIN pg_class tbl ON c.conrelid = tbl.oid
@@ -744,6 +820,22 @@ public enum SystemCatalogQuery {
             if (query.key.equals(key)) {
                 return query.keyColumns;
             }
+        }
+        return List.of();
+    }
+
+    /**
+     * Columns in which a stricter Cedar value is no bug: Cedar can sometimes guarantee NOT NULL where Postgres can't
+     * (e.g. {@code CREATE TABLE ... AS SELECT}). Cedar NOT NULL where Postgres is nullable is accepted, a column that is
+     * NOT NULL in Postgres but nullable in Cedar is still a difference. Covers every enabled query with nullability:
+     * {@code pg_attribute.attnotnull} and {@code information_schema.columns.is_nullable}, which is derived from it.
+     */
+    public static List<StateDiff.StricterInCedar> stricterInCedarFor(String key) {
+        if (PG_ATTRIBUTE.key.equals(key)) {
+            return List.of(new StateDiff.StricterInCedar("attnotnull", "false", "true"));
+        }
+        if (INFO_SCHEMA_COLUMNS.key.equals(key)) {
+            return List.of(new StateDiff.StricterInCedar("is_nullable", "YES", "NO"));
         }
         return List.of();
     }

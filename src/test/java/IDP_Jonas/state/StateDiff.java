@@ -36,6 +36,32 @@ public record StateDiff(List<TableDiff> tables) {
     }
 
     /**
+     * A column in which Cedar may be stricter than Postgres without that being a bug. Cedar can sometimes guarantee
+     * NOT NULL where Postgres can't (e.g. for the columns of {@code CREATE TABLE ... AS SELECT}), so Postgres
+     * {@code postgresValue} and Cedar {@code cedarValue} is no difference. The opposite direction still is one.
+     *
+     * @param column        lower-cased column name
+     * @param postgresValue the weaker value in Postgres, compared as text, e.g. {@code false} or {@code YES}
+     * @param cedarValue    the stricter value in Cedar, compared as text, e.g. {@code true} or {@code NO}
+     */
+    public record StricterInCedar(String column, String postgresValue, String cedarValue) {
+
+        boolean tolerates(Map<String, Object> expected, Map<String, Object> actual) {
+            return postgresValue.equals(String.valueOf(value(expected, column)))
+                    && cedarValue.equals(String.valueOf(value(actual, column)));
+        }
+
+        private static Object value(Map<String, Object> row, String column) {
+            for (Map.Entry<String, Object> entry : row.entrySet()) {
+                if (entry.getKey().equalsIgnoreCase(column)) {
+                    return entry.getValue();
+                }
+            }
+            return null;
+        }
+    }
+
+    /**
      * @param columns lower-cased names of the columns whose values differ
      */
     public record RowValueDiff(Map<String, Object> expected, Map<String, Object> actual, SortedSet<String> columns) {
@@ -156,6 +182,19 @@ public record StateDiff(List<TableDiff> tables) {
                                     Map<String, List<Map<String, Object>>> actual,
                                     Map<String, String> actualErrors,
                                     Function<String, List<String>> keyColumns) {
+        return compute(expected, expectedErrors, actual, actualErrors, keyColumns, table -> List.of());
+    }
+
+    /**
+     * @param stricterInCedar per table the columns in which a stricter Cedar value is no difference; only applies to
+     *                        rows paired by their key columns
+     */
+    public static StateDiff compute(Map<String, List<Map<String, Object>>> expected,
+                                    Map<String, String> expectedErrors,
+                                    Map<String, List<Map<String, Object>>> actual,
+                                    Map<String, String> actualErrors,
+                                    Function<String, List<String>> keyColumns,
+                                    Function<String, List<StricterInCedar>> stricterInCedar) {
         Set<String> tableNames = new TreeSet<>(expected.keySet());
         tableNames.addAll(actual.keySet());
         tableNames.addAll(expectedErrors.keySet());
@@ -176,7 +215,7 @@ public record StateDiff(List<TableDiff> tables) {
             TableDiff tableDiff = compareTable(table,
                     expected.getOrDefault(table, List.of()),
                     actual.getOrDefault(table, List.of()),
-                    keyColumns.apply(table));
+                    keyColumns.apply(table), stricterInCedar.apply(table));
             if (!tableDiff.isEmpty()) {
                 tableDiffs.add(tableDiff);
             }
@@ -185,7 +224,8 @@ public record StateDiff(List<TableDiff> tables) {
     }
 
     private static TableDiff compareTable(String table, List<Map<String, Object>> expectedRows,
-                                          List<Map<String, Object>> actualRows, List<String> keyColumns) {
+                                          List<Map<String, Object>> actualRows, List<String> keyColumns,
+                                          List<StricterInCedar> stricterInCedar) {
         List<Map<String, Object>> missing = new ArrayList<>();
         List<Map<String, Object>> extra = new ArrayList<>(actualRows);
         for (Map<String, Object> row : expectedRows) {
@@ -203,7 +243,15 @@ public record StateDiff(List<TableDiff> tables) {
                 if (match != null) {
                     extra.remove(match);
                     missingIterator.remove();
-                    valueDiffs.add(new RowValueDiff(expectedRow, match, differingColumns(expectedRow, match)));
+                    SortedSet<String> columns = new TreeSet<>(differingColumns(expectedRow, match));
+                    for (StricterInCedar tolerance : stricterInCedar) {
+                        if (columns.contains(tolerance.column()) && tolerance.tolerates(expectedRow, match)) {
+                            columns.remove(tolerance.column());
+                        }
+                    }
+                    if (!columns.isEmpty()) {
+                        valueDiffs.add(new RowValueDiff(expectedRow, match, Collections.unmodifiableSortedSet(columns)));
+                    }
                 }
             }
         }

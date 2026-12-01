@@ -86,6 +86,17 @@ class BugSignatureTest {
     }
 
     @Test
+    void onlyMissingAndExtraRowsWithoutColumnAreGeneric() {
+        assertThat(BugSignature.mismatch("pg_constraint", StateDiff.DiffKind.MISSING_ROWS, List.of()).isGeneric()).isTrue();
+        assertThat(BugSignature.mismatch("pg_constraint", StateDiff.DiffKind.EXTRA_ROWS, List.of()).isGeneric()).isTrue();
+        assertThat(BugSignature.mismatch("pg_attribute", StateDiff.DiffKind.VALUE_DIFF, List.of("attnotnull")).isGeneric())
+                .isFalse();
+        assertThat(BugSignature.mismatch("infoSchemaColumns", StateDiff.DiffKind.QUERY_FAILED, List.of("cedar: boom"))
+                .isGeneric()).isFalse();
+        assertThat(BugSignature.cedarFailure(failure("CREATE TABLE t (a int)", "boom", "XX000")).isGeneric()).isFalse();
+    }
+
+    @Test
     void mismatchSignaturesFromDiff() {
         StateDiff diff = StateDiff.compute(
                 Map.of("pg_attribute", List.of(

@@ -259,7 +259,7 @@ class MigrationCompatibilityTest {
      * every divergence in the bug registry and stores the outcome per migration in {@link #OUTCOMES}. The migration
      * files are never moved. BUG fails the test, KNOWN_LIMITATION, LICENSE_MISSING and BOTH_FAIL skip it.
      */
-    @ParameterizedTest(name = "Compare state DELTA for {0}")
+    @ParameterizedTest(name = "Compare state DELTA for {0}", allowZeroInvocations = true)
     @MethodSource("provideDeltaFiles")
     void testSqlStatementDeltaAgainstBothDatabases(Path sqlFilePath) throws Exception {
         String testCase = sqlFilePath.getFileName().toString();
@@ -438,7 +438,7 @@ class MigrationCompatibilityTest {
      * {@code -DbugRegistry.llmCalls=20} for the number of LLM calls and {@code -DbugRegistry.timeLimit=60m} for the
      * time limit per bug.
      */
-    @ParameterizedTest(name = "Reduce {0}")
+    @ParameterizedTest(name = "Reduce {0}", allowZeroInvocations = true)
     @MethodSource("provideBugsToReduce")
     @EnabledIfSystemProperty(named = "bugRegistry.reduce", matches = "true")
     void reduceRegisteredBug(String signatureId) {
@@ -480,7 +480,7 @@ class MigrationCompatibilityTest {
      * {@code -DbugRegistry.refineMinLength=300} sets from which reproducer size (characters of SQL) a bug is refined,
      * {@code -DbugRegistry.refineAgain=true} includes bugs that were refined before.
      */
-    @ParameterizedTest(name = "Refine {0}")
+    @ParameterizedTest(name = "Refine {0}", allowZeroInvocations = true)
     @MethodSource("provideBugsToRefine")
     @EnabledIfSystemProperty(named = "bugRegistry.refine", matches = "true")
     void refineReproducerWithLlm(String signatureId) {
@@ -550,7 +550,7 @@ class MigrationCompatibilityTest {
      * (also file UNSURE verdicts), {@code -DbugRegistry.triageLlm=false} (rules only), plus the LLM settings of
      * {@link #reduceRegisteredBug}.
      */
-    @ParameterizedTest(name = "Issue for {0}")
+    @ParameterizedTest(name = "Issue for {0}", allowZeroInvocations = true)
     @MethodSource("provideBugsForIssues")
     @EnabledIfSystemProperty(named = "bugRegistry.issues", matches = "true")
     void createGithubIssue(String signatureId) {
@@ -616,6 +616,9 @@ class MigrationCompatibilityTest {
         BugEvidence own = evidence(bug, statements, detection, signature.get(), cedarVersion);
         // every other registered bug this reproducer produces too: very likely the same cause, so one issue
         List<BugEvidence> related = new ArrayList<>();
+        // the related bugs whose existing issue this bug may be linked to: not by a generic signature like
+        // pg_constraint / MISSING_ROWS, which bugs with different causes share
+        List<BugEvidence> linkable = new ArrayList<>();
         for (BugSignature other : detection.signatures()) {
             Path otherDirectory = BUG_REGISTRY.directoryOf(other);
             if (other.equals(signature.get()) || !Files.isRegularFile(otherDirectory.resolve(BugRegistry.META_FILE))) {
@@ -623,7 +626,12 @@ class MigrationCompatibilityTest {
             }
             Triage otherTriage = BUG_REGISTRY.triage(otherDirectory);
             if (otherTriage == null || otherTriage.verdict() != Triage.Verdict.KNOWN_LIMITATION) {
-                related.add(evidence(BUG_REGISTRY.read(otherDirectory), statements, detection, other, cedarVersion));
+                BugEvidence otherEvidence = evidence(BUG_REGISTRY.read(otherDirectory), statements, detection, other,
+                        cedarVersion);
+                related.add(otherEvidence);
+                if (!other.isGeneric()) {
+                    linkable.add(otherEvidence);
+                }
             }
         }
         BugEvidence evidence = related.isEmpty() ? own : own.withDiff(Stream.concat(Stream.of(own), related.stream())
@@ -646,19 +654,21 @@ class MigrationCompatibilityTest {
         // serialized: two bugs of one group (or two duplicates) running in parallel must not both create an issue
         ISSUE_LOCK.lock();
         try {
-            return fileIssue(bug, evidence, related, triage, report);
+            return fileIssue(bug, evidence, related, linkable, triage, report);
         } finally {
             ISSUE_LOCK.unlock();
         }
     }
 
     /**
-     * Creates the issue, unless this bug or one of its group already has one (then it is linked, with a comment if it
-     * is new to that issue) or the LLM finds it to be a duplicate of an open issue (then it is added as a comment).
+     * Creates the issue, unless this bug or one of its group already has one or the LLM finds it to be a duplicate of
+     * an open issue. Then the bug is only linked to that issue in its meta.json; existing issues are never commented on.
+     * A bug of the group counts only if it shares a specific signature with this one ({@code linkable}); a shared
+     * generic signature ({@link BugSignature#isGeneric()}) leaves the decision to the duplicate check.
      * The issue is stored in the meta.json of every bug it covers.
      */
     private IssueOutcome fileIssue(BugRegistry.RegisteredBug bug, BugEvidence evidence, List<BugEvidence> related,
-                                   Triage triage, IssueReport report) {
+                                   List<BugEvidence> linkable, Triage triage, IssueReport report) {
         Path directory = bug.directory();
         JsonNode ownIssue = BUG_REGISTRY.meta(directory).path("issue");
         if (ownIssue.has("number")) {
@@ -693,13 +703,9 @@ class MigrationCompatibilityTest {
             storeIssueFor(github, own.get(), "EXISTING", report.title(), bug.signatureId(), List.of(), null);
             return new IssueOutcome("EXISTING", own.get().url(), true);
         }
-        for (BugEvidence other : related) {
+        for (BugEvidence other : linkable) {
             Optional<GithubIssues.Issue> groupIssue = issueOf(other.signatureId(), github, tracked);
             if (groupIssue.isPresent()) {
-                List<BugEvidence> notOnIssue = related.stream()
-                        .filter(each -> !each.signatureId().equals(other.signatureId())).toList();
-                github.comment(groupIssue.get().number(), IssueReport.comment(evidence, notOnIssue,
-                        "The reproducer of this bug also produces `" + other.canonical() + "` of this issue."));
                 storeIssueFor(github, groupIssue.get(), "LINKED", report.title(), bug.signatureId(), related, null);
                 return new IssueOutcome("LINKED", groupIssue.get().url() + " (group of " + other.signatureId() + ")", true);
             }
@@ -712,7 +718,6 @@ class MigrationCompatibilityTest {
         if (duplicate.isDuplicate()) {
             GithubIssues.TrackedIssue target = tracked.stream()
                     .filter(issue -> issue.number() == duplicate.duplicateOf()).findFirst().orElseThrow();
-            github.comment(target.number(), IssueReport.comment(evidence, related, duplicate.reason()));
             storeIssueFor(github, target.issue(), "DUPLICATE", report.title(), bug.signatureId(), related,
                     duplicate.reason());
             return new IssueOutcome("DUPLICATE", target.url() + ": " + duplicate.reason(), true);

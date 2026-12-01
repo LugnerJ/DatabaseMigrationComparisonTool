@@ -15,6 +15,8 @@
 
 	<properties>
 		<java.version>25</java.version>
+		<!-- override with -Dsurefire.rerunFailingTestsCount=0, e.g. for -Dmigrations.select=all: a rerun runs the whole selection again -->
+		<surefire.rerunFailingTestsCount>3</surefire.rerunFailingTestsCount>
 	</properties>
 
 	<dependencies>
@@ -95,7 +97,7 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<version>3.5.5</version>
 				<configuration>
-					<rerunFailingTestsCount>3</rerunFailingTestsCount>
+					<rerunFailingTestsCount>${surefire.rerunFailingTestsCount}</rerunFailingTestsCount>
 					<properties>
 						<configurationParameters>
 							junit.jupiter.execution.parallel.enabled = true

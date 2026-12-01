@@ -139,6 +139,16 @@ public record BugSignature(Kind kind,
     }
 
     /**
+     * Missing or extra rows of a system table, without a column. Many different bugs produce such a signature (every
+     * bug that loses or renames a constraint gives {@code pg_constraint / MISSING_ROWS}), so two bugs sharing it may
+     * well have different causes.
+     */
+    public boolean isGeneric() {
+        return kind == Kind.STATE_MISMATCH
+                && (diffKind == StateDiff.DiffKind.MISSING_ROWS || diffKind == StateDiff.DiffKind.EXTRA_ROWS);
+    }
+
+    /**
      * Cedar without MY_LICENSE_KEY rejects GRANT, REVOKE, ... with "requires an enterprise license". That is a
      * limitation of the test setup, not a bug.
      */

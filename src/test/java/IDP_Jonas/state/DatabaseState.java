@@ -89,6 +89,6 @@ public class DatabaseState {
      */
     public StateDiff diff(DatabaseState expected) {
         return StateDiff.compute(expected.data, expected.errors, this.data, this.errors,
-                SystemCatalogQuery::keyColumnsFor);
+                SystemCatalogQuery::keyColumnsFor, SystemCatalogQuery::stricterInCedarFor);
     }
 }

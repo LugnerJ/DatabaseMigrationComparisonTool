@@ -70,14 +70,6 @@ class IssueReportTest {
     }
 
     @Test
-    void commentCarriesMarkersOfTheAddedBugs() {
-        String comment = IssueReport.comment(FAILURE, List.of(), "Same cause.");
-
-        assertThat(comment).contains("Same cause.").contains("```sql\nDROP FUNCTION IF EXISTS app_core.f(bigint);")
-                .contains("[3F000]").endsWith(IssueReport.marker("cedar_failure__3f000__abc") + "\n");
-    }
-
-    @Test
     void fenceIsLongerThanBackticksInside() {
         BugEvidence withBackticks = new BugEvidence("id", BugSignature.Kind.CEDAR_FAILURE, "c",
                 List.of("SELECT '```'"), "42000", "ERROR: x", "SELECT '```'", null, null, 1);

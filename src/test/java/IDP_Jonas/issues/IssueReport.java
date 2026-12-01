@@ -133,31 +133,6 @@ public record IssueReport(String title, String body) {
         return body.toString();
     }
 
-    /**
-     * Comment that adds a bug to an existing issue: because the triage found it to be a duplicate, or because it
-     * appears together with a bug of that issue. Carries the markers, so the bug is found on this issue later.
-     */
-    public static String comment(BugEvidence evidence, List<BugEvidence> related, String reason) {
-        StringBuilder body = new StringBuilder("Another signature with very likely the same cause: `")
-                .append(evidence.canonical()).append("`");
-        for (BugEvidence other : related) {
-            body.append(", `").append(other.canonical()).append('`');
-        }
-        body.append("\n\n").append(reason.strip()).append("\n\n");
-        body.append("### Reproducer\n\n").append(fence("sql", evidence.reproducerSql())).append('\n');
-        switch (evidence.kind()) {
-            case CEDAR_FAILURE -> body.append("### Error (CedarDB)\n\n").append(errorBlock(evidence)).append('\n');
-            case POSTGRES_ONLY_FAILURE -> body.append("### Error (PostgreSQL 16)\n\n").append(errorBlock(evidence)).append('\n');
-            case STATE_MISMATCH -> body.append("### Catalog difference\n\n").append(fence("", evidence.diff())).append('\n');
-        }
-        body.append("Hit by ").append(evidence.migrations()).append(" generated migration(s).\n\n")
-                .append(marker(evidence.signatureId())).append('\n');
-        for (BugEvidence other : related) {
-            body.append(marker(other.signatureId())).append('\n');
-        }
-        return body.toString();
-    }
-
     private static String errorBlock(BugEvidence evidence) {
         String text = "[" + evidence.sqlState() + "] " + evidence.errorMessage().strip();
         if (evidence.failedStatement() != null) {

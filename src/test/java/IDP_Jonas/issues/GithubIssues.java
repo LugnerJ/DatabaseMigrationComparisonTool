@@ -18,10 +18,9 @@ import java.util.Optional;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * Minimal GitHub REST client: lists the issues of this tool, finds the issue of a bug by its hidden marker, creates
- * issues and comments. Calls are
- * serialized, because GitHub's secondary rate limits punish parallel issue creation; a rate-limit answer is retried
- * after the time GitHub asks for.
+ * Minimal GitHub REST client: lists the issues of this tool, finds the issue of a bug by its hidden marker and creates
+ * issues. It never comments on existing issues. Calls are serialized, because GitHub's secondary rate limits punish
+ * parallel issue creation; a rate-limit answer is retried after the time GitHub asks for.
  */
 public final class GithubIssues {
 
@@ -118,13 +117,6 @@ public final class GithubIssues {
             }
         }
         return false;
-    }
-
-    public void comment(int number, String body) {
-        ObjectNode payload = objectMapper.createObjectNode().put("body", body);
-        send(HttpRequest.newBuilder(URI.create(API + "/repos/" + repository + "/issues/" + number + "/comments"))
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(payload.toString())), 201);
     }
 
     /** Creates the issue; if GitHub rejects the labels (no push access), it is created without them. */
