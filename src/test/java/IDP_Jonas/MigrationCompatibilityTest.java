@@ -73,6 +73,12 @@ class MigrationCompatibilityTest {
     private static final int LIVENESS_TIMEOUT_SECONDS = 20;
     /** Lines of the container log that go into the evidence of a crash. */
     private static final int CRASH_LOG_LINES = 30;
+    /**
+     * Memory limit of every Cedar container ({@code -Dcedar.memory}, e.g. {@code 2g} or {@code 1536m}). Cedar sizes its
+     * buffers by it, and a Cedar that needs more is killed by Docker on its own, instead of the shared memory running
+     * out and the OOM killer hitting a container of another test.
+     */
+    private static final long CEDAR_MEMORY_BYTES = parseMemory(System.getProperty("cedar.memory", "2g"));
     /** Reduce a new bug right after it was found; {@code -DbugRegistry.autoReduce=false} turns it off. */
     private static final boolean AUTO_REDUCE =
             !"false".equalsIgnoreCase(System.getProperty("bugRegistry.autoReduce", "true"));
@@ -123,7 +129,23 @@ class MigrationCompatibilityTest {
                 // not forListeningPort: during init Cedar runs a temporary server (to create the user) that already
                 // listens and is then restarted, so the first connection could hit the restart ("Connection reset").
                 // Only the final server logs "Listening on".
-                .waitingFor(Wait.forLogMessage(".*Listening on .*\\n", 1));
+                .waitingFor(Wait.forLogMessage(".*Listening on .*\\n", 1))
+                // no swap on top, so the limit is the memory Cedar really has
+                .withCreateContainerCmdModifier(cmd -> cmd.getHostConfig()
+                        .withMemory(CEDAR_MEMORY_BYTES).withMemorySwap(CEDAR_MEMORY_BYTES));
+    }
+
+    /** {@code 2g}, {@code 1536m}, {@code 512k} or plain bytes. */
+    static long parseMemory(String value) {
+        String text = value.strip().toLowerCase(Locale.ROOT);
+        long factor = switch (text.isEmpty() ? ' ' : text.charAt(text.length() - 1)) {
+            case 'g' -> 1024L * 1024 * 1024;
+            case 'm' -> 1024L * 1024;
+            case 'k' -> 1024L;
+            default -> 1;
+        };
+        String number = factor == 1 ? text : text.substring(0, text.length() - 1);
+        return Long.parseLong(number.strip()) * factor;
     }
 
     private String cedarJdbcUrl(GenericContainer<?> cedarContainer) {
@@ -694,7 +716,9 @@ class MigrationCompatibilityTest {
         }
 
         BugEvidence own = evidence(bug, statements, detection, signature.get(), cedarVersion);
-        // every other registered bug this reproducer produces too: very likely the same cause, so one issue
+        // every other registered bug this reproducer produces, and whose reproducer produces this bug too: very likely
+        // the same cause, so one issue. One direction alone is no evidence, a reproducer often still produces bugs
+        // with other causes (e.g. a NUMERIC column in the reproducer of a RETURNS TABLE bug).
         List<BugEvidence> related = new ArrayList<>();
         // the related bugs whose existing issue this bug may be linked to: not by a generic signature like
         // pg_constraint / MISSING_ROWS, which bugs with different causes share
@@ -705,9 +729,10 @@ class MigrationCompatibilityTest {
                 continue;
             }
             Triage otherTriage = BUG_REGISTRY.triage(otherDirectory);
-            if (otherTriage == null || otherTriage.verdict() != Triage.Verdict.KNOWN_LIMITATION) {
-                BugEvidence otherEvidence = evidence(BUG_REGISTRY.read(otherDirectory), statements, detection, other,
-                        cedarVersion);
+            BugRegistry.RegisteredBug otherBug = BUG_REGISTRY.read(otherDirectory);
+            if ((otherTriage == null || otherTriage.verdict() != Triage.Verdict.KNOWN_LIMITATION)
+                    && reproducesToo(otherBug, bug.canonical(), resetters)) {
+                BugEvidence otherEvidence = evidence(otherBug, statements, detection, other, cedarVersion);
                 related.add(otherEvidence);
                 if (!other.isGeneric()) {
                     linkable.add(otherEvidence);
@@ -738,6 +763,22 @@ class MigrationCompatibilityTest {
         } finally {
             ISSUE_LOCK.unlock();
         }
+    }
+
+    /**
+     * True if the reproducer of {@code other} produces the signature {@code canonical} too. A bug without reproducer
+     * (not reduced yet) can't be checked and doesn't count.
+     */
+    private boolean reproducesToo(BugRegistry.RegisteredBug other, String canonical, Resetters resetters) {
+        if (!Files.exists(other.directory().resolve(BugRegistry.REPRODUCER_FILE))) {
+            return false;
+        }
+        DatabaseState postgresBefore = resetters.postgres().reset();
+        DatabaseState cedarBefore = resetters.cedar().reset();
+        Detection detection = Detection.run(reproducerStatements(other),
+                new Detection.Database(postgresTemplate, postgresExecutor, this::checkPostgresAlive), postgresBefore,
+                new Detection.Database(cedarTemplate, cedarExecutor, this::checkCedarAlive), cedarBefore);
+        return detection.signatures().stream().anyMatch(signature -> signature.canonical().equals(canonical));
     }
 
     /**

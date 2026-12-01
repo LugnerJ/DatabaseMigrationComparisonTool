@@ -83,6 +83,21 @@ class DetectionTest {
     }
 
     @Test
+    void unreachableCedarIsAnErrorThatSaysHowItDied() {
+        MigrationExecutor executor = mock(MigrationExecutor.class);
+        when(executor.execute(STATEMENTS)).thenThrow(
+                new IllegalStateException("Could not run migration, database connection failed"));
+        Detection.Database cedar = new Detection.Database(mock(NamedParameterJdbcTemplate.class), executor,
+                () -> new Detection.Crash(Detection.Crash.CONTAINER_STOPPED,
+                        "exit code 137, killed because it ran out of memory\nlog ..."));
+
+        assertThatThrownBy(() -> Detection.run(STATEMENTS, database(SUCCESS, Detection.Liveness.ALWAYS), EMPTY, cedar, EMPTY))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageStartingWith("Cedar was not reachable when the migration started (container stopped, "
+                        + "exit code 137, killed because it ran out of memory)");
+    }
+
+    @Test
     void healthyRunHasNoCrash() {
         Detection detection = Detection.run(STATEMENTS, database(SUCCESS, Detection.Liveness.ALWAYS), EMPTY,
                 database(SUCCESS, Detection.Liveness.ALWAYS), EMPTY);
