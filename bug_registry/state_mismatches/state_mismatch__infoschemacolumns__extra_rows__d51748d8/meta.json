@@ -1,0 +1,55 @@
+{
+  "signatureId" : "state_mismatch__infoschemacolumns__extra_rows__d51748d8",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|infoSchemaColumns|EXTRA_ROWS|",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "infoSchemaColumns",
+    "diffKind" : "EXTRA_ROWS",
+    "columns" : [ ]
+  },
+  "firstMigration" : "V20261126_133032_2__.sql",
+  "firstSeen" : "2026-11-26T23:57:49.081786Z",
+  "lastSeen" : "2026-11-27T02:01:45.439358Z",
+  "hitCount" : 4,
+  "migrations" : [ "V20261126_133032_2__.sql", "V20261126_134136__.sql", "V20261126_141602__.sql", "V20261126_142442__.sql" ],
+  "details" : "infoSchemaColumns: 0 missing in Cedar, 56 extra in Cedar, 0 with different values\n  + only in Cedar:    {table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_stakeholder_engagement_management_planning_science_officer, ordinal_position=596, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=596, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n  + only in Cedar:    {table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_digital_transformation_management_planning_science_officer, ordinal_position=606, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=606, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n  + only in Cedar:    {table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_internal_communications_management_planning_science_officer, ordinal_position=621, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=621, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n  + only in Cedar:    {table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_information_security_governance_management_planning_science_officer, ordinal_position=628, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=628, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n  + only in Cedar:    {table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_ethics_compliance_governance_management_planning_science_officer, ordinal_position=631, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=631, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n  + only in Cedar:    {table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_digital_marketing_strategy_management_planning_science_officer, ordinal_position=634, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=634, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n  + only in Cedar:    {table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_social_media_influence_management_planning_science_officer, ordinal_position=636, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=636, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n  + only in Cedar:    {table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_public_relations_strategy_management_planning_science_officer, ordinal_position=637, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=637, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n  + only in Cedar:    {table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_corporate_communications_strategy_management_planning_science_officer, ordinal_position=638, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=638, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n  + only in Cedar:    {table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_events_marketing_strategy_management_planning_science_officer, ordinal_position=639, is_nullable=YES, character_maximum_length=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=639, is_self_referencing=NO, is_identity=NO, is_generated=NEVER, generation_expression=null, is_updatable=YES}\n  + only in Cedar:    ... 46 more\n",
+  "issue" : {
+    "status" : "GROUPED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 16,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/16",
+    "title" : "ALTER TABLE ADD COLUMN keeps 64-char column name; PostgreSQL truncates to 63 bytes",
+    "groupedWith" : "state_mismatch__infoschemacolumnudtusage__extra_rows__891446fe",
+    "updatedAt" : "2026-11-27T00:45:13.563806Z"
+  },
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 795,
+    "reproducerStatements" : 2,
+    "originalLength" : 62521,
+    "reproducerLength" : 132,
+    "oracleRuns" : 50,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 795 -> 614 statements", "c. round 1: 614 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 4 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 6 -> 0", "d. round 1: 449 -> 187 characters", "c. round 2: 3 -> 2 statements", "d. round 2: 132 -> 132 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 132 -> 132 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 8
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 8
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 2080,
+    "reducedAt" : "2026-11-27T01:24:55.397608Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "ADD COLUMN is a supported feature, and PostgreSQL silently truncates identifiers longer than 63 bytes (NAMEDATALEN-1), so the column is stored as '...science_office'. CedarDB keeps the full name, so the catalog contents differ from PostgreSQL for the same statement.",
+    "title" : "ALTER TABLE ADD COLUMN keeps identifiers over 63 bytes untruncated, unlike PostgreSQL",
+    "summary" : "For a column name longer than 63 bytes, PostgreSQL truncates the identifier and stores it as the first 63 bytes, while CedarDB stores the full name. As a result, information_schema.columns and information_schema.column_udt_usage show the full name in CedarDB and the truncated name in PostgreSQL. Identifier truncation can also make distinct long names collide in PostgreSQL, so CedarDB should either apply the same truncation or document the difference.",
+    "triagedAt" : "2026-11-27T01:25:38.263747Z"
+  }
+}

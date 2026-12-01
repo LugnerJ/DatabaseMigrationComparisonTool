@@ -34,5 +34,16 @@
     "freshCheck" : "reproduced",
     "seconds" : 364,
     "reducedAt" : "2026-11-23T18:21:03.939835Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "error matches /\\bunknown function or overload\\b/",
+    "triagedAt" : "2026-11-26T09:50:20.079473Z"
+  },
+  "issue" : {
+    "status" : "NOT_FILED",
+    "verdict" : "KNOWN_LIMITATION",
+    "updatedAt" : "2026-11-26T09:50:20.081943Z"
   }
 }

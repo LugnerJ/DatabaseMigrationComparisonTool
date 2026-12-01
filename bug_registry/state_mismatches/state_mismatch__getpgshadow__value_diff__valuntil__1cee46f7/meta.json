@@ -34,5 +34,21 @@
     "freshCheck" : "reproduced",
     "seconds" : 370,
     "reducedAt" : "2026-11-23T18:20:59.257306Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CREATE ROLE ... VALID UNTIL is supported syntax and CedarDB runs it without error, but it stores nothing: rolvaliduntil, pg_authid.rolvaliduntil and pg_shadow.valuntil all come back NULL where the role was created with 'infinity'. This is wrong catalog content for a feature CedarDB accepts, not a rejected feature.",
+    "title" : "CREATE ROLE ... VALID UNTIL is accepted but rolvaliduntil is NULL in the catalog",
+    "summary" : "A role created with VALID UNTIL 'infinity' shows NULL in pg_authid.rolvaliduntil, pg_roles.rolvaliduntil and pg_shadow.valuntil, while PostgreSQL 16 reports 292278994-08-17 00:00:00. The clause is accepted but its value is not persisted or exposed. Reproducer: CREATE ROLE app_write_role WITH NOLOGIN; CREATE ROLE hr_manager_user WITH LOGIN PASSWORD '...' IN ROLE app_write_role VALID UNTIL 'infinity'; then query the catalog for hr_manager_user.",
+    "triagedAt" : "2026-11-26T09:51:49.283083Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 8,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/8",
+    "title" : "CREATE ROLE ... VALID UNTIL is accepted but rolvaliduntil is NULL in the catalog",
+    "updatedAt" : "2026-11-26T09:51:57.525919Z"
   }
 }

@@ -10,9 +10,9 @@
   },
   "firstMigration" : "V20260813_123426__.sql",
   "firstSeen" : "2026-11-16T13:06:56.015845954Z",
-  "lastSeen" : "2026-11-24T20:40:41.566929Z",
-  "hitCount" : 2,
-  "migrations" : [ "V20260813_123426__.sql", "V20261117_144921_3__.sql" ],
+  "lastSeen" : "2026-11-26T22:18:46.419618Z",
+  "hitCount" : 3,
+  "migrations" : [ "V20260813_123426__.sql", "V20261117_144921_3__.sql", "V20261126_124016__.sql" ],
   "details" : "pg_attribute: 0 missing in Cedar, 0 extra in Cedar, 3 with different values\n  ~ [attnotnull] in {nspname=public, relname=archive_employees, attnum=1, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n      attnotnull: postgres=false, cedar=true\n  ~ [attnotnull] in {nspname=public, relname=archive_projects, attnum=1, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n      attnotnull: postgres=false, cedar=true\n  ~ [attnotnull] in {nspname=public, relname=archive_projects, attnum=2, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n      attnotnull: postgres=false, cedar=true\n",
   "reduction" : {
     "status" : "REDUCED",
@@ -30,5 +30,22 @@
     "freshCheck" : "reproduced",
     "seconds" : 816,
     "reducedAt" : "2026-11-23T16:43:49.840206Z"
+  },
+  "issue" : {
+    "status" : "GROUPED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 11,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/11",
+    "title" : "CREATE TABLE AS copies NOT NULL from source column; PostgreSQL leaves it nullable",
+    "groupedWith" : "state_mismatch__infoschemacolumns__value_diff__is_nullable__0f1a720a",
+    "updatedAt" : "2026-11-26T10:33:48.830359Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CREATE TABLE AS SELECT is supported, and PostgreSQL leaves archive_employees.id nullable because the source SERIAL column is nullable. CedarDB marks the copied column NOT NULL, so its catalog reports a NOT NULL flag that does not match the definition.",
+    "title" : "CREATE TABLE AS copies NOT NULL onto SERIAL-derived column that PostgreSQL leaves nullable",
+    "summary" : "After CREATE TABLE archive_employees AS SELECT * FROM employees WHERE 1=0, where employees is created with a single SERIAL id column, CedarDB reports attnotnull=true and is_nullable=NO for archive_employees.id. PostgreSQL reports attnotnull=false and is_nullable=YES, since SERIAL does not imply NOT NULL and CTAS does not add it. CedarDB should not mark the CTAS column NOT NULL unless the source column is NOT NULL, and it should not treat SERIAL as NOT NULL.",
+    "triagedAt" : "2026-11-26T10:34:52.281911Z"
   }
 }

@@ -1,0 +1,55 @@
+{
+  "signatureId" : "cedar_failure__42846__alter_table_alter_column_type__column_cannot_be_cast_automatically_to_t__c22b940d",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42846|ALTER TABLE ALTER COLUMN TYPE|column \"?\" cannot be cast automatically to type varchar(?)",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42846",
+    "statementType" : "ALTER TABLE ALTER COLUMN TYPE",
+    "messagePattern" : "column \"?\" cannot be cast automatically to type varchar(?)"
+  },
+  "firstMigration" : "V20261126_122357__.sql",
+  "firstSeen" : "2026-11-26T21:55:48.433804Z",
+  "lastSeen" : "2026-11-27T00:32:34.129087Z",
+  "hitCount" : 2,
+  "migrations" : [ "V20261126_122357__.sql", "V20261126_134724__.sql" ],
+  "details" : "Statement 69 of 82 failed [42846]: ERROR: column \"priority\" cannot be cast automatically to type varchar(20)\nALTER TABLE tasks ALTER COLUMN priority TYPE VARCHAR(20)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 82,
+    "reproducerStatements" : 2,
+    "originalLength" : 7037,
+    "reproducerLength" : 101,
+    "oracleRuns" : 48,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 82 -> 69 statements", "c. round 1: 69 -> 4 statements", "d. statement 1: columns and constraints of CREATE TABLE 12 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 14 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 13 -> 1", "d. round 1: 1336 -> 209 characters", "c. round 2: 4 -> 2 statements", "d. round 2: 101 -> 101 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 101 -> 101 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 461,
+    "reducedAt" : "2026-11-26T22:03:30.264419Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "ALTER COLUMN TYPE is a supported CedarDB statement, and PostgreSQL 16 accepts converting an INTEGER column to VARCHAR via its assignment-level I/O cast. The error does not say the conversion is unimplemented, so it reads as rejecting a valid conversion rather than a deliberate limitation.",
+    "title" : "ALTER COLUMN TYPE INTEGER to VARCHAR(20) wrongly rejected as non-castable",
+    "summary" : "ALTER TABLE tasks ALTER COLUMN priority TYPE VARCHAR(20) on an INTEGER column fails with 42846 'cannot be cast automatically to type varchar(20)'. PostgreSQL 16 runs it successfully, converting the integer values to text, so CedarDB should accept integer-to-varchar conversion in ALTER COLUMN TYPE.",
+    "triagedAt" : "2026-11-26T22:03:51.999589Z"
+  },
+  "issue" : {
+    "status" : "DUPLICATE",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 5,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/5",
+    "title" : "ALTER COLUMN TYPE INTEGER to VARCHAR(20) wrongly rejected as non-castable",
+    "reason" : "Both reports show ALTER COLUMN TYPE wrongly rejecting a valid assignment-level conversion without USING (42846 'cannot be cast automatically'), differing only in the target type (SMALLINT vs VARCHAR(20)), so one fix to the implicit-cast check would resolve both.",
+    "updatedAt" : "2026-11-26T22:03:58.404251Z"
+  }
+}

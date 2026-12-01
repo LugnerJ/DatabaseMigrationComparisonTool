@@ -57,5 +57,16 @@
     "outcome" : "IMPROVED",
     "seconds" : 410,
     "refinedAt" : "2026-11-23T19:36:49.846501Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "error matches /\\b(?:unimplemented|unsupported)\\b/",
+    "triagedAt" : "2026-11-26T09:51:31.654399Z"
+  },
+  "issue" : {
+    "status" : "NOT_FILED",
+    "verdict" : "KNOWN_LIMITATION",
+    "updatedAt" : "2026-11-26T09:51:31.658069Z"
   }
 }

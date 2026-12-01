@@ -57,5 +57,21 @@
     "outcome" : "IMPROVED",
     "seconds" : 293,
     "refinedAt" : "2026-11-23T20:07:39.677267Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "EXTRACT is a supported feature, and PostgreSQL 16 reports its result as numeric. CedarDB exposes the view column as int4 with numeric_precision_radix=2 and numeric_scale=0, which is a wrong type in the catalog rather than a missing or untracked feature.",
+    "title" : "EXTRACT in a view reports int4 instead of numeric in information_schema.columns",
+    "summary" : "For CREATE VIEW v AS SELECT EXTRACT(DAY FROM TIMESTAMP '2024-01-01'), CedarDB reports the column as udt_name int4 with numeric_precision_radix 2 and numeric_scale 0. PostgreSQL 16 reports numeric with precision radix 10 and null scale. The type exposed for EXTRACT results (and in information_schema.column_udt_usage) should be numeric.",
+    "triagedAt" : "2026-11-26T10:33:28.462084Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 10,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/10",
+    "title" : "EXTRACT in a view reports int4 instead of numeric in information_schema.columns",
+    "updatedAt" : "2026-11-26T10:34:01.034474Z"
   }
 }

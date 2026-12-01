@@ -61,5 +61,22 @@
     "outcome" : "IMPROVED",
     "seconds" : 581,
     "refinedAt" : "2026-11-23T19:44:50.066954Z"
+  },
+  "issue" : {
+    "status" : "GROUPED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 10,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/10",
+    "title" : "information_schema omits RETURNS TABLE columns and gives view numeric column scale 6",
+    "groupedWith" : "state_mismatch__infoschemadatatypeprivileges__missing_rows__a82ae49d",
+    "updatedAt" : "2026-11-26T10:34:15.907753Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB accepts CREATE FUNCTION ... RETURNS TABLE and CREATE VIEW, so these are supported features. The catalog then reports the wrong values ('unknown' instead of integer/int4), omits the RETURNS TABLE output column from information_schema.parameters and data_type_privileges, and marks a simple auto-updatable view as not insertable or updatable, rather than returning NULL for untracked information.",
+    "title" : "information_schema drops RETURNS TABLE columns and reports unknown routine types",
+    "summary" : "For a SQL function declared RETURNS TABLE(c int), information_schema.routines shows data_type and type_udt_name as 'unknown' instead of integer/int4, and information_schema.parameters and data_type_privileges omit the OUT column c. The simple view v over t is also reported as not insertable or updatable in information_schema.tables and columns, where PostgreSQL reports YES.",
+    "triagedAt" : "2026-11-26T10:34:53.929458Z"
   }
 }

@@ -34,5 +34,14 @@
     "freshCheck" : "reproduced",
     "seconds" : 367,
     "reducedAt" : "2026-11-23T18:21:07.154951Z"
+  },
+  "issue" : {
+    "status" : "GROUPED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 8,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/8",
+    "title" : "CREATE ROLE ... VALID UNTIL is accepted but rolvaliduntil is NULL in the catalog",
+    "groupedWith" : "state_mismatch__getpgshadow__value_diff__valuntil__1cee46f7",
+    "updatedAt" : "2026-11-26T09:51:57.529880Z"
   }
 }

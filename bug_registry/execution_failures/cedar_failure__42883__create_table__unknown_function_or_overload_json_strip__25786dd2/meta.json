@@ -57,5 +57,16 @@
     "outcome" : "IMPROVED",
     "seconds" : 205,
     "refinedAt" : "2026-11-23T19:32:30.285625Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "error matches /\\bunknown function or overload\\b/",
+    "triagedAt" : "2026-11-26T09:49:10.316399Z"
+  },
+  "issue" : {
+    "status" : "NOT_FILED",
+    "verdict" : "KNOWN_LIMITATION",
+    "updatedAt" : "2026-11-26T09:49:10.331806Z"
   }
 }

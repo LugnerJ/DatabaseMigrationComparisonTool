@@ -61,5 +61,21 @@
     "outcome" : "IMPROVED",
     "seconds" : 578,
     "refinedAt" : "2026-11-23T19:32:44.863125Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB supports sequences (BIGSERIAL) and REVOKE, and PostgreSQL 16 accepts REVOKE ALL PRIVILEGES on sequences. CedarDB instead expands ALL to the table privilege list and rejects it, so this is a wrong error for a supported statement, not a deliberate restriction.",
+    "title" : "REVOKE ALL PRIVILEGES on a sequence fails with table-only privilege list",
+    "summary" : "REVOKE ALL PRIVILEGES ON <sequence> FROM <role> fails with 'invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER', which are table-only privileges. PostgreSQL 16 accepts the statement, and ALL should expand to the sequence privileges (USAGE, SELECT, UPDATE) for sequence objects.",
+    "triagedAt" : "2026-11-26T09:48:11.367924Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 1,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/1",
+    "title" : "REVOKE ALL PRIVILEGES on a sequence fails with table-only privilege list",
+    "updatedAt" : "2026-11-26T09:48:15.230046Z"
   }
 }

@@ -57,5 +57,18 @@
     "outcome" : "IMPROVED",
     "seconds" : 557,
     "refinedAt" : "2026-11-23T19:32:35.324582Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "llm",
+    "reason" : "The error \"argument of OFFSET must be a constant\" is a documented CedarDB restriction: it rejects a non-constant OFFSET, here a LATERAL-correlated reference to s.n. PostgreSQL accepts it, but the rejection is deliberate rather than wrong behaviour.",
+    "title" : "OFFSET with a LATERAL-correlated outer column rejected: argument must be a constant",
+    "summary" : "CedarDB does not support a correlated (non-constant) OFFSET expression inside a LATERAL subquery, so the INSERT fails with 42804 where PostgreSQL 16 succeeds. This is a known restriction and not a bug to report.",
+    "triagedAt" : "2026-11-26T09:50:14.779254Z"
+  },
+  "issue" : {
+    "status" : "NOT_FILED",
+    "verdict" : "KNOWN_LIMITATION",
+    "updatedAt" : "2026-11-26T09:50:15.111323Z"
   }
 }

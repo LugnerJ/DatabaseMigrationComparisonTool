@@ -10,9 +10,9 @@
   },
   "firstMigration" : "V20260813_133214__.sql",
   "firstSeen" : "2026-11-16T12:50:33.865713184Z",
-  "lastSeen" : "2026-11-24T22:05:38.260957Z",
-  "hitCount" : 37,
-  "migrations" : [ "V20260813_133214__.sql", "V20260918_133444__.sql", "V20260918_133740__.sql", "V20260918_134029__.sql", "V20260813_115432__.sql", "V20260929_124627__.sql", "V20260929_114725__.sql", "V20260918_140702__.sql", "V20260918_140219__.sql", "V20260918_135038__.sql", "V20261117_152037_2__.sql", "V20261117_144823_6__.sql", "V20261117_144849__.sql", "V20261117_144902_2__.sql", "V20261117_144859__.sql", "V20261117_145112__.sql", "V20261117_145529__.sql", "V20261117_145559__.sql", "V20261117_145616__.sql", "V20261117_150713__.sql", "V20261117_150959_2__.sql", "V20261117_151036__.sql", "V20261117_151059__.sql", "V20261117_151312_4__.sql", "V20261117_151323__.sql", "V20261117_151345__.sql", "V20261117_151347_3__.sql", "V20261117_151434__.sql", "V20261117_151528__.sql", "V20261117_151546_2__.sql", "V20261117_151914__.sql", "V20261117_152117_2__.sql", "V20261117_152144_2__.sql", "V20261117_152228_2__.sql", "V20261117_152354_2__.sql", "V20261117_152725__.sql", "V20261117_152928__.sql" ],
+  "lastSeen" : "2026-11-27T02:27:25.569824Z",
+  "hitCount" : 122,
+  "migrations" : [ "V20260813_133214__.sql", "V20260918_133444__.sql", "V20260918_133740__.sql", "V20260918_134029__.sql", "V20260813_115432__.sql", "V20260929_124627__.sql", "V20260929_114725__.sql", "V20260918_140702__.sql", "V20260918_140219__.sql", "V20260918_135038__.sql", "V20261117_152037_2__.sql", "V20261117_144823_6__.sql", "V20261117_144849__.sql", "V20261117_144902_2__.sql", "V20261117_144859__.sql", "V20261117_145112__.sql", "V20261117_145529__.sql", "V20261117_145559__.sql", "V20261117_145616__.sql", "V20261117_150713__.sql", "V20261117_150959_2__.sql", "V20261117_151036__.sql", "V20261117_151059__.sql", "V20261117_151312_4__.sql", "V20261117_151323__.sql", "V20261117_151345__.sql", "V20261117_151347_3__.sql", "V20261117_151434__.sql", "V20261117_151528__.sql", "V20261117_151546_2__.sql", "V20261117_151914__.sql", "V20261117_152117_2__.sql", "V20261117_152144_2__.sql", "V20261117_152228_2__.sql", "V20261117_152354_2__.sql", "V20261117_152725__.sql", "V20261117_152928__.sql", "V20261126_115113_4__.sql", "V20261126_115125__.sql", "V20261126_115203__.sql", "V20261126_115238__.sql", "V20261126_115430_2__.sql", "V20261126_115457_2__.sql", "V20261126_115600__.sql", "V20261126_115711_3__.sql", "V20261126_115955__.sql", "V20261126_120126_2__.sql", "V20261126_120145__.sql", "V20261126_120208__.sql", "V20261126_121209__.sql", "V20261126_121945__.sql", "V20261126_122112__.sql", "V20261126_122252__.sql", "V20261126_122402__.sql", "V20261126_122420_2__.sql", "V20261126_123301__.sql", "V20261126_123320_2__.sql", "V20261126_123425__.sql", "V20261126_123516__.sql", "V20261126_123547__.sql", "V20261126_123709__.sql", "V20261126_123823__.sql", "V20261126_123946_2__.sql", "V20261126_124307_2__.sql", "V20261126_124321__.sql", "V20261126_124417_2__.sql", "V20261126_124705__.sql", "V20261126_125023_2__.sql", "V20261126_125128_2__.sql", "V20261126_125130__.sql", "V20261126_125145_2__.sql", "V20261126_125224__.sql", "V20261126_125426__.sql", "V20261126_125517__.sql", "V20261126_125520_2__.sql", "V20261126_125624__.sql", "V20261126_130734__.sql", "V20261126_131039_2__.sql", "V20261126_131227__.sql", "V20261126_131233_2__.sql", "V20261126_131305_2__.sql", "V20261126_131355__.sql", "V20261126_131458__.sql", "V20261126_131653__.sql", "V20261126_132414__.sql", "V20261126_132400_2__.sql", "V20261126_132525__.sql", "V20261126_132655__.sql", "V20261126_133211__.sql", "V20261126_133326__.sql", "V20261126_133516__.sql", "V20261126_133832__.sql", "V20261126_133936__.sql", "V20261126_134346__.sql", "V20261126_134455__.sql", "V20261126_134537__.sql", "V20261126_134758__.sql", "V20261126_134846__.sql", "V20261126_134903_2__.sql", "V20261126_135008__.sql", "V20261126_135124_2__.sql", "V20261126_135752__.sql", "V20261126_135805__.sql", "V20261126_140011__.sql", "V20261126_140357__.sql", "V20261126_140435__.sql", "V20261126_140521_2__.sql", "V20261126_140733__.sql", "V20261126_140754__.sql", "V20261126_140853_2__.sql", "V20261126_141520__.sql", "V20261126_141615_2__.sql", "V20261126_142221__.sql", "V20261126_142304__.sql", "V20261126_142441__.sql", "V20261126_142714__.sql", "V20261126_142810_3__.sql", "V20261126_142922_2__.sql", "V20261126_143540__.sql", "V20261126_143758__.sql", "V20261126_143902__.sql", "V20261126_143929__.sql" ],
   "details" : "InfoSchemaElementTypes: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [data_type, udt_name] in {object_catalog=postgres, object_schema=public, object_name=tasks, object_type=TABLE, collection_type_identifier=10, data_type=character varying, character_maximum_length=null, character_octet_length=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, collation_catalog=null, collation_schema=null, collation_name=null, numeric_precision_radix=null, datetime_precision=null, interval_type=null, interval_precision=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=varchar, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=a10}\n      data_type: postgres=character varying, cedar=text\n      udt_name: postgres=varchar, cedar=text\n",
   "reduction" : {
     "status" : "REDUCED",
@@ -30,5 +30,21 @@
     "freshCheck" : "reproduced",
     "seconds" : 792,
     "reducedAt" : "2026-11-23T16:34:52.599268Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB supports both arrays and VARCHAR, so this is not a missing feature. It reports the element type of a VARCHAR(100)[] column as text rather than character varying / varchar, which is wrong catalog content for a type that was created.",
+    "title" : "information_schema.element_types reports VARCHAR(100)[] element type as text, not varchar",
+    "summary" : "For CREATE TABLE tasks (tags VARCHAR(100)[]), information_schema.element_types shows data_type=text and udt_name=text for the array element, while PostgreSQL shows character varying and varchar. The element type should match the declared VARCHAR type. The length is NULL in both databases, so only the type name differs.",
+    "triagedAt" : "2026-11-26T10:33:29.170237Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 12,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/12",
+    "title" : "information_schema.element_types reports VARCHAR(100)[] element type as text, not varchar",
+    "updatedAt" : "2026-11-26T10:34:11.223736Z"
   }
 }

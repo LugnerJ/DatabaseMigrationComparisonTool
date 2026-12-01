@@ -10,9 +10,9 @@
   },
   "firstMigration" : "V20260918_133038__.sql",
   "firstSeen" : "2026-11-16T19:25:33.082846930Z",
-  "lastSeen" : "2026-11-16T19:25:33.082846930Z",
-  "hitCount" : 1,
-  "migrations" : [ "V20260918_133038__.sql" ],
+  "lastSeen" : "2026-11-27T02:14:25.759598Z",
+  "hitCount" : 6,
+  "migrations" : [ "V20260918_133038__.sql", "V20261126_115217__.sql", "V20261126_124345_2__.sql", "V20261126_133846__.sql", "V20261126_140939__.sql", "V20261126_143216__.sql" ],
   "details" : "Statement 23 of 31 failed [42846]: ERROR: column \"performance_score\" cannot be cast automatically to type smallint\nALTER TABLE employees ALTER COLUMN performance_score SET DATA TYPE SMALLINT",
   "reduction" : {
     "status" : "REDUCED",
@@ -30,5 +30,21 @@
     "freshCheck" : "reproduced",
     "seconds" : 803,
     "reducedAt" : "2026-11-16T19:38:56.257562988Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "ALTER COLUMN ... SET DATA TYPE is a supported feature, and PostgreSQL accepts an integer-to-smallint change without a USING clause because an assignment cast exists. CedarDB rejects it with a generic 'cannot be cast automatically' error rather than a 'not supported' message, so this is a rejection of a valid statement, not a deliberate limitation.",
+    "title" : "ALTER COLUMN SET DATA TYPE rejects INTEGER to SMALLINT that PostgreSQL accepts",
+    "summary" : "On a table with a single INTEGER column, `ALTER TABLE employees ALTER COLUMN performance_score SET DATA TYPE SMALLINT;` fails with SQLSTATE 42846 'column \"performance_score\" cannot be cast automatically to type smallint'. PostgreSQL 16 runs it successfully because an assignment cast from integer to smallint exists, and ALTER COLUMN TYPE permits assignment casts when no USING clause is given. CedarDB should allow this conversion, or at least accept assignment casts the way PostgreSQL does.",
+    "triagedAt" : "2026-11-26T09:50:17.257401Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 5,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/5",
+    "title" : "ALTER COLUMN SET DATA TYPE rejects INTEGER to SMALLINT that PostgreSQL accepts",
+    "updatedAt" : "2026-11-26T09:50:26.213469Z"
   }
 }

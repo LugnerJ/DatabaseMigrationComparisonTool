@@ -57,5 +57,21 @@
     "outcome" : "IMPROVED",
     "seconds" : 584,
     "refinedAt" : "2026-11-23T19:44:52.529727Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB supports ROUND, but it gives the view column the type int4 where PostgreSQL resolves ROUND(1) to double precision (float8). That is a wrong result type for a supported function, not a rejected feature, and the numeric_scale difference follows from it.",
+    "title" : "ROUND(integer) view column typed int4 instead of float8 as in PostgreSQL",
+    "summary" : "For `CREATE VIEW v AS SELECT ROUND(1)`, PostgreSQL 16 types the column as float8 (double precision), and CedarDB types it as int4, so information_schema.columns reports udt_name=int4 and numeric_scale=0 where PostgreSQL reports float8 and NULL. ROUND on an integer argument should resolve to the same float8 overload that PostgreSQL uses.",
+    "triagedAt" : "2026-11-26T10:33:24.669475Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 10,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/10",
+    "title" : "ROUND(integer) view column typed int4 instead of float8 as in PostgreSQL",
+    "updatedAt" : "2026-11-26T10:33:52.629221Z"
   }
 }

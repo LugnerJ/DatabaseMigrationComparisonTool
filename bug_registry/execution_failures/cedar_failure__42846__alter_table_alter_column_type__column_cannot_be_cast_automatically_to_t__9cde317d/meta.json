@@ -1,0 +1,55 @@
+{
+  "signatureId" : "cedar_failure__42846__alter_table_alter_column_type__column_cannot_be_cast_automatically_to_t__9cde317d",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42846|ALTER TABLE ALTER COLUMN TYPE|column \"?\" cannot be cast automatically to type bigint",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42846",
+    "statementType" : "ALTER TABLE ALTER COLUMN TYPE",
+    "messagePattern" : "column \"?\" cannot be cast automatically to type bigint"
+  },
+  "firstMigration" : "V20261126_125347__.sql",
+  "firstSeen" : "2026-11-26T22:51:33.829318Z",
+  "lastSeen" : "2026-11-26T22:51:33.829318Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261126_125347__.sql" ],
+  "details" : "Statement 51 of 57 failed [42846]: ERROR: column \"budget\" cannot be cast automatically to type bigint\nALTER TABLE departments ALTER COLUMN budget SET DATA TYPE BIGINT",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 57,
+    "reproducerStatements" : 2,
+    "originalLength" : 5264,
+    "reproducerLength" : 120,
+    "oracleRuns" : 18,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 57 -> 51 statements", "c. round 1: 51 -> 2 statements", "d. statement 1: columns and constraints of CREATE TABLE 5 -> 1", "d. round 1: 269 -> 120 characters", "c. round 2: 2 -> 2 statements", "d. round 2: 120 -> 120 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 198,
+    "reducedAt" : "2026-11-26T22:54:52.702254Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "ALTER COLUMN TYPE to BIGINT without a USING clause is supported DDL, and PostgreSQL performs it through the standard numeric-to-bigint assignment cast. CedarDB rejects it with a rule-style message, but the conversion is not an unsupported feature, so this is a valid statement being wrongly refused.",
+    "title" : "ALTER COLUMN TYPE rejects NUMERIC(15,2) to BIGINT that PostgreSQL allows",
+    "summary" : "ALTER TABLE ... ALTER COLUMN budget SET DATA TYPE BIGINT on a NUMERIC(15,2) column fails with error 42846 'cannot be cast automatically to type bigint'. PostgreSQL 16 accepts it using the assignment cast (rounding the fractional part). CedarDB should either perform the same implicit assignment cast or, if it is intentionally unsupported, document this restriction. Please also confirm whether an explicit CAST(budget AS BIGINT) works in CedarDB.",
+    "triagedAt" : "2026-11-26T22:55:22.168211Z"
+  },
+  "issue" : {
+    "status" : "DUPLICATE",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 5,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/5",
+    "title" : "ALTER COLUMN TYPE rejects NUMERIC(15,2) to BIGINT that PostgreSQL allows",
+    "reason" : "Both reports are the same 42846 'cannot be cast automatically' rejection of a plain ALTER COLUMN SET DATA TYPE without USING, where PostgreSQL permits the assignment cast; only the types differ (NUMERIC to BIGINT vs INTEGER to SMALLINT), and #5 proposes accepting assignment casts generally.",
+    "updatedAt" : "2026-11-26T22:55:31.126205Z"
+  }
+}

@@ -10,9 +10,9 @@
   },
   "firstMigration" : "V20260929_142226__.sql",
   "firstSeen" : "2026-11-16T12:48:28.407881712Z",
-  "lastSeen" : "2026-11-24T22:07:09.553536Z",
-  "hitCount" : 12,
-  "migrations" : [ "V20260929_142226__.sql", "V20261001_100702__.sql", "V20260923_085021__.sql", "V20260929_135330__.sql", "V20260929_141557__.sql", "V20260923_085126__.sql", "V20260929_115836__.sql", "V20260720_230722__.sql", "V20260923_093609__.sql", "V20261117_145448_3__.sql", "V20261117_145759_2__.sql", "V20261117_153016__.sql" ],
+  "lastSeen" : "2026-11-27T02:16:49.970124Z",
+  "hitCount" : 14,
+  "migrations" : [ "V20260929_142226__.sql", "V20261001_100702__.sql", "V20260923_085021__.sql", "V20260929_135330__.sql", "V20260929_141557__.sql", "V20260923_085126__.sql", "V20260929_115836__.sql", "V20260720_230722__.sql", "V20260923_093609__.sql", "V20261117_145448_3__.sql", "V20261117_145759_2__.sql", "V20261117_153016__.sql", "V20261126_124232__.sql", "V20261126_143257__.sql" ],
   "details" : "pg_attribute: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [atthasdef] in {nspname=public, relname=employees, attnum=6, attnotnull=false, atthasdef=true, attidentity=, attgenerated=, attisdropped=false}\n      atthasdef: postgres=true, cedar=false\n",
   "reduction" : {
     "status" : "REDUCED",
@@ -30,5 +30,21 @@
     "freshCheck" : "reproduced",
     "seconds" : 569,
     "reducedAt" : "2026-11-23T16:57:03.120617Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB supports column DEFAULT clauses, but for an explicit `DEFAULT NULL` it reports atthasdef=false where PostgreSQL records a default (atthasdef=true). The catalog no longer matches the DDL that was run, so this is wrong catalog content for a supported feature, not a missing feature.",
+    "title" : "Explicit DEFAULT NULL on column not recorded: atthasdef is false in pg_attribute",
+    "summary" : "After `CREATE TABLE employees (identity_card_number VARCHAR(100) DEFAULT NULL)`, pg_attribute reports atthasdef=false for the column, while PostgreSQL 16 reports atthasdef=true. CedarDB appears to drop an explicit NULL default when recording column defaults, so the catalog does not reflect the declared default.",
+    "triagedAt" : "2026-11-26T10:34:58.595729Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 14,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/14",
+    "title" : "Explicit DEFAULT NULL on column not recorded: atthasdef is false in pg_attribute",
+    "updatedAt" : "2026-11-26T10:35:08.077128Z"
   }
 }
