@@ -60,8 +60,8 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
     public static Detection run(List<String> statements,
                                 Database postgres, DatabaseState postgresBefore,
                                 Database cedar, DatabaseState cedarBefore) {
-        MigrationResult postgresResult = postgres.executor().execute(statements);
-        MigrationResult cedarResult = cedar.executor().execute(statements);
+        MigrationResult postgresResult = execute(postgres, statements, "PostgreSQL");
+        MigrationResult cedarResult = execute(cedar, statements, "Cedar");
         requireAlive(postgres);
         Crash crash = cedar.liveness().check();
         if (crash != null) {
@@ -81,6 +81,22 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
         }
         return new Detection(postgresResult, cedarResult, diff, BugSignature.detect(postgresResult, cedarResult, diff),
                 null);
+    }
+
+    /**
+     * If the connection can't even be opened, the database died before the migration reached it (e.g. while the other
+     * database ran the migration). That is no bug of this migration and stays an error, but the error says how the
+     * database died, e.g. "container stopped, exit code 137, killed because it ran out of memory".
+     */
+    private static MigrationResult execute(Database database, List<String> statements, String name) {
+        try {
+            return database.executor().execute(statements);
+        } catch (IllegalStateException e) {
+            Crash crash = database.liveness().check();
+            String state = crash == null ? "it answers again" : crash.kind() + ", " + crash.detail().lines().findFirst().orElse("");
+            throw new IllegalStateException(name + " was not reachable when the migration started (" + state + "): "
+                    + e.getMessage(), e);
+        }
     }
 
     private static Detection crashed(MigrationResult postgresResult, MigrationResult cedarResult, Crash crash) {

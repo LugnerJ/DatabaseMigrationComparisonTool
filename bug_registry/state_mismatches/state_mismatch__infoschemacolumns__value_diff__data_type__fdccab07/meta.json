@@ -44,11 +44,8 @@
     "triagedAt" : "2026-12-01T12:36:01.534892Z"
   },
   "issue" : {
-    "status" : "LINKED",
-    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
-    "number" : 10,
-    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/10",
-    "title" : "System catalog metadata mismatch for view columns",
-    "updatedAt" : "2026-12-01T12:36:02.770970Z"
+    "status" : "UNLINKED",
+    "reason" : "Unlinked from #10 by hand: linked through a reproducer that also produced a bug with another cause (before the mutual-reproduction rule)",
+    "updatedAt" : "2026-12-01T23:23:22.436458Z"
   }
 }
