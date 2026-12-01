@@ -1,0 +1,54 @@
+{
+  "signatureId" : "state_mismatch__infoschemacolumns__value_diff__data_type__fdccab07",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|infoSchemaColumns|VALUE_DIFF|data_type",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "infoSchemaColumns",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "data_type" ]
+  },
+  "firstMigration" : "V20260720_161919__.sql",
+  "firstSeen" : "2026-12-01T12:15:36.921943Z",
+  "lastSeen" : "2026-12-01T14:28:16.285700Z",
+  "hitCount" : 27,
+  "migrations" : [ "V20260720_161919__.sql", "V20260720_163911__.sql", "V20260813_135139__.sql", "V20260918_160744__.sql", "V20260918_170807__.sql", "V20260918_170658__.sql", "V20260929_111328__.sql", "V20260929_112213__.sql", "V20260929_113310__.sql", "V20260929_114408__.sql", "V20260929_120003__.sql", "V20260929_120201__.sql", "V20260929_124222__.sql", "V20260929_124027__.sql", "V20260929_130825__.sql", "V20260929_133254__.sql", "V20260929_135240__.sql", "V20260929_140456__.sql", "V20260929_135946__.sql", "V20260929_142552__.sql", "V20260929_144358__.sql", "V20261001_103617__.sql", "V20261001_105941__.sql", "V20261112_152913__.sql", "V20261112_154157__.sql", "V20261112_154453__.sql", "V20261112_154700__.sql" ],
+  "details" : "infoSchemaColumns: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [data_type, udt_name] in {table_catalog=postgres, table_schema=public, table_name=customer_revenue_summary, column_name=most_purchased_product, ordinal_position=11, is_nullable=YES, data_type=character varying, character_maximum_length=null, numeric_precision=null, numeric_precision_radix=null, numeric_scale=null, datetime_precision=null, interval_type=null, interval_precision=null, character_set_catalog=null, character_set_schema=null, character_set_name=null, collation_catalog=null, collation_schema=null, collation_name=null, domain_catalog=null, domain_schema=null, domain_name=null, udt_catalog=postgres, udt_schema=pg_catalog, udt_name=varchar, scope_catalog=null, scope_schema=null, scope_name=null, maximum_cardinality=null, dtd_identifier=11, is_self_referencing=NO, is_identity=NO, identity_generation=null, identity_start=null, identity_increment=null, identity_maximum=null, identity_minimum=null, identity_cycle=NO, is_generated=NEVER, generation_expression=null, is_updatable=NO}\n      data_type: postgres=character varying, cedar=text\n      udt_name: postgres=varchar, cedar=text\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 56,
+    "reproducerStatements" : 6,
+    "originalLength" : 10988,
+    "reproducerLength" : 2290,
+    "oracleRuns" : 293,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 56 -> 37 statements", "c. round 1: 37 -> 8 statements", "d. statement 1: columns and constraints of CREATE TABLE 11 -> 4", "d. statement 1: clauses of column first_name 1 -> 0", "d. statement 1: clauses of column last_name 1 -> 0", "d. statement 1: clauses of column email 2 -> 0", "d. statement 2: columns and constraints of CREATE TABLE 6 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 11 -> 1", "d. statement 4: columns and constraints of CREATE TABLE 14 -> 2", "d. statement 4: clauses of column product_name 1 -> 0", "d. statement 5: columns and constraints of CREATE TABLE 17 -> 5", "d. statement 5: clauses of column customer_id 1 -> 0", "d. statement 5: clauses of column order_date 1 -> 0", "d. statement 5: clauses of column freight_cost 1 -> 0", "d. statement 5: clauses of column total_amount 1 -> 0", "d. statement 6: columns and constraints of CREATE TABLE 8 -> 3", "d. statement 6: clauses of column order_id 1 -> 0", "d. statement 6: clauses of column product_id 1 -> 0", "d. statement 6: clauses of column quantity 1 -> 0", "d. round 1: 4764 -> 2447 characters", "c. round 2: 8 -> 6 statements", "d. statement 1: clauses of column customer_id 1 -> 0", "d. statement 2: clauses of column product_id 1 -> 0", "d. statement 3: clauses of column order_id 1 -> 0", "d. round 2: 2322 -> 2286 characters", "c. round 3: 6 -> 6 statements", "d. round 3: 2286 -> 2286 characters", "Verified reproducer with 6 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 3
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 1215,
+    "reducedAt" : "2026-12-01T12:35:52.820406Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "The information_schema reports different column metadata (data types and numeric precision) for view columns than PostgreSQL does, despite identical base table definitions.",
+    "title" : "System catalog metadata mismatch for view columns",
+    "summary" : "When querying information_schema.columns for views, CedarDB returns inconsistent data types (e.g., 'text' instead of 'varchar') and incorrect numeric precision/scale compared to PostgreSQL.",
+    "triagedAt" : "2026-12-01T12:36:01.534892Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 10,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/10",
+    "title" : "System catalog metadata mismatch for view columns",
+    "updatedAt" : "2026-12-01T12:36:02.770970Z"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "signatureId" : "state_mismatch__pg_constraint__value_diff__conkey__f2957ccc",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|pg_constraint|VALUE_DIFF|conkey",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "pg_constraint",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "conkey" ]
+  },
+  "firstMigration" : "V20260701_165453__.sql",
+  "firstSeen" : "2026-12-01T12:00:03.305299Z",
+  "lastSeen" : "2026-12-01T14:24:16.523803Z",
+  "hitCount" : 41,
+  "migrations" : [ "V20260701_165453__.sql", "V20260702_151320__.sql", "V20260702_154123__.sql", "V20260702_154814__.sql", "V20260702_155353__.sql", "V20260702_155017__.sql", "V20260702_154914__.sql", "V20260720_163210__.sql", "V20260820_152023__.sql", "V20260820_154136__.sql", "V20260820_153845__.sql", "V20260820_154603__.sql", "V20260820_173719__.sql", "V20260820_174710__.sql", "V20260918_145021__.sql", "V20260918_145346__.sql", "V20260918_145513__.sql", "V20260918_154758__.sql", "V20260918_160744__.sql", "V20260918_161024__.sql", "V20260918_162437__.sql", "V20260918_162215__.sql", "V20260918_162638__.sql", "V20260918_165007__.sql", "V20260918_164936__.sql", "V20260918_165133__.sql", "V20260918_165157__.sql", "V20260918_165829__.sql", "V20260918_170835__.sql", "V20260918_171451__.sql", "V20260918_185822__.sql", "V20260923_085757__.sql", "V20260929_114725__.sql", "V20260929_121027__.sql", "V20260929_124627__.sql", "V20260929_134848__.sql", "V20260929_135330__.sql", "V20260929_140035__.sql", "V20260929_141954__.sql", "V20261001_100702__.sql", "V20261001_102116__.sql" ],
+  "details" : "pg_constraint: 0 missing in Cedar, 0 extra in Cedar, 2 with different values\n  ~ [conkey] in {schema_name=app_core, conname=inventory_batches_qty_chk, contype=c, table_name=inventory_batches, condeferrable=false, condeferred=false, convalidated=true, confupdtype= , confdeltype= , confmatchtype= , conislocal=true, coninhcount=0, conkey={8,9}, confkey=null, confdelsetcols=null}\n      conkey: postgres={8,9}, cedar={9,8}\n  ~ [conkey] in {schema_name=app_core, conname=payment_transactions_amount_chk, contype=c, table_name=payment_transactions, condeferrable=false, condeferred=false, convalidated=true, confupdtype= , confdeltype= , confmatchtype= , conislocal=true, coninhcount=0, conkey={7,8}, confkey=null, confdelsetcols=null}\n      conkey: postgres={7,8}, cedar={8,7}\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 53,
+    "reproducerStatements" : 2,
+    "originalLength" : 15099,
+    "reproducerLength" : 280,
+    "oracleRuns" : 140,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 53 -> 21 statements", "c. round 1: 21 -> 5 statements", "d. statement 2: columns and constraints of CREATE TABLE 10 -> 1", "d. statement 2: clauses of column tenant_id 2 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 11 -> 1", "d. statement 3: clauses of column warehouse_id 2 -> 1", "d. statement 4: columns and constraints of CREATE TABLE 15 -> 1", "d. statement 4: clauses of column product_id 2 -> 1", "d. statement 5: columns and constraints of CREATE TABLE 16 -> 3", "d. statement 5: clauses of column quantity_on_hand 2 -> 0", "d. statement 5: clauses of column quantity_reserved 2 -> 0", "d. round 1: 3853 -> 489 characters", "c. round 2: 5 -> 2 statements", "d. round 2: 280 -> 280 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 280 -> 280 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 611,
+    "reducedAt" : "2026-12-01T12:10:14.542721Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "The column indices in the check constraint are swapped in the catalog compared to PostgreSQL, which is an implementation error rather than a missing feature.",
+    "title" : "Incorrect column index order in pg_constraint for multi-column CHECK constraint",
+    "summary" : "The 'conkey' array in pg_constraint reports the column indices in reverse order ({2,1}) compared to PostgreSQL ({1,2}) for a multi-column CHECK constraint.",
+    "triagedAt" : "2026-12-01T12:10:21.931055Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 21,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/21",
+    "title" : "Incorrect column index order in pg_constraint for multi-column CHECK constraint",
+    "updatedAt" : "2026-12-01T12:10:26.232851Z"
+  }
+}

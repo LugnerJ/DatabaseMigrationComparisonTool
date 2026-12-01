@@ -1,0 +1,55 @@
+{
+  "signatureId" : "state_mismatch__pg_attribute__value_diff__attname__651fd56f",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|pg_attribute|VALUE_DIFF|attname",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "pg_attribute",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "attname" ]
+  },
+  "firstMigration" : "V20261126_133032_2__.sql",
+  "firstSeen" : "2026-12-01T19:48:26.220356Z",
+  "lastSeen" : "2026-12-01T22:20:43.721999Z",
+  "hitCount" : 4,
+  "migrations" : [ "V20261126_133032_2__.sql", "V20261126_134136__.sql", "V20261126_141602__.sql", "V20261126_142442__.sql" ],
+  "details" : "pg_attribute: 0 missing in Cedar, 0 extra in Cedar, 56 with different values\n  ~ [attname] in {nspname=public, relname=employees, attname=chief_stakeholder_engagement_management_planning_science_office, attnum=596, attcacheoff=-1, atttypmod=-1, attndims=0, attcompression=, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false, attislocal=true, attinhcount=0, attstattarget=-1, attacl=null, attfdwoptions=null}\n      attname: postgres=chief_stakeholder_engagement_management_planning_science_office, cedar=chief_stakeholder_engagement_management_planning_science_officer\n  ~ [attname] in {nspname=public, relname=employees, attname=chief_digital_transformation_management_planning_science_office, attnum=606, attcacheoff=-1, atttypmod=-1, attndims=0, attcompression=, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false, attislocal=true, attinhcount=0, attstattarget=-1, attacl=null, attfdwoptions=null}\n      attname: postgres=chief_digital_transformation_management_planning_science_office, cedar=chief_digital_transformation_management_planning_science_officer\n  ~ [attname] in {nspname=public, relname=employees, attname=chief_internal_communications_management_planning_science_offic, attnum=621, attcacheoff=-1, atttypmod=-1, attndims=0, attcompression=, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false, attislocal=true, attinhcount=0, attstattarget=-1, attacl=null, attfdwoptions=null}\n      attname: postgres=chief_internal_communications_management_planning_science_offic, cedar=chief_internal_communications_management_planning_science_officer\n  ~ [attname] in {nspname=public, relname=employees, attname=chief_information_security_governance_management_planning_scien, attnum=628, attcacheoff=-1, atttypmod=-1, attndims=0, attcompression=, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false, attislocal=true, attinhcount=0, attstattarget=-1, attacl=null, attfdwoptions=null}\n      attname: postgres=chief_information_security_governance_management_planning_scien, cedar=chief_information_security_governance_management_planning_science_officer\n  ~ [attname] in {nspname=public, relname=employees, attname=chief_ethics_compliance_governance_management_planning_science_, attnum=631, attcacheoff=-1, atttypmod=-1, attndims=0, attcompression=, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false, attislocal=true, attinhcount=0, attstattarget=-1, attacl=null, attfdwoptions=null}\n      attname: postgres=chief_ethics_compliance_governance_management_planning_science_, cedar=chief_ethics_compliance_governance_management_planning_science_officer\n  ~ [attname] in {nspname=public, relname=employees, attname=chief_digital_marketing_strategy_management_planning_science_of, attnum=634, attcacheoff=-1, atttypmod=-1, attndims=0, attcompression=, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false, attislocal=true, attinhcount=0, attstattarget=-1, attacl=null, attfdwoptions=null}\n      attname: postgres=chief_digital_marketing_strategy_management_planning_science_of, cedar=chief_digital_marketing_strategy_management_planning_science_officer\n  ~ [attname] in {nspname=public, relname=employees, attname=chief_social_media_influence_management_planning_science_office, attnum=636, attcacheoff=-1, atttypmod=-1, attndims=0, attcompression=, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false, attislocal=true, attinhcount=0, attstattarget=-1, attacl=null, attfdwoptions=null}\n      attname: postgres=chief_social_media_influence_management_planning_science_office, cedar=chief_social_media_influence_management_planning_science_officer\n  ~ [attname] in {nspname=public, relname=employees, attname=chief_public_relations_strategy_management_planning_science_off, attnum=637, attcacheoff=-1, atttypmod=-1, attndims=0, attcompression=, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false, attislocal=true, attinhcount=0, attstattarget=-1, attacl=null, attfdwoptions=null}\n      attname: postgres=chief_public_relations_strategy_management_planning_science_off, cedar=chief_public_relations_strategy_management_planning_science_officer\n  ~ [attname] in {nspname=public, relname=employees, attname=chief_corporate_communications_strategy_management_planning_sci, attnum=638, attcacheoff=-1, atttypmod=-1, attndims=0, attcompression=, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false, attislocal=true, attinhcount=0, attstattarget=-1, attacl=null, attfdwoptions=null}\n      attname: postgres=chief_corporate_communications_strategy_management_planning_sci, cedar=chief_corporate_communications_strategy_management_planning_science_officer\n  ~ [attname] in {nspname=public, relname=employees, attname=chief_events_marketing_strategy_management_planning_science_off, attnum=639, attcacheoff=-1, atttypmod=-1, attndims=0, attcompression=, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false, attislocal=true, attinhcount=0, attstattarget=-1, attacl=null, attfdwoptions=null}\n      attname: postgres=chief_events_marketing_strategy_management_planning_science_off, cedar=chief_events_marketing_strategy_management_planning_science_officer\n  ~ ... 46 more\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 795,
+    "reproducerStatements" : 2,
+    "originalLength" : 62521,
+    "reproducerLength" : 132,
+    "oracleRuns" : 45,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 795 -> 614 statements", "c. round 1: 614 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 4 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 6 -> 0", "d. round 1: 449 -> 187 characters", "c. round 2: 3 -> 2 statements", "d. round 2: 132 -> 132 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 132 -> 132 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 3
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 3
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 2158,
+    "reducedAt" : "2026-12-01T20:24:25.139626Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "PostgreSQL truncates identifiers exceeding the 63-byte limit, whereas CedarDB apparently fails to enforce this truncation, leading to inconsistent system catalog state.",
+    "title" : "Identifier truncation mismatch for long column names in pg_attribute",
+    "summary" : "CedarDB does not truncate identifiers to 63 bytes as PostgreSQL does, causing the column name in the system catalog to differ from expected behavior.",
+    "triagedAt" : "2026-12-01T20:24:45.921656Z"
+  },
+  "issue" : {
+    "status" : "DUPLICATE",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 16,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/16",
+    "title" : "Identifier truncation mismatch for long column names in pg_attribute",
+    "reason" : "Both reports describe the same failure to truncate column names to 63 bytes as per PostgreSQL's identifier limits, resulting in inconsistent system catalog entries.",
+    "updatedAt" : "2026-12-01T20:24:49.191215Z"
+  }
+}
