@@ -1,0 +1,55 @@
+{
+  "signatureId" : "state_mismatch__getpgproc__value_diff__proargnames__a9549803",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|getPgProc|VALUE_DIFF|proargnames",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "getPgProc",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "proargnames" ]
+  },
+  "firstMigration" : "V20260820_153405__.sql",
+  "firstSeen" : "2026-12-01T12:53:10.594358Z",
+  "lastSeen" : "2026-12-01T12:53:10.594358Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260820_153405__.sql" ],
+  "details" : "getPgProc: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [proargmodes, proargnames] in {nspname=public, proname=get_customer_order_summary, prokind=f, prosecdef=false, proleakproof=false, proisstrict=false, proretset=true, provolatile=s, pronargs=1, pronargdefaults=0, proargmodes={i,t,t,t,t,t,t,t}, proargnames={p_customer_id,order_id,order_reference,order_status,item_count,total_units,total_amount,placed_at}, prosrc=\n    SELECT\n        v.order_id,\n        v.order_reference,\n        v.order_status,\n        v.item_count,\n        v.total_units,\n        v.total_amount,\n        v.placed_at\n    FROM public.v_order_summary AS v\n    WHERE v.customer_id = p_customer_id\n    ORDER BY\n        v.placed_at DESC NULLS LAST,\n        v.order_id DESC\n, probin=null, proconfig=null, proacl={migration_reader=X/postgres,migration_writer=X/postgres,postgres=X/postgres}}\n      proargmodes: postgres={i,t,t,t,t,t,t,t}, cedar=null\n      proargnames: postgres={p_customer_id,order_id,order_reference,order_status,item_count,total_units,total_amount,placed_at}, cedar={p_customer_id}\n",
+  "issue" : {
+    "status" : "GROUPED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 10,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/10",
+    "title" : "Incomplete system catalog entries for function returns and view numeric columns",
+    "groupedWith" : "state_mismatch__getpgproc__value_diff__proargmodes__2c977ddd",
+    "updatedAt" : "2026-12-01T14:43:29.084127Z"
+  },
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 54,
+    "reproducerStatements" : 5,
+    "originalLength" : 10346,
+    "reproducerLength" : 2640,
+    "oracleRuns" : 549,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 54 -> 27 statements", "c. round 1: 27 -> 6 statements", "d. statement 1: columns and constraints of CREATE TABLE 13 -> 4", "d. statement 1: clauses of column customer_id 2 -> 1", "d. statement 1: clauses of column first_name 1 -> 0", "d. statement 1: clauses of column last_name 1 -> 0", "d. statement 1: clauses of column email 2 -> 0", "d. statement 2: columns and constraints of CREATE TABLE 13 -> 1", "d. statement 2: clauses of column product_id 2 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 17 -> 12", "d. statement 3: clauses of column order_id 2 -> 1", "d. statement 3: clauses of column customer_id 1 -> 0", "d. statement 3: clauses of column order_reference 2 -> 0", "d. statement 3: clauses of column order_status 2 -> 0", "d. statement 3: clauses of column subtotal 2 -> 0", "d. statement 3: clauses of column discount_amount 2 -> 0", "d. statement 3: clauses of column tax_amount 2 -> 0", "d. statement 3: clauses of column shipping_amount 2 -> 0", "d. statement 3: clauses of column total_amount 2 -> 0", "d. statement 3: clauses of column created_at 2 -> 0", "d. statement 3: clauses of column updated_at 2 -> 0", "d. statement 4: columns and constraints of CREATE TABLE 15 -> 3", "d. statement 4: clauses of column order_item_id 2 -> 0", "d. statement 4: clauses of column order_id 1 -> 0", "d. statement 4: clauses of column quantity 1 -> 0", "d. round 1: 5890 -> 2728 characters", "c. round 2: 6 -> 5 statements", "d. statement 1: clauses of column customer_id 1 -> 0", "d. statement 2: clauses of column order_id 1 -> 0", "d. round 2: 2661 -> 2637 characters", "c. round 3: 5 -> 5 statements", "d. round 3: 2637 -> 2637 characters", "Verified reproducer with 5 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 5
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 6930,
+    "reducedAt" : "2026-12-01T16:38:59.707217Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "The system catalog is missing crucial metadata for the function arguments and column precision, which deviates from PostgreSQL's expected schema reporting.",
+    "title" : "Incomplete pg_proc and information_schema metadata for functions and numeric types",
+    "summary" : "CedarDB fails to populate 'proargnames' and 'proargmodes' in 'pg_proc' for functions returning tables and incorrectly reports numeric precision/scale for calculated numeric columns in 'information_schema.columns'.",
+    "triagedAt" : "2026-12-01T16:39:25.502373Z"
+  }
+}

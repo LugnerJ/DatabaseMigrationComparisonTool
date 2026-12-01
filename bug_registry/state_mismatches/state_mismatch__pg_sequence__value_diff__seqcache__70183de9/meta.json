@@ -1,0 +1,54 @@
+{
+  "signatureId" : "state_mismatch__pg_sequence__value_diff__seqcache__70183de9",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|pg_Sequence|VALUE_DIFF|seqcache",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "pg_Sequence",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "seqcache" ]
+  },
+  "firstMigration" : "V20260702_164254__.sql",
+  "firstSeen" : "2026-12-01T12:12:42.775906Z",
+  "lastSeen" : "2026-12-01T13:45:46.612649Z",
+  "hitCount" : 22,
+  "migrations" : [ "V20260702_164254__.sql", "V20260711_152031__.sql", "V20260813_135025__.sql", "V20260820_152023__.sql", "V20260820_153004__.sql", "V20260820_153457__.sql", "V20260820_153817__.sql", "V20260820_153845__.sql", "V20260820_172542__.sql", "V20260820_172457__.sql", "V20260820_173417__.sql", "V20260820_173719__.sql", "V20260918_145557__.sql", "V20260918_154849__.sql", "V20260918_155950__.sql", "V20260918_160744__.sql", "V20260918_161857__.sql", "V20260918_162255__.sql", "V20260918_170136__.sql", "V20260918_170835__.sql", "V20260918_171201__.sql", "V20260918_171255__.sql" ],
+  "details" : "pg_Sequence: 0 missing in Cedar, 0 extra in Cedar, 8 with different values\n  ~ [seqcache] in {schema_name=public, sequence_name=addresses_id_seq, seqstart=1, seqincrement=1, seqmax=2147483647, seqmin=1, seqcache=10, seqcycle=false}\n      seqcache: postgres=10, cedar=1\n  ~ [seqcache] in {schema_name=public, sequence_name=categories_id_seq, seqstart=1, seqincrement=1, seqmax=2147483647, seqmin=1, seqcache=10, seqcycle=false}\n      seqcache: postgres=10, cedar=1\n  ~ [seqcache] in {schema_name=public, sequence_name=customers_id_seq, seqstart=1, seqincrement=1, seqmax=2147483647, seqmin=1, seqcache=10, seqcycle=false}\n      seqcache: postgres=10, cedar=1\n  ~ [seqcache] in {schema_name=public, sequence_name=orders_id_seq, seqstart=100000, seqincrement=1, seqmax=2147483647, seqmin=100000, seqcache=10, seqcycle=false}\n      seqcache: postgres=10, cedar=1\n  ~ [seqcache] in {schema_name=public, sequence_name=permissions_id_seq, seqstart=1, seqincrement=1, seqmax=2147483647, seqmin=1, seqcache=10, seqcycle=false}\n      seqcache: postgres=10, cedar=1\n  ~ [seqcache] in {schema_name=public, sequence_name=products_id_seq, seqstart=1, seqincrement=1, seqmax=2147483647, seqmin=1, seqcache=10, seqcycle=false}\n      seqcache: postgres=10, cedar=1\n  ~ [seqcache] in {schema_name=public, sequence_name=roles_id_seq, seqstart=1, seqincrement=1, seqmax=2147483647, seqmin=1, seqcache=10, seqcycle=false}\n      seqcache: postgres=10, cedar=1\n  ~ [seqcache] in {schema_name=public, sequence_name=user_accounts_id_seq, seqstart=1000, seqincrement=1, seqmax=2147483647, seqmin=1000, seqcache=10, seqcycle=false}\n      seqcache: postgres=10, cedar=1\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 32,
+    "reproducerStatements" : 1,
+    "originalLength" : 2070,
+    "reproducerLength" : 87,
+    "oracleRuns" : 15,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 32 -> 16 statements", "c. round 1: 16 -> 1 statements", "d. round 1: 88 -> 88 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 88 -> 88 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "postgres" : 11,
+      "cedar" : 11
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 265,
+    "reducedAt" : "2026-12-01T12:17:09.173669Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "The system catalog fails to reflect the user-defined sequence cache size, indicating a discrepancy between the requested configuration and the internal state.",
+    "title" : "pg_sequence.seqcache value mismatch for sequences with custom cache",
+    "summary" : "When creating a sequence with a custom cache value, the `seqcache` column in `pg_sequence` incorrectly defaults to 1 in CedarDB instead of storing the specified cache size.",
+    "triagedAt" : "2026-12-01T12:17:18.128775Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 22,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/22",
+    "title" : "pg_sequence.seqcache value mismatch for sequences with custom cache",
+    "updatedAt" : "2026-12-01T12:17:21.568759Z"
+  }
+}
