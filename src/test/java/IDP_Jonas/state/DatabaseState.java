@@ -2,15 +2,14 @@ package IDP_Jonas.state;
 
 import IDP_Jonas.SystemCatalogQuery;
 import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Snapshot of all enabled {@link SystemCatalogQuery} results, keyed by {@link SystemCatalogQuery#getKey()}.
@@ -28,15 +27,47 @@ public class DatabaseState {
         this.errors = new HashMap<>();
         MapSqlParameterSource params = new MapSqlParameterSource();
 
-        for (SystemCatalogQuery query : SystemCatalogQuery.values()) {
-            if (query.isEnabled()) {
-                try {
-                    data.put(query.getKey(), template.queryForList(query.getSql(), params));
-                } catch (DataAccessException e) {
-                    errors.put(query.getKey(), firstLine(e));
+        // the stability checks are not part of the state: they are checked once after the migration
+        List<SystemCatalogQuery> queries = java.util.Arrays.stream(SystemCatalogQuery.values())
+                .filter(query -> query.isEnabled() && !query.name().startsWith("STABILITY_"))
+                .toList();
+        for (int i = 0; i < queries.size(); i++) {
+            SystemCatalogQuery query = queries.get(i);
+            try {
+                data.put(query.getKey(), normalized(query, template.queryForList(query.getSql(), params)));
+            } catch (CannotGetJdbcConnectionException e) {
+                // the server is gone: every further query would wait for the connection timeout again
+                String error = firstLine(e);
+                for (SystemCatalogQuery remaining : queries.subList(i, queries.size())) {
+                    errors.put(remaining.getKey(), error);
                 }
+                for (String key : List.of(DataSnapshot.TABLE_DATA, DataSnapshot.PRIVILEGE_ENFORCEMENT,
+                        DataSnapshot.CONSTRAINT_ENFORCEMENT)) {
+                    errors.put(key, error);
+                }
+                return;
+            } catch (DataAccessException e) {
+                errors.put(query.getKey(), firstLine(e));
             }
         }
+        DataSnapshot.capture(template, data, errors);
+    }
+
+    /** The rows with the expression columns of {@code query} normalized, see {@link ExpressionNormalizer}. */
+    private static List<Map<String, Object>> normalized(SystemCatalogQuery query, List<Map<String, Object>> rows) {
+        List<String> columns = query.normalizedColumns();
+        if (columns.isEmpty() || rows == null) {
+            return rows;
+        }
+        List<Map<String, Object>> result = new ArrayList<>(rows.size());
+        for (Map<String, Object> row : rows) {
+            Map<String, Object> copy = new java.util.LinkedHashMap<>(row);
+            for (String column : columns) {
+                copy.computeIfPresent(column, (name, value) -> ExpressionNormalizer.normalize(value));
+            }
+            result.add(copy);
+        }
+        return result;
     }
 
     private DatabaseState(Map<String, List<Map<String, Object>>> data, Map<String, String> errors) {
@@ -58,7 +89,7 @@ public class DatabaseState {
         return Map.copyOf(errors);
     }
 
-    private static String firstLine(DataAccessException e) {
+    static String firstLine(DataAccessException e) {
         String message = e.getMostSpecificCause().getMessage();
         return message == null ? e.getClass().getSimpleName()
                 : message.lines().map(String::strip).filter(line -> !line.isEmpty()).findFirst().orElse("");
@@ -76,8 +107,24 @@ public class DatabaseState {
             }
             List<Map<String, Object>> delta = new ArrayList<>(this.data.get(key));
             if (beforeState.data.containsKey(key)) {
-                Set<Map<String, Object>> beforeSet = new HashSet<>(beforeState.data.get(key));
-                delta.removeIf(beforeSet::contains);
+                // as a multiset: a row of the table data that a second run inserted again is new, although an equal
+                // row was there before
+                Map<Map<String, Object>, Integer> before = new HashMap<>();
+                for (Map<String, Object> row : beforeState.data.get(key)) {
+                    before.merge(row, 1, Integer::sum);
+                }
+                delta.removeIf(row -> {
+                    Integer count = before.get(row);
+                    if (count == null) {
+                        return false;
+                    }
+                    if (count == 1) {
+                        before.remove(row);
+                    } else {
+                        before.put(row, count - 1);
+                    }
+                    return true;
+                });
             }
             deltaMap.put(key, delta);
         }
@@ -89,6 +136,6 @@ public class DatabaseState {
      */
     public StateDiff diff(DatabaseState expected) {
         return StateDiff.compute(expected.data, expected.errors, this.data, this.errors,
-                SystemCatalogQuery::keyColumnsFor, SystemCatalogQuery::stricterInCedarFor);
+                SystemCatalogQuery::keyColumnsFor, SystemCatalogQuery::stricterInCedarFor, DataSnapshot::tolerancesFor);
     }
 }

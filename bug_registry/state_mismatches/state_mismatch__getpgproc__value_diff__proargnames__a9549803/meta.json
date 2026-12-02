@@ -15,9 +15,13 @@
   "migrations" : [ "V20260820_153405__.sql" ],
   "details" : "getPgProc: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [proargmodes, proargnames] in {nspname=public, proname=get_customer_order_summary, prokind=f, prosecdef=false, proleakproof=false, proisstrict=false, proretset=true, provolatile=s, pronargs=1, pronargdefaults=0, proargmodes={i,t,t,t,t,t,t,t}, proargnames={p_customer_id,order_id,order_reference,order_status,item_count,total_units,total_amount,placed_at}, prosrc=\n    SELECT\n        v.order_id,\n        v.order_reference,\n        v.order_status,\n        v.item_count,\n        v.total_units,\n        v.total_amount,\n        v.placed_at\n    FROM public.v_order_summary AS v\n    WHERE v.customer_id = p_customer_id\n    ORDER BY\n        v.placed_at DESC NULLS LAST,\n        v.order_id DESC\n, probin=null, proconfig=null, proacl={migration_reader=X/postgres,migration_writer=X/postgres,postgres=X/postgres}}\n      proargmodes: postgres={i,t,t,t,t,t,t,t}, cedar=null\n      proargnames: postgres={p_customer_id,order_id,order_reference,order_status,item_count,total_units,total_amount,placed_at}, cedar={p_customer_id}\n",
   "issue" : {
-    "status" : "UNLINKED",
-    "reason" : "Unlinked from #10 by hand: linked through a reproducer that also produced a bug with another cause (before the mutual-reproduction rule)",
-    "updatedAt" : "2026-12-01T23:23:22.436458Z"
+    "status" : "GROUPED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 10,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/10",
+    "title" : "Incomplete system catalog entries for function returns and view numeric columns",
+    "groupedWith" : "state_mismatch__getpgproc__value_diff__proargmodes__2c977ddd",
+    "updatedAt" : "2026-12-01T23:44:27.418221Z"
   },
   "reduction" : {
     "status" : "REDUCED",

@@ -51,6 +51,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -102,11 +103,51 @@ class MigrationCompatibilityTest {
     /** What the running test found (signatures, auto reductions), for its progress line; one instance per test. */
     private final List<String> progressNotes = new ArrayList<>();
 
-    private final String dbPassword = System.getenv().getOrDefault("CEDAR_PASSWORD", "iAmAHighlySecure!Password!1");
-    private final String licenseKey = System.getenv("MY_LICENSE_KEY");
+    private static final String DB_PASSWORD = System.getenv().getOrDefault("CEDAR_PASSWORD", "iAmAHighlySecure!Password!1");
+    private static final String LICENSE_KEY = System.getenv("MY_LICENSE_KEY");
+    /**
+     * How many tests one pair of containers serves before it is replaced by a freshly started one
+     * ({@code -Dcontainers.reuse}, default 25; 1 starts a new pair for every test). Between two tests both databases are
+     * reset and the reset is verified with a full snapshot (see {@link DatabaseResetter}); a pair whose reset fails is
+     * restarted. Replacing the pair now and then also bounds what a long-lived Cedar accumulates (e.g. memory).
+     */
+    private static final int CONTAINER_REUSE = Math.max(1, Integer.getInteger("containers.reuse", 25));
+    /** Container pairs no test is using right now; a test takes one and hands it back afterwards. */
+    private static final java.util.concurrent.BlockingDeque<Slot> IDLE_SLOTS = new java.util.concurrent.LinkedBlockingDeque<>();
+    /** Lines of the Cedar log that are left out of the crash evidence: they contain the license holder and key. */
+    private static final Pattern LICENSE_LOG_LINE = Pattern.compile("(?i)license (registered to|\\.key)|license\\.key=");
 
-    PostgreSQLContainer<?> postgres = newPostgresContainer();
-    GenericContainer<?> cedar = newCedarContainer();
+    /** One Postgres and one Cedar container with their connections and resetters, reused by several tests. */
+    private static final class Slot {
+        PostgreSQLContainer<?> postgres;
+        GenericContainer<?> cedar;
+        DatabaseConnections postgresConnections;
+        DatabaseConnections cedarConnections;
+        DatabaseResetter postgresResetter;
+        DatabaseResetter cedarResetter;
+        int uses;
+        /** Stop the containers instead of handing them back, e.g. after a crash or an error of the test. */
+        boolean discard;
+
+        void stop() {
+            if (postgresConnections != null) postgresConnections.close();
+            if (cedarConnections != null) cedarConnections.close();
+            if (postgres != null) postgres.stop();
+            if (cedar != null) cedar.stop();
+        }
+    }
+
+    /** The containers of the running test. */
+    private Slot slot;
+    private NamedParameterJdbcTemplate postgresTemplate;
+    private NamedParameterJdbcTemplate cedarTemplate;
+    private MigrationExecutor postgresExecutor;
+    private MigrationExecutor cedarExecutor;
+    private MigrationExecutor postgresRollbackExecutor;
+    private MigrationExecutor cedarRollbackExecutor;
+    /** Verified state of both databases before the migration of this test (the reset or the fresh start). */
+    private DatabaseState postgresClean;
+    private DatabaseState cedarClean;
 
     private static PostgreSQLContainer<?> newPostgresContainer() {
         return new PostgreSQLContainer<>("postgres:16-alpine")
@@ -118,11 +159,11 @@ class MigrationCompatibilityTest {
                 .withStartupAttempts(3);
     }
 
-    private GenericContainer<?> newCedarContainer() {
+    private static GenericContainer<?> newCedarContainer() {
         return new GenericContainer<>(DockerImageName.parse("cedardb/cedardb"))
                 .withExposedPorts(5432)
-                .withEnv("CEDAR_PASSWORD", dbPassword)
-                .withEnv("LICENSE_KEY", licenseKey)
+                .withEnv("CEDAR_PASSWORD", DB_PASSWORD)
+                .withEnv("LICENSE_KEY", LICENSE_KEY)
                 // with 8 tests in parallel, each with its own containers, a start can take well over 30 s
                 .withStartupTimeout(CEDAR_STARTUP_TIMEOUT)
                 .withStartupAttempts(3)
@@ -148,22 +189,31 @@ class MigrationCompatibilityTest {
         return Long.parseLong(number.strip()) * factor;
     }
 
-    private String cedarJdbcUrl(GenericContainer<?> cedarContainer) {
+    private static String cedarJdbcUrl(GenericContainer<?> cedarContainer) {
         return cedarBaseUrl(cedarContainer) + "&socketTimeout=" + SOCKET_TIMEOUT.toSeconds();
     }
 
-    private String cedarBaseUrl(GenericContainer<?> cedarContainer) {
+    private static String cedarBaseUrl(GenericContainer<?> cedarContainer) {
         return "jdbc:postgresql://" + cedarContainer.getHost() + ":" + cedarContainer.getFirstMappedPort()
-                + "/postgres?user=postgres&password=" + dbPassword;
+                + "/postgres?user=postgres&password=" + DB_PASSWORD;
+    }
+
+    private static DatabaseConnections postgresConnections(PostgreSQLContainer<?> container) {
+        return new DatabaseConnections(container.getJdbcUrl(), container.getUsername(), container.getPassword());
+    }
+
+    private static DatabaseConnections cedarConnections(GenericContainer<?> container) {
+        return new DatabaseConnections(cedarJdbcUrl(container), "postgres", DB_PASSWORD);
     }
 
     /** Liveness of the current Cedar container of this test; it can be replaced by a restart. */
     private Detection.Crash checkCedarAlive() {
-        return checkAlive(cedar, cedarBaseUrl(cedar), "postgres", dbPassword);
+        return checkAlive(slot.cedar, cedarBaseUrl(slot.cedar), "postgres", DB_PASSWORD);
     }
 
     private Detection.Crash checkPostgresAlive() {
-        return checkAlive(postgres, postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        return checkAlive(slot.postgres, slot.postgres.getJdbcUrl(), slot.postgres.getUsername(),
+                slot.postgres.getPassword());
     }
 
     /**
@@ -207,70 +257,152 @@ class MigrationCompatibilityTest {
         return state + lastLogLines(container);
     }
 
-    private static String lastLogLines(GenericContainer<?> container) {
+    /** The end of the container log, without the lines that name the license holder or show the key. */
+    static String lastLogLines(GenericContainer<?> container) {
         try {
-            List<String> lines = container.getLogs().lines().toList();
-            return "\nLast " + Math.min(CRASH_LOG_LINES, lines.size()) + " lines of the container log:\n"
-                    + String.join("\n", lines.subList(Math.max(0, lines.size() - CRASH_LOG_LINES), lines.size()));
+            return lastLogLines(container.getLogs());
         } catch (RuntimeException e) {
             return "\n(container log not available: " + e.getMessage() + ")";
         }
     }
 
-    /** Delegating, so a restarted container can take over without replacing the templates and executors. */
-    private DelegatingDataSource postgresDataSource;
-    private DelegatingDataSource cedarDataSource;
-    private NamedParameterJdbcTemplate postgresTemplate;
-    private NamedParameterJdbcTemplate cedarTemplate;
-    private MigrationExecutor postgresExecutor;
-    private MigrationExecutor cedarExecutor;
-
-    @BeforeEach
-    void setUpDatabases() {
-        Startables.deepStart(postgres, cedar).join();
-        postgresDataSource = new DelegatingDataSource(postgresConnection(postgres));
-        cedarDataSource = new DelegatingDataSource(new DriverManagerDataSource(cedarJdbcUrl(cedar)));
-
-        postgresTemplate = new NamedParameterJdbcTemplate(postgresDataSource);
-        cedarTemplate = new NamedParameterJdbcTemplate(cedarDataSource);
-        postgresExecutor = createMigrationExecutor(postgresDataSource);
-        cedarExecutor = createMigrationExecutor(cedarDataSource);
+    static String lastLogLines(String log) {
+        List<String> lines = log.lines().filter(line -> !LICENSE_LOG_LINE.matcher(line).find()).toList();
+        return "\nLast " + Math.min(CRASH_LOG_LINES, lines.size()) + " lines of the container log:\n"
+                + String.join("\n", lines.subList(Math.max(0, lines.size() - CRASH_LOG_LINES), lines.size()));
     }
 
-    private static DriverManagerDataSource postgresConnection(PostgreSQLContainer<?> container) {
-        return new DriverManagerDataSource(container.getJdbcUrl(), container.getUsername(), container.getPassword());
+    /**
+     * Takes a pair of containers: a reused one, reset to its clean state, or a freshly started one. The verified clean
+     * state is the "before" state of the migration, so no extra snapshot is needed.
+     */
+    @BeforeEach
+    void setUpDatabases() {
+        Slot taken = IDLE_SLOTS.pollFirst();
+        if (taken != null && taken.uses >= CONTAINER_REUSE) {
+            taken.stop();
+            taken = null;
+        }
+        if (taken != null && !prepareForReuse(taken)) {
+            taken.stop();
+            taken = null;
+        }
+        if (taken == null) {
+            taken = startSlot();
+        }
+        bind(taken);
+    }
+
+    /** Starts both containers and takes the baseline of their clean databases. */
+    private Slot startSlot() {
+        Slot started = new Slot();
+        started.postgres = newPostgresContainer();
+        started.cedar = newCedarContainer();
+        try {
+            Startables.deepStart(started.postgres, started.cedar).join();
+            started.postgresConnections = postgresConnections(started.postgres);
+            started.cedarConnections = cedarConnections(started.cedar);
+            CompletableFuture<DatabaseResetter> cedarResetter = CompletableFuture.supplyAsync(() ->
+                    new DatabaseResetter(started.cedarConnections.template(), () -> restartCedar(started)));
+            started.postgresResetter = new DatabaseResetter(started.postgresConnections.template(),
+                    () -> restartPostgres(started));
+            started.cedarResetter = cedarResetter.join();
+        } catch (RuntimeException e) {
+            started.stop();
+            throw e;
+        }
+        return started;
+    }
+
+    /**
+     * Brings a reused pair back to its clean state, both at the same time.
+     *
+     * @return false if a database is no longer alive; the pair is replaced then
+     */
+    private boolean prepareForReuse(Slot reused) {
+        if (checkAlive(reused.postgres, reused.postgres.getJdbcUrl(), reused.postgres.getUsername(),
+                reused.postgres.getPassword()) != null
+                || checkAlive(reused.cedar, cedarBaseUrl(reused.cedar), "postgres", DB_PASSWORD) != null) {
+            return false;
+        }
+        try {
+            CompletableFuture<Void> cedarReset = CompletableFuture.runAsync(reused.cedarResetter::reset);
+            reused.postgresResetter.reset();
+            cedarReset.join();
+            return true;
+        } catch (RuntimeException e) {
+            System.out.println("Reset of reused containers failed, starting new ones: " + Progress.firstLine(e.toString()));
+            return false;
+        }
+    }
+
+    /** Makes {@code taken} the containers of this test. */
+    private void bind(Slot taken) {
+        slot = taken;
+        slot.uses++;
+        slot.postgresResetter.resetCounters();
+        slot.cedarResetter.resetCounters();
+        postgresTemplate = slot.postgresConnections.template();
+        cedarTemplate = slot.cedarConnections.template();
+        postgresExecutor = createMigrationExecutor(slot.postgresConnections.migrations());
+        cedarExecutor = createMigrationExecutor(slot.cedarConnections.migrations());
+        postgresRollbackExecutor = new MigrationExecutor(slot.postgresConnections.migrations(),
+                MigrationExecutor.TransactionMode.ROLLBACK, STATEMENT_TIMEOUT);
+        cedarRollbackExecutor = new MigrationExecutor(slot.cedarConnections.migrations(),
+                MigrationExecutor.TransactionMode.ROLLBACK, STATEMENT_TIMEOUT);
+        postgresClean = slot.postgresResetter.baseline();
+        cedarClean = slot.cedarResetter.baseline();
     }
 
     /** Replaces the Postgres container with a fresh one; used by the resetter when even a hard reset fails. */
-    private void restartPostgres() {
-        postgres.stop();
-        postgres = newPostgresContainer();
-        postgres.start();
-        postgresDataSource.setTargetDataSource(postgresConnection(postgres));
+    private static void restartPostgres(Slot target) {
+        target.postgres.stop();
+        target.postgres = newPostgresContainer();
+        target.postgres.start();
+        target.postgresConnections.retarget(target.postgres.getJdbcUrl(), target.postgres.getUsername(),
+                target.postgres.getPassword());
     }
 
     /** Replaces the Cedar container with a fresh one; used by the resetter when even a hard reset fails. */
-    private void restartCedar() {
-        cedar.stop();
-        cedar = newCedarContainer();
-        cedar.start();
-        cedarDataSource.setTargetDataSource(new DriverManagerDataSource(cedarJdbcUrl(cedar)));
+    private static void restartCedar(Slot target) {
+        target.cedar.stop();
+        target.cedar = newCedarContainer();
+        target.cedar.start();
+        target.cedarConnections.retarget(cedarJdbcUrl(target.cedar), "postgres", DB_PASSWORD);
     }
 
-    /** Resetters for the containers of this test that restart a container if its reset fails. */
+    /** The resetters of this test's containers; their baseline is the clean database of the freshly started pair. */
     private Resetters newResetters() {
-        return new Resetters(new DatabaseResetter(postgresTemplate, this::restartPostgres),
-                new DatabaseResetter(cedarTemplate, this::restartCedar));
+        return new Resetters(slot.postgresResetter, slot.cedarResetter);
     }
 
     private static MigrationExecutor createMigrationExecutor(DataSource dataSource) {
         return new MigrationExecutor(dataSource, TRANSACTION_MODE, STATEMENT_TIMEOUT);
     }
 
+    /** Postgres of this test for {@link Detection#run}, with every phase. */
+    private Detection.Database postgresDatabase() {
+        return new Detection.Database(postgresTemplate, postgresExecutor, this::checkPostgresAlive,
+                postgresRollbackExecutor);
+    }
+
+    /** Cedar of this test for {@link Detection#run}, with every phase. */
+    private Detection.Database cedarDatabase() {
+        return new Detection.Database(cedarTemplate, cedarExecutor, this::checkCedarAlive, cedarRollbackExecutor);
+    }
+
+    /** Hands the containers back for the next test, or stops them. */
     @AfterEach
     void tearDownContainers() {
-        if (postgres != null) postgres.stop();
-        if (cedar != null) cedar.stop();
+        if (slot == null) {
+            return;
+        }
+        if (slot.discard || CONTAINER_REUSE <= 1) {
+            slot.stop();
+        } else {
+            IDLE_SLOTS.addFirst(slot);
+        }
+        slot = null;
     }
 
     @Test
@@ -307,45 +439,25 @@ class MigrationCompatibilityTest {
 
     })
     void testSingleSQLWithFreshContainers(String testfile) throws Exception {
-        System.out.println(testfile);
-        try (
-                PostgreSQLContainer<?> freshPostgres = new PostgreSQLContainer<>("postgres:16-alpine")
-                        .withDatabaseName("postgres")
-                        .withUsername("postgres")
-                        .withPassword("iAmAHighlySecure!Password!1")
-                        .waitingFor(Wait.forSuccessfulCommand("pg_isready -U postgres"));
-
-                GenericContainer<?> freshCedar = new GenericContainer<>(DockerImageName.parse("cedardb/cedardb:latest"))
-                        .withExposedPorts(5432)
-                        .withEnv("CEDAR_PASSWORD", dbPassword)
-                        .withEnv("LICENSE_KEY", licenseKey)
-                        .waitingFor(Wait.forSuccessfulCommand("pg_isready -U postgres"))
-                        .withStartupTimeout(Duration.ofSeconds(30))
-        ) {
+        // the same containers (memory limit, wait strategy, timeouts) as every other test, but started for this one
+        try (PostgreSQLContainer<?> freshPostgres = newPostgresContainer();
+             GenericContainer<?> freshCedar = newCedarContainer()) {
             Startables.deepStart(freshPostgres, freshCedar).join();
+            try (DatabaseConnections postgresConnections = postgresConnections(freshPostgres);
+                 DatabaseConnections cedarConnections = cedarConnections(freshCedar)) {
+                System.out.println("Starting test for: " + testfile);
+                String sqlQuery = Files.readString(MIGRATIONS_DIR.resolve(testfile));
 
-            String cedarJdbcUrl = "jdbc:postgresql://" + freshCedar.getHost() + ":" + freshCedar.getFirstMappedPort() + "/postgres?user=postgres&password=" + dbPassword;
-            DriverManagerDataSource postgresDataSource = new DriverManagerDataSource(freshPostgres.getJdbcUrl(), freshPostgres.getUsername(), freshPostgres.getPassword());
-            DriverManagerDataSource cedarDataSource = new DriverManagerDataSource(cedarJdbcUrl);
+                DatabaseState pgBefore = new DatabaseState(postgresConnections.template());
+                DatabaseState cedarBefore = new DatabaseState(cedarConnections.template());
 
-            NamedParameterJdbcTemplate localPgTemplate = new NamedParameterJdbcTemplate(postgresDataSource);
-            NamedParameterJdbcTemplate localCedarTemplate = new NamedParameterJdbcTemplate(cedarDataSource);
+                createMigrationExecutor(postgresConnections.migrations()).execute(sqlQuery).throwIfFailed();
+                createMigrationExecutor(cedarConnections.migrations()).execute(sqlQuery).throwIfFailed();
+                DatabaseState pgDelta = new DatabaseState(postgresConnections.template()).calculateDelta(pgBefore);
+                DatabaseState cedarDelta = new DatabaseState(cedarConnections.template()).calculateDelta(cedarBefore);
 
-            System.out.println("Starting test for: " + testfile);
-            String sqlQuery = Files.readString((MIGRATIONS_DIR.resolve(testfile)));
-
-            DatabaseState pgBefore = new DatabaseState(localPgTemplate);
-            DatabaseState cedarBefore = new DatabaseState(localCedarTemplate);
-
-            createMigrationExecutor(postgresDataSource).execute(sqlQuery).throwIfFailed();
-            createMigrationExecutor(cedarDataSource).execute(sqlQuery).throwIfFailed();
-            DatabaseState pgAfter = new DatabaseState(localPgTemplate);
-            DatabaseState cedarAfter = new DatabaseState(localCedarTemplate);
-
-            DatabaseState pgDelta = pgAfter.calculateDelta(pgBefore);
-            DatabaseState cedarDelta = cedarAfter.calculateDelta(cedarBefore);
-
-            assertNoDiff(cedarDelta.diff(pgDelta));
+                assertNoDiff(cedarDelta.diff(pgDelta));
+            }
         }
     }
 
@@ -380,6 +492,10 @@ class MigrationCompatibilityTest {
             if (classification == null) {
                 detail = Progress.firstLine(e.toString());
                 OUTCOMES.record(testCase, OutcomeStore.Outcome.ERROR, List.of(), detail, null);
+                if (slot != null) {
+                    // the test broke off somewhere: don't hand containers in an unknown state to the next test
+                    slot.discard = true;
+                }
             }
             throw e;
         } finally {
@@ -398,8 +514,24 @@ class MigrationCompatibilityTest {
 
     private Classification compareDelta(Path sqlFilePath) throws IOException {
         String sqlQuery = Files.readString(sqlFilePath);
-        Resetters resetters = captureBaselineForAutoReduction();
         Detection detection = runAndDetect(sqlQuery);
+        if (detection.cedarCrashed() && slot.uses > 1) {
+            // the crash could come from what earlier migrations left in the reused Cedar (e.g. its memory): only a
+            // crash on freshly started containers counts
+            System.out.println("Cedar crashed on reused containers, confirming on fresh ones: " + sqlFilePath.getFileName());
+            Slot reused = slot;
+            reused.stop();
+            slot = null;
+            bind(startSlot());
+            detection = runAndDetect(sqlQuery);
+            progressNotes.add(detection.cedarCrashed() ? "crash confirmed on fresh containers"
+                    : "crash on reused containers not confirmed on fresh ones");
+        }
+        if (detection.cedarCrashed()) {
+            slot.discard = true;
+        }
+        // the resetters took their baseline when the containers were started, while the databases were clean
+        Resetters resetters = captureBaselineForAutoReduction();
         List<BugRegistry.Registration> registrations = registerBugs(sqlFilePath, sqlQuery, detection);
         try {
             return classify(sqlQuery, detection,
@@ -454,7 +586,11 @@ class MigrationCompatibilityTest {
         if (!signatureIds.isEmpty()) {
             OutcomeStore.Outcome outcome = triagedAsKnownLimitation(signatureIds)
                     ? OutcomeStore.Outcome.KNOWN_LIMITATION : OutcomeStore.Outcome.BUG;
-            return new Classification(outcome, signatureIds, Progress.firstLine(detection.diff().describe()));
+            // a failure in the rollback or second run has no diff
+            String detail = detection.diff().isEmpty()
+                    ? detection.signatures().stream().map(BugSignature::describe).collect(Collectors.joining("; "))
+                    : Progress.firstLine(detection.diff().describe());
+            return new Classification(outcome, signatureIds, detail);
         }
         try {
             assertDatabaseStability(cedarTemplate, "cedar");
@@ -522,11 +658,9 @@ class MigrationCompatibilityTest {
 
     /** Runs the migration on both databases and computes the bug signatures of every divergence. */
     private Detection runAndDetect(String sqlQuery) {
-        DatabaseState pgBefore = new DatabaseState(postgresTemplate);
-        DatabaseState cedarBefore = new DatabaseState(cedarTemplate);
+        // the clean state of the reset (or of the fresh start) is the state before the migration
         return Detection.run(SqlScriptSplitter.splitIntoStatements(sqlQuery),
-                new Detection.Database(postgresTemplate, postgresExecutor, this::checkPostgresAlive), pgBefore,
-                new Detection.Database(cedarTemplate, cedarExecutor, this::checkCedarAlive), cedarBefore);
+                postgresDatabase(), postgresClean, cedarDatabase(), cedarClean);
     }
 
     /**
@@ -694,9 +828,7 @@ class MigrationCompatibilityTest {
         List<String> statements = reproducerStatements(bug);
         DatabaseState postgresBefore = resetters.postgres().reset();
         DatabaseState cedarBefore = resetters.cedar().reset();
-        Detection detection = Detection.run(statements,
-                new Detection.Database(postgresTemplate, postgresExecutor, this::checkPostgresAlive), postgresBefore,
-                new Detection.Database(cedarTemplate, cedarExecutor, this::checkCedarAlive), cedarBefore);
+        Detection detection = Detection.run(statements, postgresDatabase(), postgresBefore, cedarDatabase(), cedarBefore);
         String cedarVersion = cedarVersion();
         Optional<BugSignature> signature = detection.signatures().stream()
                 .filter(candidate -> candidate.canonical().equals(bug.canonical()))
@@ -775,9 +907,8 @@ class MigrationCompatibilityTest {
         }
         DatabaseState postgresBefore = resetters.postgres().reset();
         DatabaseState cedarBefore = resetters.cedar().reset();
-        Detection detection = Detection.run(reproducerStatements(other),
-                new Detection.Database(postgresTemplate, postgresExecutor, this::checkPostgresAlive), postgresBefore,
-                new Detection.Database(cedarTemplate, cedarExecutor, this::checkCedarAlive), cedarBefore);
+        Detection detection = Detection.run(reproducerStatements(other), postgresDatabase(), postgresBefore,
+                cedarDatabase(), cedarBefore);
         return detection.signatures().stream().anyMatch(signature -> signature.canonical().equals(canonical));
     }
 
@@ -920,9 +1051,11 @@ class MigrationCompatibilityTest {
 
     private static BugEvidence evidence(BugRegistry.RegisteredBug bug, List<String> statements, Detection detection,
                                         BugSignature signature, String cedarVersion) {
+        // the run of the phase the bug belongs to, e.g. the one inside BEGIN ... ROLLBACK
+        BugSignature.Phase phase = BugSignature.Phase.of(bug.canonical());
         MigrationResult failed = switch (bug.kind()) {
-            case CEDAR_FAILURE, CEDAR_CRASH -> detection.cedar();
-            case POSTGRES_ONLY_FAILURE -> detection.postgres();
+            case CEDAR_FAILURE, CEDAR_CRASH -> detection.cedar(phase);
+            case POSTGRES_ONLY_FAILURE -> detection.postgres(phase);
             case STATE_MISMATCH -> null;
         };
         int migrations = BUG_REGISTRY.meta(bug.directory()).path("hitCount").asInt(1);
@@ -946,7 +1079,14 @@ class MigrationCompatibilityTest {
         MigrationResult cedarResult = detection.cedar();
         String where = cedarResult.isSuccessful() ? "after every statement succeeded (during the catalog snapshot)"
                 : "at " + cedarResult.errorDescription();
-        return "CedarDB crashed (" + detection.cedarCrash().kind() + ") " + where + "\n"
+        BugSignature.Phase phase = detection.signatures().isEmpty() ? BugSignature.Phase.MIGRATION
+                : detection.signatures().get(0).phase();
+        String run = switch (phase) {
+            case MIGRATION -> "";
+            case ROLLBACK -> " in the run inside BEGIN ... ROLLBACK";
+            case SECOND_RUN -> " in the second run";
+        };
+        return "CedarDB crashed (" + detection.cedarCrash().kind() + ")" + run + " " + where + "\n"
                 + detection.cedarCrash().detail();
     }
 
@@ -1078,8 +1218,10 @@ class MigrationCompatibilityTest {
     private ReproducerOracle newOracle(BugRegistry.RegisteredBug bug, DatabaseResetter postgresResetter,
                                        DatabaseResetter cedarResetter) {
         return new ReproducerOracle(bug.kind(), bug.canonical(),
-                reductionDatabase(postgresTemplate, this::checkPostgresAlive), postgresResetter,
-                reductionDatabase(cedarTemplate, this::checkCedarAlive), cedarResetter);
+                reductionDatabase(postgresTemplate, slot.postgresConnections.migrations(), this::checkPostgresAlive),
+                postgresResetter,
+                reductionDatabase(cedarTemplate, slot.cedarConnections.migrations(), this::checkCedarAlive),
+                cedarResetter);
     }
 
     /** LLM provider and model from application.yaml, overridable with system properties. */
@@ -1095,10 +1237,16 @@ class MigrationCompatibilityTest {
                         DurationStyle.SIMPLE.print(Reducer.LlmLimits.DEFAULT.timeLimit()))));
     }
 
-    private static Detection.Database reductionDatabase(NamedParameterJdbcTemplate template, Detection.Liveness liveness) {
+    /**
+     * @param migrations connections for the candidates, never the pool of {@code template}: a candidate's session
+     *                   state (SET ROLE, ...) must not reach the snapshots
+     */
+    private static Detection.Database reductionDatabase(NamedParameterJdbcTemplate template, DataSource migrations,
+                                                        Detection.Liveness liveness) {
         return new Detection.Database(template,
-                new MigrationExecutor(template.getJdbcTemplate().getDataSource(), TRANSACTION_MODE, REDUCTION_STATEMENT_TIMEOUT),
-                liveness);
+                new MigrationExecutor(migrations, TRANSACTION_MODE, REDUCTION_STATEMENT_TIMEOUT),
+                liveness,
+                new MigrationExecutor(migrations, MigrationExecutor.TransactionMode.ROLLBACK, REDUCTION_STATEMENT_TIMEOUT));
     }
 
     /**
@@ -1111,20 +1259,21 @@ class MigrationCompatibilityTest {
         try (PostgreSQLContainer<?> freshPostgres = newPostgresContainer();
              GenericContainer<?> freshCedar = newCedarContainer()) {
             Startables.deepStart(freshPostgres, freshCedar).join();
-            NamedParameterJdbcTemplate freshPostgresTemplate = new NamedParameterJdbcTemplate(new DriverManagerDataSource(
-                    freshPostgres.getJdbcUrl(), freshPostgres.getUsername(), freshPostgres.getPassword()));
-            NamedParameterJdbcTemplate freshCedarTemplate = new NamedParameterJdbcTemplate(
-                    new DriverManagerDataSource(cedarJdbcUrl(freshCedar)));
-            // on a fresh database the reset only takes the baseline and verifies it, it drops nothing
-            ReproducerOracle freshOracle = new ReproducerOracle(bug.kind(), bug.canonical(),
-                    reductionDatabase(freshPostgresTemplate, () -> checkAlive(freshPostgres, freshPostgres.getJdbcUrl(),
-                            freshPostgres.getUsername(), freshPostgres.getPassword())),
-                    new DatabaseResetter(freshPostgresTemplate),
-                    reductionDatabase(freshCedarTemplate, () -> checkAlive(freshCedar, cedarBaseUrl(freshCedar),
-                            "postgres", dbPassword)),
-                    new DatabaseResetter(freshCedarTemplate));
-            Reducer.Verdict verdict = freshOracle.test(reproducer);
-            return Reducer.accepts(reproducer, verdict) ? null : "not reproduced in fresh containers: " + verdict.outcome();
+            try (DatabaseConnections postgresConnections = postgresConnections(freshPostgres);
+                 DatabaseConnections cedarConnections = cedarConnections(freshCedar)) {
+                // on a fresh database the reset only takes the baseline and verifies it, it drops nothing
+                ReproducerOracle freshOracle = new ReproducerOracle(bug.kind(), bug.canonical(),
+                        reductionDatabase(postgresConnections.template(), postgresConnections.migrations(),
+                                () -> checkAlive(freshPostgres, freshPostgres.getJdbcUrl(),
+                                        freshPostgres.getUsername(), freshPostgres.getPassword())),
+                        new DatabaseResetter(postgresConnections.template()),
+                        reductionDatabase(cedarConnections.template(), cedarConnections.migrations(),
+                                () -> checkAlive(freshCedar, cedarBaseUrl(freshCedar), "postgres", DB_PASSWORD)),
+                        new DatabaseResetter(cedarConnections.template()));
+                Reducer.Verdict verdict = freshOracle.test(reproducer);
+                return Reducer.accepts(reproducer, verdict) ? null
+                        : "not reproduced in fresh containers: " + verdict.outcome();
+            }
         }
     }
 
@@ -1146,8 +1295,14 @@ class MigrationCompatibilityTest {
         sql.append('\n')
                 .append(bug.kind() == BugSignature.Kind.POSTGRES_ONLY_FAILURE
                         ? "-- Postgres fails at the last statement, Cedar runs everything\n"
-                        : "-- Postgres runs every statement cleanly\n")
-                .append('\n');
+                        : "-- Postgres runs every statement cleanly\n");
+        switch (BugSignature.Phase.of(bug.canonical())) {
+            case MIGRATION -> {
+            }
+            case ROLLBACK -> sql.append("-- Run inside BEGIN ... ROLLBACK: afterwards the database must be as before\n");
+            case SECOND_RUN -> sql.append("-- Run twice in a row: the difference shows up in the second run\n");
+        }
+        sql.append('\n');
         for (String statement : reproducer) {
             sql.append(statement).append(";\n\n");
         }
@@ -1180,9 +1335,10 @@ class MigrationCompatibilityTest {
     private static List<BugRegistry.Registration> registerBugs(Path sqlFilePath, String sqlQuery, Detection detection) {
         List<BugRegistry.Registration> registrations = new ArrayList<>();
         for (BugSignature signature : detection.signatures()) {
+            BugSignature.Phase phase = signature.phase();
             String details = switch (signature.kind()) {
-                case CEDAR_FAILURE -> detection.cedar().errorDescription();
-                case POSTGRES_ONLY_FAILURE -> detection.postgres().errorDescription();
+                case CEDAR_FAILURE -> detection.cedar(phase).errorDescription();
+                case POSTGRES_ONLY_FAILURE -> detection.postgres(phase).errorDescription();
                 case STATE_MISMATCH -> signature.evidence(detection.diff());
                 case CEDAR_CRASH -> describeCrash(detection);
             };

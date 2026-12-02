@@ -17,7 +17,7 @@ import java.util.Set;
  * <p>
  * The reset drops everything a migration can add (databases, roles, schemas, extensions, objects in {@code public},
  * event triggers, publications), then takes a full catalog snapshot and compares it with the baseline snapshot; a
- * database that is still there counts as a difference too, because the snapshot does not compare pg_database. If they
+ * database that is still there counts as a difference too. If they
  * differ, it tries again with a hard reset that also recreates {@code public}. If that still differs, it restarts the
  * container (if a restart was given) and takes the fresh database as the new baseline; without a restart it throws, so
  * a candidate is never judged on a dirty database. The verified snapshot is returned and serves as the "before" state.
@@ -140,6 +140,18 @@ public final class DatabaseResetter {
         return resets;
     }
 
+    /** The verified state of the clean database: the "before" state of the next migration. */
+    public DatabaseState baseline() {
+        return baseline;
+    }
+
+    /** Starts counting resets, hard resets and restarts from zero, e.g. for the next test on reused containers. */
+    public void resetCounters() {
+        resets = 0;
+        hardResets = 0;
+        restarts = 0;
+    }
+
     public int hardResets() {
         return hardResets;
     }
@@ -199,6 +211,12 @@ public final class DatabaseResetter {
      * is restored as it was in the baseline, because Cedar has none.
      */
     private void hardReset(List<String> errors) {
+        // settings for new sessions (ALTER DATABASE / ALTER ROLE ... SET) would carry over to the next migration
+        List<String> database = strings("SELECT current_database()");
+        if (!database.isEmpty()) {
+            execute("ALTER DATABASE " + quote(database.get(0)) + " RESET ALL", errors);
+        }
+        execute("ALTER ROLE CURRENT_USER RESET ALL", errors);
         execute("DROP SCHEMA IF EXISTS public CASCADE", errors);
         execute("CREATE SCHEMA public", errors);
         execute("ALTER SCHEMA public OWNER TO pg_database_owner", errors);

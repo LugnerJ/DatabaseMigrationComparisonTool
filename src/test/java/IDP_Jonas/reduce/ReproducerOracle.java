@@ -53,10 +53,14 @@ public final class ReproducerOracle implements Reducer.Oracle {
 
         boolean reproduces = detection.signatures().stream()
                 .anyMatch(signature -> signature.canonical().equals(targetCanonical));
+        // the failure of the phase the bug belongs to, e.g. of the run inside BEGIN ... ROLLBACK
+        BugSignature.Phase phase = BugSignature.Phase.of(targetCanonical);
+        MigrationResult cedarRun = detection.cedar(phase);
+        MigrationResult postgresRun = detection.postgres(phase);
         int bugStatementIndex = switch (kind) {
             // a crash during a statement: Cedar died at the failed statement; a crash after the migration has none
-            case CEDAR_FAILURE, CEDAR_CRASH -> detection.cedar().failedStatementIndex();
-            case POSTGRES_ONLY_FAILURE -> detection.postgres().failedStatementIndex();
+            case CEDAR_FAILURE, CEDAR_CRASH -> cedarRun == null ? -1 : cedarRun.failedStatementIndex();
+            case POSTGRES_ONLY_FAILURE -> postgresRun == null ? -1 : postgresRun.failedStatementIndex();
             case STATE_MISMATCH -> -1;
         };
         return new Reducer.Verdict(reproduces, reproduces ? bugStatementIndex : -1, outcome(detection));

@@ -22,16 +22,30 @@
     "reproducerLength" : null,
     "oracleRuns" : 2,
     "verified" : false,
-    "log" : [ "FLAKY: first run postgres ok, cedar failed at statement 887 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_FAILURE|08006|ALTER TABLE ADD COLUMN|An I/O error occurred while sending to the backend.], second run postgres ok, cedar failed at statement 914 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_FAILURE|08006|ALTER TABLE ADD COLUMN|An I/O error occurred while sending to the backend.]" ],
+    "log" : [ "FLAKY: first run postgres ok, cedar failed at statement 408 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_CRASH|CRASH|ALTER TABLE ADD COLUMN|server does not respond], second run postgres ok, cedar failed at statement 380 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_CRASH|CRASH|ALTER TABLE ADD COLUMN|container stopped]" ],
     "hardResets" : {
       "postgres" : 0,
-      "cedar" : 2
+      "cedar" : 1
     },
     "restarts" : {
       "postgres" : 0,
-      "cedar" : 2
+      "cedar" : 1
     },
-    "seconds" : 410,
-    "reducedAt" : "2026-11-26T21:51:57.423572Z"
+    "seconds" : 355,
+    "reducedAt" : "2026-12-01T23:38:08.345783Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 23,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/23",
+    "title" : "CedarDB crashes on ALTER TABLE ADD COLUMN: memory grows with every added column and is never freed (OOM at ~1000 columns)",
+    "reason" : "Same out-of-memory crash of ALTER TABLE ADD COLUMN, registered before crashes were detected: the lost connection (08006) was Cedar being killed",
+    "updatedAt" : "2026-12-02T12:00:00Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "manual",
+    "reason" : "Cedar was OOM-killed during ALTER TABLE ADD COLUMN, see issue #23"
   }
 }

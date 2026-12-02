@@ -44,8 +44,11 @@
     "triagedAt" : "2026-12-01T14:43:26.100598Z"
   },
   "issue" : {
-    "status" : "UNLINKED",
-    "reason" : "Unlinked from #10 by hand: linked through a reproducer that also produced a bug with another cause (before the mutual-reproduction rule)",
-    "updatedAt" : "2026-12-01T23:23:22.436458Z"
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 10,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/10",
+    "title" : "Incomplete system catalog entries for function returns and view numeric columns",
+    "updatedAt" : "2026-12-01T23:44:27.415022Z"
   }
 }
