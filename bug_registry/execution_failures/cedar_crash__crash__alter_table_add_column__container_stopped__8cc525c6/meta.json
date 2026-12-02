@@ -13,7 +13,7 @@
   "lastSeen" : "2026-12-01T20:35:18.275148Z",
   "hitCount" : 3,
   "migrations" : [ "V20261126_121919__.sql", "V20261126_133040__.sql", "V20261126_135000__.sql" ],
-  "details" : "CedarDB crashed (container stopped) at Statement 914 of 1045 failed [08006]: An I/O error occurred while sending to the backend.\nALTER TABLE employees ADD COLUMN employee_self_service_portal_logs_archive_link VARCHAR(255)\nexit code 137, killed because it ran out of memory\nLast 27 lines of the container log:\n[INFO] Setting up database directory\n[INFO] Creating superuser: postgres\n[INFO] User postgres did exist. Changing the password.\n[INFO] Checking for database: postgres\n[INFO] Database did exist.\n[INFO] Done setting up database\n\n/usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*\n\n[INFO] CedarDB init process complete.\n2026-12-01 17:22:29.356293257 UTC\tWARNING: open: No such file or directory\n/home/cedardb/.cedardb\n2026-12-01 17:22:29.356343882 UTC\tINFO:    License registered to jonas-lugner@gmx.de, valid until 2027-01-12.\n2026-12-01 17:22:29.356353090 UTC\tLOG:     Initialized license.key=\"eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJsaWNlbnNlVHlwZSI6IlRyaWFsIiwiaWF0IjoxNzkxOTgyNzYxLCJleHAiOjE3OTk3NTg3NjEsImlzcyI6IkNlZGFyREIiLCJzdWIiOiJqb25hcy1sdWduZXJAZ214LmRlIiwianRpIjoiYzVhMzY5YmMtOGQwZi00NTlhLTk4OTAtMjEyMjY2ZWJjYTRkIn0...\" from environment variable\n2026-12-01 17:22:29.356910882 UTC\tINFO:    Using 7072 MB memory: up to 7072 MB buffers (at least 1792 MB), up to 5280 MB work memory\n2026-12-01 17:22:29.378584132 UTC\tINFO:    Using 3917 MB swap space\n2026-12-01 17:22:29.427019424 UTC\tNOTICE:  You are running the most recent CedarDB version 'v2026-11-18'.\n2026-12-01 17:22:29.479350174 UTC\tWARNING: Your storage device uses write back caching. Write durability might be delayed. See: https://cedardb.com/docs/references/writecache\n2026-12-01 17:22:29.479371674 UTC\tINFO:    You're running CEDARDB ENTERPRISE EDITION.\n2026-12-01 17:22:29.484008382 UTC\tLOG:     creating self-signed SSL config with ssl_key_file=\"/var/lib/cedardb/data/database/server.key\" ssl_cert_file=\"/var/lib/cedardb/data/database/server.crt\"\n2026-12-01 17:22:29.501642132 UTC\tLOG:     Listening on :::5432\n2026-12-01 17:22:57.831801215 UTC\tNOTICE:  table \"project_assignments\" does not exist, skipping\n2026-12-01 17:22:57.833221965 UTC\tNOTICE:  table \"employee_performance\" does not exist, skipping\n2026-12-01 17:22:57.833855215 UTC\tNOTICE:  table \"departments\" does not exist, skipping\n2026-12-01 17:22:57.834428923 UTC\tNOTICE:  table \"employees\" does not exist, skipping\n2026-12-01 17:23:49.524180752 UTC\tWARNING: fstat: No such file or directory\nfailed for '/var/lib/cedardb/data/database/db.0_381.sample.281472883675008.temp'",
+  "details" : "CedarDB crashed (container stopped) at Statement 914 of 1045 failed [08006]: An I/O error occurred while sending to the backend.\nALTER TABLE employees ADD COLUMN employee_self_service_portal_logs_archive_link VARCHAR(255)\nexit code 137, killed because it ran out of memory\nLast 27 lines of the container log:\n[INFO] Setting up database directory\n[INFO] Creating superuser: postgres\n[INFO] User postgres did exist. Changing the password.\n[INFO] Checking for database: postgres\n[INFO] Database did exist.\n[INFO] Done setting up database\n\n/usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*\n\n[INFO] CedarDB init process complete.\n2026-12-01 17:22:29.356293257 UTC\tWARNING: open: No such file or directory\n/home/cedardb/.cedardb\n2026-12-01 17:22:29.356910882 UTC\tINFO:    Using 7072 MB memory: up to 7072 MB buffers (at least 1792 MB), up to 5280 MB work memory\n2026-12-01 17:22:29.378584132 UTC\tINFO:    Using 3917 MB swap space\n2026-12-01 17:22:29.427019424 UTC\tNOTICE:  You are running the most recent CedarDB version 'v2026-11-18'.\n2026-12-01 17:22:29.479350174 UTC\tWARNING: Your storage device uses write back caching. Write durability might be delayed. See: https://cedardb.com/docs/references/writecache\n2026-12-01 17:22:29.479371674 UTC\tINFO:    You're running CEDARDB ENTERPRISE EDITION.\n2026-12-01 17:22:29.484008382 UTC\tLOG:     creating self-signed SSL config with ssl_key_file=\"/var/lib/cedardb/data/database/server.key\" ssl_cert_file=\"/var/lib/cedardb/data/database/server.crt\"\n2026-12-01 17:22:29.501642132 UTC\tLOG:     Listening on :::5432\n2026-12-01 17:22:57.831801215 UTC\tNOTICE:  table \"project_assignments\" does not exist, skipping\n2026-12-01 17:22:57.833221965 UTC\tNOTICE:  table \"employee_performance\" does not exist, skipping\n2026-12-01 17:22:57.833855215 UTC\tNOTICE:  table \"departments\" does not exist, skipping\n2026-12-01 17:22:57.834428923 UTC\tNOTICE:  table \"employees\" does not exist, skipping\n2026-12-01 17:23:49.524180752 UTC\tWARNING: fstat: No such file or directory\nfailed for '/var/lib/cedardb/data/database/db.0_381.sample.281472883675008.temp'",
   "reduction" : {
     "status" : "FLAKY",
     "originalStatements" : 1045,
@@ -22,17 +22,17 @@
     "reproducerLength" : null,
     "oracleRuns" : 2,
     "verified" : false,
-    "log" : [ "FLAKY: first run postgres ok, cedar failed at statement 898 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_CRASH|CRASH|ALTER TABLE ADD COLUMN|container stopped], second run postgres ok, cedar failed at statement 908 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_CRASH|CRASH|ALTER TABLE ADD COLUMN|container stopped]" ],
+    "log" : [ "FLAKY: first run postgres ok, cedar failed at statement 375 [57014] canceled, signatures [CEDAR_FAILURE|57014|ALTER TABLE ADD COLUMN|canceled], second run postgres ok, cedar failed at statement 140 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_CRASH|CRASH|ALTER TABLE ADD COLUMN|container stopped]" ],
     "hardResets" : {
       "postgres" : 0,
-      "cedar" : 2
+      "cedar" : 0
     },
     "restarts" : {
       "postgres" : 0,
-      "cedar" : 2
+      "cedar" : 0
     },
-    "seconds" : 356,
-    "reducedAt" : "2026-12-01T17:31:42.726897Z"
+    "seconds" : 258,
+    "reducedAt" : "2026-12-01T23:30:43.263850Z"
   },
   "issue" : {
     "status" : "CREATED",

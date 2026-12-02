@@ -22,16 +22,16 @@
     "reproducerLength" : null,
     "oracleRuns" : 2,
     "verified" : false,
-    "log" : [ "FLAKY: first run postgres ok, cedar failed at statement 534 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_FAILURE|08006|ALTER TABLE ADD COLUMN|An I/O error occurred while sending to the backend.], second run postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaColumnUdtUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaColumnUdtUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaColumns|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaColumns|MISSING_ROWS|, STATE_MISMATCH|infoSchemaDataTypePrivileges|EXTRA_ROWS|, STATE_MISMATCH|pg_attribute|EXTRA_ROWS|, STATE_MISMATCH|pg_class|VALUE_DIFF|relnatts]" ],
+    "log" : [ "FLAKY: first run postgres ok, cedar failed at statement 582 [57014] canceled, signatures [CEDAR_FAILURE|57014|ALTER TABLE ADD COLUMN|canceled], second run postgres ok, cedar failed at statement 185 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_CRASH|CRASH|ALTER TABLE ADD COLUMN|server does not respond]" ],
     "hardResets" : {
       "postgres" : 0,
-      "cedar" : 1
+      "cedar" : 0
     },
     "restarts" : {
       "postgres" : 0,
-      "cedar" : 1
+      "cedar" : 0
     },
-    "seconds" : 230,
-    "reducedAt" : "2026-11-27T00:26:28.779688Z"
+    "seconds" : 264,
+    "reducedAt" : "2026-12-01T23:30:39.636626Z"
   }
 }

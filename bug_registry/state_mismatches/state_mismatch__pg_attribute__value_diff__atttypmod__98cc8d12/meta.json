@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__pg_attribute__value_diff__atttypmod__98cc8d12",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|pg_attribute|VALUE_DIFF|atttypmod",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "table" : "pg_attribute",
     "diffKind" : "VALUE_DIFF",
@@ -15,8 +15,40 @@
   "migrations" : [ "V20260625_120420__.sql", "V20260625_122533__.sql", "V20260701_171205__.sql", "V20260702_152409__.sql", "V20260702_152504__.sql", "V20260720_161509__.sql", "V20260720_161919__.sql", "V20260720_163210__.sql", "V20260720_162951__.sql", "V20260720_162759__.sql", "V20260720_163443__.sql", "V20260720_163658__.sql", "V20260720_231323__.sql", "V20260720_163911__.sql", "V20260720_231621__.sql", "V20260804_150933__.sql", "V20260813_134957__.sql", "V20260820_151651__.sql", "V20260820_152249__.sql", "V20260820_152023__.sql", "V20260820_152604__.sql", "V20260820_153004__.sql", "V20260820_153248__.sql", "V20260820_153405__.sql", "V20260820_153947__.sql", "V20260820_171837__.sql", "V20260820_172542__.sql", "V20260820_173611__.sql", "V20260820_174013__.sql", "V20260820_173826__.sql", "V20260820_174605__.sql", "V20260820_174710__.sql", "V20260820_182035__.sql", "V20260918_135050__.sql", "V20260918_145207__.sql", "V20260918_145410__.sql", "V20260918_145557__.sql", "V20260918_155925__.sql", "V20260918_160744__.sql", "V20260918_161338__.sql", "V20260918_161052__.sql", "V20260918_161024__.sql", "V20260918_162009__.sql", "V20260918_163800__.sql", "V20260918_165042__.sql", "V20260918_165133__.sql", "V20260918_170807__.sql", "V20260918_170658__.sql", "V20260918_171451__.sql", "V20260918_185247__.sql", "V20260923_081653__.sql", "V20260923_081745__.sql", "V20260923_083322__.sql", "V20260923_082705__.sql", "V20260923_083545__.sql", "V20260923_084621__.sql", "V20260923_085021__.sql", "V20260923_085453__.sql", "V20260923_090428__.sql", "V20260923_085924__.sql", "V20260923_090010__.sql", "V20260923_090722__.sql", "V20260923_092149__.sql", "V20260923_093401__.sql", "V20260929_111328__.sql", "V20260929_112213__.sql", "V20260929_113310__.sql", "V20260929_113947__.sql", "V20260929_114932__.sql", "V20260929_115232__.sql", "V20260929_115836__.sql", "V20260929_115917__.sql", "V20260929_120003__.sql", "V20260929_120201__.sql", "V20260929_120237__.sql", "V20260929_121434__.sql", "V20260929_122620__.sql", "V20260929_121822__.sql", "V20260929_122027__.sql", "V20260929_124222__.sql", "V20260929_124027__.sql", "V20260929_122915__.sql", "V20260929_130825__.sql", "V20260929_132252__.sql", "V20260929_133254__.sql", "V20260929_133636__.sql", "V20260929_134502__.sql", "V20260929_135023__.sql", "V20260929_135701__.sql", "V20260929_140711__.sql", "V20260929_135605__.sql", "V20260929_140456__.sql", "V20260929_135946__.sql", "V20260929_141954__.sql", "V20260929_141306__.sql", "V20260929_140920__.sql", "V20260929_142927__.sql", "V20260929_142750__.sql", "V20260929_142226__.sql", "V20260929_142552__.sql", "V20260929_144630__.sql", "V20260929_144358__.sql", "V20261001_095356__.sql", "V20260929_145707__.sql", "V20261001_101533__.sql", "V20261001_100531__.sql", "V20261001_101611__.sql", "V20261001_101802__.sql", "V20261001_102025__.sql", "V20261001_102656__.sql", "V20261001_103155__.sql", "V20261001_103617__.sql", "V20261001_105941__.sql", "V20261001_104853__.sql", "V20261112_151150__.sql", "V20261023_092524__.sql", "V20261112_152418__.sql", "V20261112_152841__.sql", "V20261112_153546__.sql", "V20261112_154157__.sql", "V20261112_154814__.sql", "V20261117_145520_2__.sql", "V20261117_145806__.sql", "V20261117_152134_3__.sql", "V20261117_152803__.sql", "V20261117_152839__.sql", "V20261126_121859_2__.sql", "V20261126_122001__.sql", "V20261126_123714__.sql", "V20261126_124501__.sql", "V20261126_125809_3__.sql", "V20261126_131616__.sql", "V20261126_141025__.sql", "V20261126_141242__.sql", "V20261126_141628_2__.sql", "V20261126_142843__.sql", "V20261126_143257__.sql" ],
   "details" : "pg_attribute: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [atttypmod] in {nspname=sales, relname=monthly_sales, attname=total_sales, attnum=2, attcacheoff=-1, atttypmod=-1, attndims=0, attcompression=, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false, attislocal=true, attinhcount=0, attstattarget=-1, attacl=null, attfdwoptions=null}\n      atttypmod: postgres=-1, cedar=1179654\n",
   "issue" : {
-    "status" : "UNLINKED",
-    "reason" : "Unlinked from #10 by hand: linked through a reproducer that also produced a bug with another cause (before the mutual-reproduction rule)",
-    "updatedAt" : "2026-12-01T23:23:22.436458Z"
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 24,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/24",
+    "title" : "Incorrect atttypmod value in pg_attribute for view column in sales.monthly_sales",
+    "updatedAt" : "2026-12-01T23:43:44.201464Z"
+  },
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 22,
+    "reproducerStatements" : 3,
+    "originalLength" : 2287,
+    "reproducerLength" : 263,
+    "oracleRuns" : 65,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 22 -> 12 statements", "c. round 1: 12 -> 5 statements", "d. statement 3: columns and constraints of CREATE TABLE 6 -> 2", "d. statement 3: clauses of column customer_id 2 -> 0", "d. statement 4: columns and constraints of CREATE TABLE 5 -> 2", "d. statement 4: clauses of column order_total 2 -> 0", "d. statement 4: clauses of column order_date 2 -> 0", "d. round 1: 937 -> 451 characters", "c. round 2: 5 -> 3 statements", "d. round 2: 262 -> 262 characters", "c. round 3: 3 -> 3 statements", "d. round 3: 262 -> 262 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 647,
+    "reducedAt" : "2026-12-01T23:42:58.965599Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "A system catalog column (atttypmod) reports a non-standard value for a view column, indicating an internal representation error rather than a missing feature.",
+    "title" : "Incorrect atttypmod value in pg_attribute for view column in sales.monthly_sales",
+    "summary" : "The atttypmod for the total_sales column in the monthly_sales view returns an unexpected non-zero value instead of the standard -1, suggesting a metadata tracking error.",
+    "triagedAt" : "2026-12-01T23:43:38.211Z"
   }
 }

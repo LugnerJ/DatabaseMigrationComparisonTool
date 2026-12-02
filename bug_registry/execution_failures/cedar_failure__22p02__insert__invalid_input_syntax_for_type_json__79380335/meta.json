@@ -22,7 +22,7 @@
     "reproducerLength" : null,
     "oracleRuns" : 2,
     "verified" : false,
-    "log" : [ "Original does not reproduce the signature: postgres ok, cedar ok, signatures []" ],
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaSequences|VALUE_DIFF|maximum_value, STATE_MISMATCH|pg_Sequence|VALUE_DIFF|seqmax]" ],
     "hardResets" : {
       "postgres" : 0,
       "cedar" : 1
@@ -31,7 +31,7 @@
       "postgres" : 0,
       "cedar" : 0
     },
-    "seconds" : 57,
-    "reducedAt" : "2026-11-23T18:15:45.520901Z"
+    "seconds" : 50,
+    "reducedAt" : "2026-12-01T23:27:09.504836Z"
   }
 }

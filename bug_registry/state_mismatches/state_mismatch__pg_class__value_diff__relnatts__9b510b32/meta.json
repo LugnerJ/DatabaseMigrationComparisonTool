@@ -22,7 +22,7 @@
     "reproducerLength" : null,
     "oracleRuns" : 2,
     "verified" : false,
-    "log" : [ "FLAKY: first run postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaColumnUdtUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaColumnUdtUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaColumns|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaColumns|MISSING_ROWS|, STATE_MISMATCH|infoSchemaDataTypePrivileges|EXTRA_ROWS|, STATE_MISMATCH|pg_attribute|EXTRA_ROWS|, STATE_MISMATCH|pg_class|VALUE_DIFF|relnatts], second run postgres ok, cedar failed at statement 384 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_FAILURE|08006|ALTER TABLE ADD COLUMN|An I/O error occurred while sending to the backend.]" ],
+    "log" : [ "FLAKY: first run postgres ok, cedar failed at statement 579 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_CRASH|CRASH|ALTER TABLE ADD COLUMN|container stopped], second run postgres ok, cedar failed at statement 491 [57014] canceled, signatures [CEDAR_FAILURE|57014|ALTER TABLE ADD COLUMN|canceled]" ],
     "hardResets" : {
       "postgres" : 0,
       "cedar" : 1
@@ -31,7 +31,7 @@
       "postgres" : 0,
       "cedar" : 1
     },
-    "seconds" : 170,
-    "reducedAt" : "2026-11-27T00:29:21.656372Z"
+    "seconds" : 354,
+    "reducedAt" : "2026-12-01T23:38:06.642898Z"
   }
 }

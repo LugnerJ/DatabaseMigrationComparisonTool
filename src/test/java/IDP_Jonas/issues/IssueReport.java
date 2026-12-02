@@ -56,7 +56,7 @@ public record IssueReport(String title, String body) {
 
     /** A title built from the evidence alone, for verdicts by rule or without an LLM title. */
     static String defaultTitle(BugEvidence evidence) {
-        return switch (evidence.kind()) {
+        String title = switch (evidence.kind()) {
             case CEDAR_FAILURE -> StatementType.of(evidence.failedStatement()) + " fails on CedarDB: "
                     + evidence.errorFirstLine();
             case POSTGRES_ONLY_FAILURE -> "CedarDB accepts " + StatementType.of(evidence.failedStatement())
@@ -85,6 +85,11 @@ public record IssueReport(String title, String body) {
                 } + ")";
             }
         };
+        return switch (BugSignature.Phase.of(evidence.canonical())) {
+            case MIGRATION -> title;
+            case ROLLBACK -> title + " [inside a rolled back transaction]";
+            case SECOND_RUN -> title + " [when the script runs a second time]";
+        };
     }
 
     static String body(BugEvidence evidence, List<BugEvidence> related, Triage triage) {
@@ -101,7 +106,16 @@ public record IssueReport(String title, String body) {
                     + "server no longer answers `SELECT 1`. PostgreSQL 16 runs every statement successfully.";
         }).append("\n\n");
 
-        body.append("## Reproducer\n\n").append(fence("sql", evidence.reproducerSql())).append('\n');
+        BugSignature.Phase phase = BugSignature.Phase.of(evidence.canonical());
+        body.append("## Reproducer\n\n");
+        switch (phase) {
+            case MIGRATION -> body.append(fence("sql", evidence.reproducerSql()));
+            case ROLLBACK -> body.append("Run inside one transaction that is rolled back:\n\n")
+                    .append(fence("sql", "BEGIN;\n" + evidence.reproducerSql() + "ROLLBACK;\n"));
+            case SECOND_RUN -> body.append("Run this script twice in a row (autocommit), the difference shows up in "
+                    + "the second run:\n\n").append(fence("sql", evidence.reproducerSql()));
+        }
+        body.append('\n');
 
         switch (evidence.kind()) {
             case CEDAR_FAILURE -> body.append("## Error (CedarDB)\n\n")
@@ -124,7 +138,7 @@ public record IssueReport(String title, String body) {
                 .append("- CedarDB: ").append(evidence.cedarVersion() == null ? "`cedardb/cedardb` (latest image)"
                         : "`" + evidence.cedarVersion().strip() + "`").append('\n')
                 .append("- PostgreSQL: `postgres:16-alpine`\n")
-                .append("- Each statement runs in autocommit mode on a fresh database.\n\n");
+                .append("- ").append(phase.description()).append("\n\n");
 
         body.append("<details><summary>Detection details</summary>\n\n")
                 .append("- Signature: `").append(evidence.canonical()).append("`\n")

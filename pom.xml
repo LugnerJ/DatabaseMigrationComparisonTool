@@ -15,8 +15,9 @@
 
 	<properties>
 		<java.version>25</java.version>
-		<!-- override with -Dsurefire.rerunFailingTestsCount=0, e.g. for -Dmigrations.select=all: a rerun runs the whole selection again -->
-		<surefire.rerunFailingTestsCount>3</surefire.rerunFailingTestsCount>
+		<!-- no reruns by default: a BUG is a deterministic failure, and a rerun of a parameterized test runs the whole
+		     selection again; e.g. -Dsurefire.rerunFailingTestsCount=1 for flaky infrastructure -->
+		<surefire.rerunFailingTestsCount>0</surefire.rerunFailingTestsCount>
 	</properties>
 
 	<dependencies>

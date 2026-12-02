@@ -38,6 +38,65 @@ public record BugSignature(Kind kind,
 
     public enum Kind { CEDAR_FAILURE, POSTGRES_ONLY_FAILURE, STATE_MISMATCH, CEDAR_CRASH }
 
+    /**
+     * The run of the migration in which a divergence showed up. Each run is checked on its own, and the run is part
+     * of the signature: the statement type of a failure or crash, or the table of a state mismatch, starts with the
+     * phase's prefix (e.g. {@code IN TRANSACTION: CREATE INDEX} or {@code rollback:pg_class}).
+     */
+    public enum Phase {
+        /** The migration itself, every statement in autocommit mode. */
+        MIGRATION("", "", "Each statement runs in autocommit mode on a fresh database."),
+        /**
+         * Before the real run: the whole migration inside {@code BEGIN ... ROLLBACK}. Afterwards the database must be
+         * exactly as before. Only migrations without their own transaction control and without statements that can't
+         * run in a transaction block.
+         */
+        ROLLBACK("IN TRANSACTION: ", "rollback:",
+                "The whole script runs in one transaction (`BEGIN` ... `ROLLBACK`) on a fresh database; afterwards the "
+                        + "database must be exactly as before."),
+        /** After the real run: the same migration once more, every statement in autocommit mode. */
+        SECOND_RUN("SECOND RUN: ", "secondRun:",
+                "The script runs twice in a row in autocommit mode on a fresh database; the difference shows up in "
+                        + "the second run.");
+
+        private final String statementPrefix;
+        private final String tablePrefix;
+        private final String description;
+
+        Phase(String statementPrefix, String tablePrefix, String description) {
+            this.statementPrefix = statementPrefix;
+            this.tablePrefix = tablePrefix;
+            this.description = description;
+        }
+
+        public String statementPrefix() {
+            return statementPrefix;
+        }
+
+        public String tablePrefix() {
+            return tablePrefix;
+        }
+
+        /** How the reproducer is run in this phase, for the issue. */
+        public String description() {
+            return description;
+        }
+
+        /** The phase of a signature, from its canonical form. */
+        public static Phase of(String canonical) {
+            String[] parts = canonical == null ? new String[0] : canonical.split("\\|", -1);
+            boolean mismatch = parts.length > 0 && Kind.STATE_MISMATCH.name().equals(parts[0]);
+            String field = mismatch ? (parts.length > 1 ? parts[1] : "") : (parts.length > 2 ? parts[2] : "");
+            for (Phase phase : values()) {
+                String prefix = mismatch ? phase.tablePrefix : phase.statementPrefix;
+                if (!prefix.isEmpty() && field.startsWith(prefix)) {
+                    return phase;
+                }
+            }
+            return MIGRATION;
+        }
+    }
+
     /** SQLSTATE field of a {@link Kind#CEDAR_CRASH}: the connection's error differs with the timing of the crash. */
     public static final String CRASH_STATE = "CRASH";
     /** Statement type of a crash after every statement succeeded, e.g. during the catalog snapshot. */
@@ -92,6 +151,23 @@ public record BugSignature(Kind kind,
 
     public static BugSignature mismatch(String table, StateDiff.DiffKind diffKind, Collection<String> columns) {
         return new BugSignature(Kind.STATE_MISMATCH, null, null, null, table, diffKind, List.copyOf(columns));
+    }
+
+    /** The same signature, found in {@code phase}: its statement type (or table) gets the phase's prefix. */
+    public BugSignature inPhase(Phase phase) {
+        if (phase == Phase.MIGRATION) {
+            return this;
+        }
+        if (kind == Kind.STATE_MISMATCH) {
+            return new BugSignature(kind, sqlState, messagePattern, statementType, phase.tablePrefix() + table,
+                    diffKind, columns);
+        }
+        return new BugSignature(kind, sqlState, messagePattern, phase.statementPrefix() + statementType, table,
+                diffKind, columns);
+    }
+
+    public Phase phase() {
+        return Phase.of(canonical());
     }
 
     /**

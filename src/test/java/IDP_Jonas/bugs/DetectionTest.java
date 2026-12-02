@@ -105,4 +105,72 @@ class DetectionTest {
         assertThat(detection.cedarCrashed()).isFalse();
         assertThat(detection.signatures()).isEmpty();
     }
+
+    private static Detection.Database database(MigrationResult result, MigrationResult inTransaction,
+                                              MigrationResult... runs) {
+        MigrationExecutor executor = mock(MigrationExecutor.class);
+        when(executor.execute(STATEMENTS)).thenReturn(result, runs);
+        MigrationExecutor rollbackExecutor = mock(MigrationExecutor.class);
+        when(rollbackExecutor.execute(STATEMENTS)).thenReturn(inTransaction);
+        NamedParameterJdbcTemplate template = mock(NamedParameterJdbcTemplate.class);
+        when(template.queryForList(anyString(), any(SqlParameterSource.class))).thenReturn(List.of());
+        return new Detection.Database(template, executor, Detection.Liveness.ALWAYS, rollbackExecutor);
+    }
+
+    @Test
+    void cedarFailingOnlyInsideATransactionIsABugOfTheRollbackPhase() {
+        MigrationResult failsInTransaction = new MigrationResult(STATEMENTS, 1,
+                new SQLException("ERROR: ALTER TABLE cannot run inside a transaction", "XX000"));
+        Detection detection = Detection.run(STATEMENTS, database(SUCCESS, SUCCESS), EMPTY,
+                database(SUCCESS, failsInTransaction), EMPTY);
+
+        assertThat(detection.signatures()).extracting(BugSignature::canonical).containsExactly(
+                "CEDAR_FAILURE|XX000|IN TRANSACTION: ALTER TABLE ADD COLUMN|ALTER TABLE cannot run inside a transaction");
+        assertThat(detection.cedar(BugSignature.Phase.ROLLBACK)).isSameAs(failsInTransaction);
+        assertThat(detection.cedar()).isSameAs(SUCCESS);
+    }
+
+    @Test
+    void postgresRejectingTheSecondRunWhereCedarAcceptsIt() {
+        MigrationResult alreadyExists = new MigrationResult(STATEMENTS, 0,
+                new SQLException("ERROR: relation \"t\" already exists", "42P07"));
+        Detection detection = Detection.run(STATEMENTS, database(SUCCESS, SUCCESS, alreadyExists), EMPTY,
+                database(SUCCESS, SUCCESS, SUCCESS), EMPTY);
+
+        assertThat(detection.signatures()).extracting(BugSignature::canonical).containsExactly(
+                "POSTGRES_ONLY_FAILURE|42P07|SECOND RUN: CREATE TABLE|relation \"?\" already exists");
+        assertThat(detection.postgres(BugSignature.Phase.SECOND_RUN)).isSameAs(alreadyExists);
+    }
+
+    @Test
+    void bothFailingTheSecondRunAtTheSameStatementIsFine() {
+        MigrationResult alreadyExists = new MigrationResult(STATEMENTS, 0,
+                new SQLException("ERROR: relation \"t\" already exists", "42P07"));
+        Detection detection = Detection.run(STATEMENTS, database(SUCCESS, SUCCESS, alreadyExists), EMPTY,
+                database(SUCCESS, SUCCESS, alreadyExists), EMPTY);
+
+        assertThat(detection.signatures()).isEmpty();
+        assertThat(detection.phases()).isEqualTo("rollback, migration, second_run");
+    }
+
+    @Test
+    void scriptsWithTransactionControlOrNonTransactionalStatementsSkipTheRollbackPhase() {
+        assertThat(Detection.canRunInTransaction(List.of("CREATE TABLE t (a int)", "INSERT INTO t VALUES (1)"))).isTrue();
+        assertThat(Detection.canRunInTransaction(List.of("BEGIN", "CREATE TABLE t (a int)", "COMMIT"))).isFalse();
+        assertThat(Detection.canRunInTransaction(List.of("CREATE DATABASE other"))).isFalse();
+        assertThat(Detection.canRunInTransaction(List.of("CREATE INDEX CONCURRENTLY i ON t (a)"))).isFalse();
+        assertThat(Detection.canRunInTransaction(List.of("VACUUM ANALYZE t"))).isFalse();
+        // only at the start of a statement
+        assertThat(Detection.canRunInTransaction(List.of("CREATE TABLE commits (id int)"))).isTrue();
+    }
+
+    @Test
+    void secondRunFailingEarlierInCedarIsACedarFailure() {
+        List<String> statements = List.of("CREATE TABLE IF NOT EXISTS t (a int)", "INSERT INTO t VALUES (1)");
+        MigrationResult cedar = new MigrationResult(statements, 0, new SQLException("ERROR: relation exists", "42P07"));
+        MigrationResult postgres = new MigrationResult(statements, -1, null);
+        assertThat(Detection.secondRunFailures(postgres, cedar)).extracting(BugSignature::kind)
+                .containsExactly(BugSignature.Kind.CEDAR_FAILURE);
+        assertThat(Detection.secondRunFailures(postgres, postgres)).isEmpty();
+    }
 }
