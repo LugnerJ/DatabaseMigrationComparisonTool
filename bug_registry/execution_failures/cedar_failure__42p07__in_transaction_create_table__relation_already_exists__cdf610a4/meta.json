@@ -1,0 +1,17 @@
+{
+  "signatureId" : "cedar_failure__42p07__in_transaction_create_table__relation_already_exists__cdf610a4",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42P07|IN TRANSACTION: CREATE TABLE|relation \"?\" already exists",
+  "status" : "REGISTERED",
+  "signature" : {
+    "sqlState" : "42P07",
+    "statementType" : "IN TRANSACTION: CREATE TABLE",
+    "messagePattern" : "relation \"?\" already exists"
+  },
+  "firstMigration" : "V20261117_145516__.sql",
+  "firstSeen" : "2026-12-03T20:30:23.698875Z",
+  "lastSeen" : "2026-12-03T20:30:23.698875Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261117_145516__.sql" ],
+  "details" : "Statement 12 of 202 failed [42P07]: ERROR: relation \"fk_project\" already exists\n  Detail: The error occurred during: CREATE TABLE project_tasks (\n    task_id SERIAL PRIMARY KEY,\n    project_id INTEGER NOT NULL,\n    as...\n  Hinweis: An object with the same name already exists. Use IF NOT EXISTS, or drop the existing object. Docs: https://cedardb.com/docs/references/objects/\nCREATE TABLE project_tasks (\n    task_id SERIAL PRIMARY KEY,\n    project_id INTEGER NOT NULL,\n    assigned_to INTEGER,\n    title VARCHAR(255) NOT NULL,\n    details TEXT,\n    priority INTEGER DEFAULT 1,\n    due_date TIMESTAMP WITH TIME ZONE,\n    is_completed BOOLEAN DEFAULT FALSE,\n    CONSTRAINT fk_project FOREIGN KEY (project_id) REFERENCES projects (project_id),\n    CONSTRAINT fk_assignee FOREIGN KEY (assigned_to) REFERENCES users (user_id)\n)"
+}

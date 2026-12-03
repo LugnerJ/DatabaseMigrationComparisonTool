@@ -1,0 +1,17 @@
+{
+  "signatureId" : "state_mismatch__privilegeenforcement__value_diff__select__632cefcf",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|privilegeEnforcement|VALUE_DIFF|select",
+  "status" : "REGISTERED",
+  "signature" : {
+    "table" : "privilegeEnforcement",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "select" ]
+  },
+  "firstMigration" : "V20260625_122254__.sql",
+  "firstSeen" : "2026-12-02T22:56:41.487417Z",
+  "lastSeen" : "2026-12-02T22:56:41.487417Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260625_122254__.sql" ],
+  "details" : "privilegeEnforcement: 0 missing in Cedar, 0 extra in Cedar, 2 with different values\n  ~ [select] in {role_name=app_reader, table_schema=app, table_name=user_post_counts, select=allowed}\n      select: postgres=allowed, cedar=denied\n  ~ [select] in {role_name=app_user, table_schema=app, table_name=user_post_counts, select=allowed}\n      select: postgres=allowed, cedar=denied\n"
+}

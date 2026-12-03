@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__08006__second_run_drop_schema__an_i_o_error_occurred_while_sending_to_t__fd24e9a9",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|08006|SECOND RUN: DROP SCHEMA|An I/O error occurred while sending to the backend.",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "08006",
+    "statementType" : "SECOND RUN: DROP SCHEMA",
+    "messagePattern" : "An I/O error occurred while sending to the backend."
+  },
+  "firstMigration" : "V20260702_190707__.sql",
+  "firstSeen" : "2026-12-03T13:56:13.664150Z",
+  "lastSeen" : "2026-12-03T13:56:13.664150Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260702_190707__.sql" ],
+  "details" : "Statement 1 of 55 failed [08006]: An I/O error occurred while sending to the backend.\nDROP SCHEMA IF EXISTS store CASCADE",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 55,
+    "reproducerStatements" : null,
+    "originalLength" : 6337,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar ok, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 1
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 379,
+    "reducedAt" : "2026-12-03T14:02:33.571355Z"
+  }
+}

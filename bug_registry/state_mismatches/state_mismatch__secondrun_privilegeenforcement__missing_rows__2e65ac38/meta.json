@@ -1,0 +1,38 @@
+{
+  "signatureId" : "state_mismatch__secondrun_privilegeenforcement__missing_rows__2e65ac38",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|secondRun:privilegeEnforcement|MISSING_ROWS|",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "secondRun:privilegeEnforcement",
+    "diffKind" : "MISSING_ROWS",
+    "columns" : [ ]
+  },
+  "firstMigration" : "V20260821_114330__.sql",
+  "firstSeen" : "2026-12-03T14:57:12.563036Z",
+  "lastSeen" : "2026-12-03T14:57:12.563036Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260821_114330__.sql" ],
+  "details" : "secondRun:privilegeEnforcement: 1 missing in Cedar, 0 extra in Cedar, 0 with different values\n  - only in Postgres: {role_name=app_writer, table_schema=corp, table_name=audit_log, select=denied, insert=denied, update=denied, delete=denied}\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 79,
+    "reproducerStatements" : 11,
+    "originalLength" : 8141,
+    "reproducerLength" : 1175,
+    "oracleRuns" : 273,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 79 -> 76 statements", "c. round 1: 76 -> 11 statements", "d. statement 3: columns and constraints of CREATE TABLE 7 -> 2", "d. statement 3: clauses of column audit_id 1 -> 0", "d. round 1: 1330 -> 1166 characters", "c. round 2: 11 -> 11 statements", "d. round 2: 1166 -> 1166 characters", "Verified reproducer with 11 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 5
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 7094,
+    "reducedAt" : "2026-12-03T16:55:29.640765Z"
+  }
+}

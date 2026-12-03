@@ -107,11 +107,11 @@ class MigrationCompatibilityTest {
     private static final String LICENSE_KEY = System.getenv("MY_LICENSE_KEY");
     /**
      * How many tests one pair of containers serves before it is replaced by a freshly started one
-     * ({@code -Dcontainers.reuse}, default 25; 1 starts a new pair for every test). Between two tests both databases are
-     * reset and the reset is verified with a full snapshot (see {@link DatabaseResetter}); a pair whose reset fails is
-     * restarted. Replacing the pair now and then also bounds what a long-lived Cedar accumulates (e.g. memory).
+     * ({@code -Dcontainers.reuse}, default 1: every test gets a new pair, so nothing an earlier migration left behind,
+     * e.g. Cedar's memory, can affect it). With more, both databases are reset between two tests and the reset is
+     * verified with a full snapshot (see {@link DatabaseResetter}); a pair whose reset fails is restarted.
      */
-    private static final int CONTAINER_REUSE = Math.max(1, Integer.getInteger("containers.reuse", 25));
+    private static final int CONTAINER_REUSE = Math.max(1, Integer.getInteger("containers.reuse", 1));
     /** Container pairs no test is using right now; a test takes one and hands it back afterwards. */
     private static final java.util.concurrent.BlockingDeque<Slot> IDLE_SLOTS = new java.util.concurrent.LinkedBlockingDeque<>();
     /** Lines of the Cedar log that are left out of the crash evidence: they contain the license holder and key. */

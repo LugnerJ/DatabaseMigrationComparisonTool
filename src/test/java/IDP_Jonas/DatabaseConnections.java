@@ -48,6 +48,9 @@ final class DatabaseConnections implements AutoCloseable {
         config.setConnectionTimeout(10_000);
         // a server that died or was restarted: a broken connection is replaced instead of failing every query
         config.setConnectionTestQuery("SELECT 1");
+        // Cedar answers many statements of the reset and the snapshot with 0A000 ("not implemented yet"), which
+        // Hikari takes for a broken connection by default
+        config.setExceptionOverrideClassName(KeepOnStatementErrors.class.getName());
         config.setInitializationFailTimeout(-1);
         HikariDataSource old = pool;
         pool = new HikariDataSource(config);
@@ -55,6 +58,18 @@ final class DatabaseConnections implements AutoCloseable {
         migrations.setTargetDataSource(new DriverManagerDataSource(jdbcUrl, user, password));
         if (old != null) {
             old.close();
+        }
+    }
+
+    /**
+     * Keeps a connection after an error of the statement itself: {@code 0A000} (feature not supported, e.g. Cedar's
+     * "DROP OWNED not implemented yet") says nothing about the connection. Everything else, e.g. a lost connection
+     * (08xxx) or a terminated backend (57P01), is decided by Hikari as before.
+     */
+    public static final class KeepOnStatementErrors implements com.zaxxer.hikari.SQLExceptionOverride {
+        @java.lang.Override
+        public Override adjudicate(java.sql.SQLException exception) {
+            return "0A000".equals(exception.getSQLState()) ? Override.DO_NOT_EVICT : Override.CONTINUE_EVICT;
         }
     }
 

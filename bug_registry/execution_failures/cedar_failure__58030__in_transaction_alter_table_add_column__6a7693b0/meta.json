@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__58030__in_transaction_alter_table_add_column__6a7693b0",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|58030|IN TRANSACTION: ALTER TABLE ADD COLUMN|unable to create directory /var/lib/cedardb/data/database/db.0_113",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "58030",
+    "statementType" : "IN TRANSACTION: ALTER TABLE ADD COLUMN",
+    "messagePattern" : "unable to create directory /var/lib/cedardb/data/database/db.0_113"
+  },
+  "firstMigration" : "V20261117_145154__.sql",
+  "firstSeen" : "2026-12-03T19:59:46.705444Z",
+  "lastSeen" : "2026-12-03T19:59:46.705444Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261117_145154__.sql" ],
+  "details" : "Statement 138 of 153 failed [58030]: ERROR: unable to create directory /var/lib/cedardb/data/database/db.0_113\n  Detail: The error occurred during: ALTER TABLE project_members ADD COLUMN base_amount NUMERIC(15,2);\n  Hinweis: Please check file paths and permissions.\nALTER TABLE project_members ADD COLUMN base_amount NUMERIC(15,2)",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 153,
+    "reproducerStatements" : null,
+    "originalLength" : 11189,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar ok, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 43,
+    "reducedAt" : "2026-12-03T20:00:30.685183Z"
+  }
+}

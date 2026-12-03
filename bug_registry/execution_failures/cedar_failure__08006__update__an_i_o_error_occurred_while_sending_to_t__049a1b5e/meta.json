@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__08006__update__an_i_o_error_occurred_while_sending_to_t__049a1b5e",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|08006|UPDATE|An I/O error occurred while sending to the backend.",
+  "status" : "FLAKY",
+  "signature" : {
+    "sqlState" : "08006",
+    "statementType" : "UPDATE",
+    "messagePattern" : "An I/O error occurred while sending to the backend."
+  },
+  "firstMigration" : "V20260813_133810__.sql",
+  "firstSeen" : "2026-12-03T14:23:15.534425Z",
+  "lastSeen" : "2026-12-03T14:23:15.534425Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260813_133810__.sql" ],
+  "details" : "Statement 35 of 113 failed [08006]: An I/O error occurred while sending to the backend.\nUPDATE project_tasks SET estimated_hours = 40 WHERE task_id = 5001",
+  "reduction" : {
+    "status" : "FLAKY",
+    "originalStatements" : 113,
+    "reproducerStatements" : null,
+    "originalLength" : 11048,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "FLAKY: first run postgres ok, cedar ok, signatures [], second run postgres ok, cedar failed at statement 1 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_FAILURE|08006|DROP TABLE|An I/O error occurred while sending to the backend.]" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 1
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 736,
+    "reducedAt" : "2026-12-03T14:35:31.729218Z"
+  }
+}

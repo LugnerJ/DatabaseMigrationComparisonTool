@@ -1,0 +1,37 @@
+{
+  "signatureId" : "state_mismatch__infoschemaviewcolumnusage__missing_rows__74871083",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|infoSchemaViewColumnUsage|MISSING_ROWS|",
+  "status" : "FLAKY",
+  "signature" : {
+    "table" : "infoSchemaViewColumnUsage",
+    "diffKind" : "MISSING_ROWS",
+    "columns" : [ ]
+  },
+  "firstMigration" : "V20260820_173518__.sql",
+  "firstSeen" : "2026-12-03T14:42:52.741469Z",
+  "lastSeen" : "2026-12-03T19:23:05.703562Z",
+  "hitCount" : 14,
+  "migrations" : [ "V20260820_173518__.sql", "V20260820_174605__.sql", "V20260923_081745__.sql", "V20260923_090722__.sql", "V20260929_122620__.sql", "V20260929_133254__.sql", "V20260929_135023__.sql", "V20260929_135605__.sql", "V20260929_135701__.sql", "V20260929_141954__.sql", "V20260929_144358__.sql", "V20261001_102025__.sql", "V20261001_102656__.sql", "V20261001_104853__.sql" ],
+  "details" : "infoSchemaViewColumnUsage: 1 missing in Cedar, 0 extra in Cedar, 0 with different values\n  - only in Postgres: {view_schema=public, view_name=v_monthly_revenue, table_schema=public, table_name=order_items, column_name=order_item_id}\n",
+  "reduction" : {
+    "status" : "FLAKY",
+    "originalStatements" : 78,
+    "reproducerStatements" : null,
+    "originalLength" : 12215,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "FLAKY: first run postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaSequences|VALUE_DIFF|maximum_value, STATE_MISMATCH|infoSchemaViewColumnUsage|MISSING_ROWS|, STATE_MISMATCH|pg_Sequence|VALUE_DIFF|seqmax, STATE_MISMATCH|privilegeEnforcement|QUERY_FAILED|cedar: Connection is closed], second run postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaSequences|VALUE_DIFF|maximum_value, STATE_MISMATCH|infoSchemaViewColumnUsage|MISSING_ROWS|, STATE_MISMATCH|pg_Sequence|VALUE_DIFF|seqmax]" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 2
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 390,
+    "reducedAt" : "2026-12-03T14:49:23.596758Z"
+  }
+}

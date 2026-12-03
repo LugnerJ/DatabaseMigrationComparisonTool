@@ -1,0 +1,38 @@
+{
+  "signatureId" : "cedar_failure__xx000__in_transaction_alter_table_add_column__bad_optional_access__60a0b31e",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|XX000|IN TRANSACTION: ALTER TABLE ADD COLUMN|bad optional access",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "XX000",
+    "statementType" : "IN TRANSACTION: ALTER TABLE ADD COLUMN",
+    "messagePattern" : "bad optional access"
+  },
+  "firstMigration" : "V20260804_152310__.sql",
+  "firstSeen" : "2026-12-03T14:04:11.283288Z",
+  "lastSeen" : "2026-12-03T20:30:23.828967Z",
+  "hitCount" : 49,
+  "migrations" : [ "V20260804_152310__.sql", "V20260804_152327__.sql", "V20260813_114534__.sql", "V20260813_115653__.sql", "V20260813_115931__.sql", "V20260813_123307__.sql", "V20260813_132111__.sql", "V20260813_132320__.sql", "V20260813_132302__.sql", "V20260813_132545__.sql", "V20260813_132552__.sql", "V20260813_132956__.sql", "V20260813_133057__.sql", "V20260813_133242__.sql", "V20260813_133356__.sql", "V20260813_133519__.sql", "V20260813_133431__.sql", "V20260813_133732__.sql", "V20260813_133647__.sql", "V20260918_134103__.sql", "V20260918_135009__.sql", "V20260918_135508__.sql", "V20260918_135638__.sql", "V20260918_135654__.sql", "V20260918_135855__.sql", "V20260918_140107__.sql", "V20260918_140317__.sql", "V20260918_140328__.sql", "V20260922_203051__.sql", "V20261117_144823_6__.sql", "V20261117_144910_2__.sql", "V20261117_144853__.sql", "V20261117_144927_2__.sql", "V20261117_144928__.sql", "V20261117_144927__.sql", "V20261117_145030_3__.sql", "V20261117_145045__.sql", "V20261117_145059_2__.sql", "V20261117_145055__.sql", "V20261117_145100__.sql", "V20261117_145113__.sql", "V20261117_145129_3__.sql", "V20261117_145144_3__.sql", "V20261117_145144__.sql", "V20261117_145200__.sql", "V20261117_145230__.sql", "V20261117_145306__.sql", "V20261117_145313__.sql", "V20261117_145524__.sql" ],
+  "details" : "Statement 80 of 154 failed [XX000]: ERROR: bad optional access\n  Detail: The error occurred during: ALTER TABLE employees ADD COLUMN supervisor_id INTEGER REFERENCES employees(id);\nALTER TABLE employees ADD COLUMN supervisor_id INTEGER REFERENCES employees(id)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 154,
+    "reproducerStatements" : 2,
+    "originalLength" : 11448,
+    "reproducerLength" : 133,
+    "oracleRuns" : 48,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 154 -> 80 statements", "c. round 1: 80 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 5 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 8 -> 1", "d. round 1: 571 -> 188 characters", "c. round 2: 3 -> 2 statements", "d. round 2: 133 -> 133 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 133 -> 133 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 686,
+    "reducedAt" : "2026-12-03T14:15:38.600314Z"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "signatureId" : "state_mismatch__tabledata__value_diff__int8__0e7561b0",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|tableData|VALUE_DIFF|int8",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "tableData",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "int8" ]
+  },
+  "firstMigration" : "V20260923_091919__.sql",
+  "firstSeen" : "2026-12-03T17:19:08.040062Z",
+  "lastSeen" : "2026-12-03T19:20:52.334559Z",
+  "hitCount" : 10,
+  "migrations" : [ "V20260923_091919__.sql", "V20260923_093609__.sql", "V20260929_113101__.sql", "V20260929_121541__.sql", "V20260929_124319__.sql", "V20260929_140711__.sql", "V20260929_135240__.sql", "V20260929_141557__.sql", "V20260929_143907__.sql", "V20260929_144008__.sql" ],
+  "details" : "tableData: 0 missing in Cedar, 0 extra in Cedar, 8 with different values\n  ~ [int8] in {table_schema=public, table_name=audit_logs, row_key=6, column_name=user_id, int8=1}\n      int8: postgres=1, cedar=null\n  ~ [int8] in {table_schema=public, table_name=audit_logs, row_key=7, column_name=user_id, int8=2}\n      int8: postgres=2, cedar=null\n  ~ [int8] in {table_schema=public, table_name=audit_logs, row_key=8, column_name=user_id, int8=3}\n      int8: postgres=3, cedar=null\n  ~ [int8] in {table_schema=public, table_name=audit_logs, row_key=9, column_name=user_id, int8=4}\n      int8: postgres=4, cedar=null\n  ~ [int8] in {table_schema=public, table_name=audit_logs, row_key=10, column_name=user_id, int8=null}\n      int8: postgres=null, cedar=1\n  ~ [int8] in {table_schema=public, table_name=audit_logs, row_key=11, column_name=user_id, int8=null}\n      int8: postgres=null, cedar=2\n  ~ [int8] in {table_schema=public, table_name=audit_logs, row_key=12, column_name=user_id, int8=null}\n      int8: postgres=null, cedar=3\n  ~ [int8] in {table_schema=public, table_name=audit_logs, row_key=13, column_name=user_id, int8=null}\n      int8: postgres=null, cedar=4\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 64,
+    "reproducerStatements" : 10,
+    "originalLength" : 12352,
+    "reproducerLength" : 5079,
+    "oracleRuns" : 699,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 64 -> 38 statements", "c. round 1: 38 -> 10 statements", "d. statement 1: columns and constraints of CREATE TABLE 7 -> 6", "d. statement 1: clauses of column username 2 -> 0", "d. statement 1: clauses of column email 2 -> 0", "d. statement 1: clauses of column password_hash 1 -> 0", "d. statement 1: clauses of column is_active 2 -> 0", "d. statement 1: clauses of column created_at 2 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 5 -> 4", "d. statement 2: clauses of column name 2 -> 0", "d. statement 2: clauses of column is_visible 2 -> 0", "d. statement 3: clauses of column product_id 1 -> 0", "d. statement 3: clauses of column category_id 1 -> 0", "d. statement 3: clauses of column sku 2 -> 0", "d. statement 3: clauses of column name 1 -> 0", "d. statement 3: clauses of column price 1 -> 0", "d. statement 3: clauses of column cost 1 -> 0", "d. statement 3: clauses of column stock_quantity 2 -> 0", "d. statement 3: clauses of column is_active 2 -> 0", "d. statement 3: clauses of column created_at 2 -> 1", "d. statement 4: clauses of column order_id 1 -> 0", "d. statement 4: clauses of column user_id 1 -> 0", "d. statement 4: clauses of column order_status 2 -> 0", "d. statement 4: clauses of column total_amount 2 -> 0", "d. statement 4: clauses of column tax_amount 2 -> 0", "d. statement 4: clauses of column created_at 2 -> 1", "d. statement 5: clauses of column action_type 1 -> 0", "d. statement 5: clauses of column table_name 1 -> 0", "d. statement 5: clauses of column action_timestamp 2 -> 0", "d. round 1: 5785 -> 5173 characters", "c. round 2: 10 -> 10 statements", "d. statement 1: clauses of column user_id 1 -> 0", "d. statement 1: clauses of column created_at 1 -> 0", "d. statement 2: clauses of column category_id 1 -> 0", "d. statement 3: clauses of column created_at 1 -> 0", "d. statement 4: clauses of column created_at 1 -> 0", "d. round 2: 5173 -> 5071 characters", "c. round 3: 10 -> 10 statements", "d. round 3: 5071 -> 5071 characters", "Verified reproducer with 10 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 5
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 1875,
+    "reducedAt" : "2026-12-03T17:50:25.768656Z"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "signatureId" : "state_mismatch__tabledata__value_diff__text__2b5ddc0f",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|tableData|VALUE_DIFF|text",
+  "status" : "REGISTERED",
+  "signature" : {
+    "table" : "tableData",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "text" ]
+  },
+  "firstMigration" : "V20260702_152242__.sql",
+  "firstSeen" : "2026-12-02T23:20:05.903991Z",
+  "lastSeen" : "2026-12-03T19:22:54.488127Z",
+  "hitCount" : 20,
+  "migrations" : [ "V20260702_152242__.sql", "V20260702_151810__.sql", "V20260918_132152__.sql", "V20260923_085021__.sql", "V20260923_091919__.sql", "V20260923_093255__.sql", "V20260929_111133__.sql", "V20260929_113101__.sql", "V20260929_124420__.sql", "V20260929_131534__.sql", "V20260929_133636__.sql", "V20260929_140711__.sql", "V20260929_135458__.sql", "V20260929_141557__.sql", "V20260929_143907__.sql", "V20260929_144008__.sql", "V20261001_095140__.sql", "V20261001_103155__.sql", "V20261001_104624__.sql", "V20261001_103814__.sql" ],
+  "details" : "tableData: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [text] in {table_schema=app_core, table_name=system_settings, row_key=1, column_name=setting_value, text=0365:days-active:20261203001933}\n      text: postgres=0365:days-active:20261203001933, cedar=0365:days-active:20261203001940\n"
+}

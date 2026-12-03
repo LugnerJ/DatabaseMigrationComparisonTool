@@ -1,0 +1,38 @@
+{
+  "signatureId" : "state_mismatch__tabledata__value_diff__jsonb__d9eea25d",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|tableData|VALUE_DIFF|jsonb",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "tableData",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "jsonb" ]
+  },
+  "firstMigration" : "V20260923_081745__.sql",
+  "firstSeen" : "2026-12-03T16:55:54.501165Z",
+  "lastSeen" : "2026-12-03T19:22:00.863504Z",
+  "hitCount" : 18,
+  "migrations" : [ "V20260923_081745__.sql", "V20260923_083322__.sql", "V20260923_084621__.sql", "V20260923_092149__.sql", "V20260923_093255__.sql", "V20260923_093401__.sql", "V20260929_111937__.sql", "V20260929_113101__.sql", "V20260929_120201__.sql", "V20260929_122915__.sql", "V20260929_130018__.sql", "V20260929_125726__.sql", "V20260929_135240__.sql", "V20260929_140035__.sql", "V20260929_143049__.sql", "V20260929_143208__.sql", "V20260929_143907__.sql", "V20261001_101334__.sql" ],
+  "details" : "tableData: 0 missing in Cedar, 0 extra in Cedar, 3 with different values\n  ~ [jsonb] in {table_schema=public, table_name=audit_logs, row_key=1, column_name=new_data, jsonb={\"first_name\":\"Alice\",\"last_name\":\"Smith\",\"salary\":245000.0}}\n      jsonb: postgres={\"first_name\":\"Alice\",\"last_name\":\"Smith\",\"salary\":245000.0}, cedar={\"first_name\":\"Alice\",\"last_name\":\"Smith\",\"salary\":245000}\n  ~ [jsonb] in {table_schema=public, table_name=audit_logs, row_key=2, column_name=new_data, jsonb={\"first_name\":\"Charlie\",\"last_name\":\"Brown\",\"salary\":185000.0}}\n      jsonb: postgres={\"first_name\":\"Charlie\",\"last_name\":\"Brown\",\"salary\":185000.0}, cedar={\"first_name\":\"Charlie\",\"last_name\":\"Brown\",\"salary\":185000}\n  ~ [jsonb] in {table_schema=public, table_name=audit_logs, row_key=3, column_name=new_data, jsonb={\"employee_id\":1,\"new_salary\":245000.0,\"previous_salary\":220000.0}}\n      jsonb: postgres={\"employee_id\":1,\"new_salary\":245000.0,\"previous_salary\":220000.0}, cedar={\"employee_id\":1,\"new_salary\":245000,\"previous_salary\":220000}\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 42,
+    "reproducerStatements" : 2,
+    "originalLength" : 11425,
+    "reproducerLength" : 728,
+    "oracleRuns" : 116,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 42 -> 31 statements", "c. round 1: 31 -> 2 statements", "d. statement 1: columns and constraints of CREATE TABLE 8 -> 7", "d. statement 1: clauses of column table_name 1 -> 0", "d. statement 1: clauses of column action_type 1 -> 0", "d. statement 1: clauses of column record_id 1 -> 0", "d. statement 1: clauses of column performed_by 1 -> 0", "d. round 1: 844 -> 728 characters", "c. round 2: 2 -> 2 statements", "d. round 2: 728 -> 728 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "postgres" : 1,
+      "cedar" : 4
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 718,
+    "reducedAt" : "2026-12-03T17:07:53.779441Z"
+  }
+}

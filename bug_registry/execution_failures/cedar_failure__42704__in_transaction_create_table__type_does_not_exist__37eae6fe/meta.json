@@ -1,0 +1,38 @@
+{
+  "signatureId" : "cedar_failure__42704__in_transaction_create_table__type_does_not_exist__37eae6fe",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42704|IN TRANSACTION: CREATE TABLE|type \"?\" does not exist",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42704",
+    "statementType" : "IN TRANSACTION: CREATE TABLE",
+    "messagePattern" : "type \"?\" does not exist"
+  },
+  "firstMigration" : "V20260701_170049__.sql",
+  "firstSeen" : "2026-12-02T23:18:11.353795Z",
+  "lastSeen" : "2026-12-02T23:18:11.353795Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260701_170049__.sql" ],
+  "details" : "Statement 14 of 68 failed [42704]: ERROR: type \"point\" does not exist\n  Detail: at:     geolocation POINT *error* ,\n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nCREATE TABLE app_core.warehouses (\n    warehouse_id BIGSERIAL PRIMARY KEY,\n    tenant_id BIGINT NOT NULL REFERENCES app_core.tenants(tenant_id) ON DELETE CASCADE,\n    warehouse_code VARCHAR(32) NOT NULL,\n    warehouse_name VARCHAR(255) NOT NULL,\n    address_line_1 VARCHAR(255) NOT NULL,\n    address_line_2 VARCHAR(255),\n    city VARCHAR(120) NOT NULL,\n    region VARCHAR(120),\n    postal_code VARCHAR(32),\n    country_code CHAR(2) NOT NULL,\n    is_operational BOOLEAN NOT NULL DEFAULT TRUE,\n    geolocation POINT,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n    CONSTRAINT warehouses_code_unq UNIQUE (tenant_id, warehouse_code)\n)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 68,
+    "reproducerStatements" : 2,
+    "originalLength" : 15744,
+    "reproducerLength" : 82,
+    "oracleRuns" : 37,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 68 -> 14 statements", "c. round 1: 14 -> 3 statements", "d. statement 2: columns and constraints of CREATE TABLE 11 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 14 -> 1", "d. round 1: 1399 -> 152 characters", "c. round 2: 3 -> 2 statements", "d. round 2: 82 -> 82 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 82 -> 82 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 2222,
+    "reducedAt" : "2026-12-02T23:55:17.987948Z"
+  }
+}

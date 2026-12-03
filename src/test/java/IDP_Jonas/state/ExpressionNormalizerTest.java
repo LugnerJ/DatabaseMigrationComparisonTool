@@ -28,6 +28,7 @@ class ExpressionNormalizerTest {
         same("CHECK (((email)::text ~~ '%@%'::text))", "CHECK (email LIKE '%@%')");
         same("CHECK (((rating >= 1) AND (rating <= 5)))", "CHECK (rating BETWEEN 1 AND 5)");
         same("CHECK ((created_at < (now() + '1 day'::interval)))", "CHECK (created_at < pg_catalog.now() + '1 day')");
+        same("CHECK ((length(TRIM(BOTH FROM event_action)) > 0))", "CHECK (length(trim(event_action)) > 0)");
     }
 
     @Test

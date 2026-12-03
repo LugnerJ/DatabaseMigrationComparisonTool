@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__58030__in_transaction_alter_table_add_column__8ba9ae93",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|58030|IN TRANSACTION: ALTER TABLE ADD COLUMN|unable to create directory /var/lib/cedardb/data/database/db.0_7",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "58030",
+    "statementType" : "IN TRANSACTION: ALTER TABLE ADD COLUMN",
+    "messagePattern" : "unable to create directory /var/lib/cedardb/data/database/db.0_7"
+  },
+  "firstMigration" : "V20260918_140615__.sql",
+  "firstSeen" : "2026-12-03T16:02:52.008175Z",
+  "lastSeen" : "2026-12-03T16:06:02.896605Z",
+  "hitCount" : 3,
+  "migrations" : [ "V20260918_140615__.sql", "V20260918_140732__.sql", "V20260918_140901__.sql" ],
+  "details" : "Statement 19 of 140 failed [58030]: ERROR: unable to create directory /var/lib/cedardb/data/database/db.0_7\n  Detail: The error occurred during: ALTER TABLE users ADD COLUMN IF NOT EXISTS time_zone VARCHAR(50);\n  Hinweis: Please check file paths and permissions.\nALTER TABLE users ADD COLUMN IF NOT EXISTS time_zone VARCHAR(50)",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 140,
+    "reproducerStatements" : null,
+    "originalLength" : 15904,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaConstraintColumnUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaConstraintColumnUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaConstraintTableUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaConstraintTableUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaKeyColumnUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaKeyColumnUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaReferentialConstraints|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaReferentialConstraints|MISSING_ROWS|, STATE_MISMATCH|infoSchemaTableConstraints|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaTableConstraints|MISSING_ROWS|, STATE_MISMATCH|pg_constraint|EXTRA_ROWS|, STATE_MISMATCH|pg_constraint|MISSING_ROWS|]" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 20,
+    "reducedAt" : "2026-12-03T16:03:13.640279Z"
+  }
+}

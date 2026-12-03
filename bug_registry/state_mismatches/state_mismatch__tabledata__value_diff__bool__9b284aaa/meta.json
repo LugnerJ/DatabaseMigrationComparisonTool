@@ -1,0 +1,38 @@
+{
+  "signatureId" : "state_mismatch__tabledata__value_diff__bool__9b284aaa",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|tableData|VALUE_DIFF|bool",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "tableData",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "bool" ]
+  },
+  "firstMigration" : "V20260923_085021__.sql",
+  "firstSeen" : "2026-12-03T17:18:13.741936Z",
+  "lastSeen" : "2026-12-03T19:18:55.242196Z",
+  "hitCount" : 5,
+  "migrations" : [ "V20260923_085021__.sql", "V20260923_093255__.sql", "V20260929_111133__.sql", "V20260929_120201__.sql", "V20260929_133636__.sql" ],
+  "details" : "tableData: 0 missing in Cedar, 0 extra in Cedar, 6 with different values\n  ~ [bool] in {table_schema=public, table_name=products, row_key=10, column_name=is_active, bool=f}\n      bool: postgres=f, cedar=t\n  ~ [bool] in {table_schema=public, table_name=products, row_key=25, column_name=is_active, bool=f}\n      bool: postgres=f, cedar=t\n  ~ [bool] in {table_schema=public, table_name=products, row_key=37, column_name=is_active, bool=t}\n      bool: postgres=t, cedar=f\n  ~ [bool] in {table_schema=public, table_name=products, row_key=38, column_name=is_active, bool=t}\n      bool: postgres=t, cedar=f\n  ~ [bool] in {table_schema=public, table_name=products, row_key=39, column_name=is_active, bool=t}\n      bool: postgres=t, cedar=f\n  ~ [bool] in {table_schema=public, table_name=products, row_key=55, column_name=is_active, bool=f}\n      bool: postgres=f, cedar=t\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 37,
+    "reproducerStatements" : 4,
+    "originalLength" : 7220,
+    "reproducerLength" : 1439,
+    "oracleRuns" : 173,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 37 -> 25 statements", "c. round 1: 25 -> 4 statements", "d. statement 1: columns and constraints of CREATE TABLE 4 -> 3", "d. statement 1: clauses of column name 1 -> 0", "d. statement 2: columns and constraints of CREATE TABLE 9 -> 8", "d. statement 2: clauses of column category_id 1 -> 0", "d. statement 2: clauses of column sku 2 -> 0", "d. statement 2: clauses of column name 1 -> 0", "d. statement 2: clauses of column price 2 -> 0", "d. statement 2: clauses of column discount 2 -> 0", "d. statement 2: clauses of column is_active 1 -> 0", "d. round 1: 1748 -> 1449 characters", "c. round 2: 4 -> 4 statements", "d. statement 1: clauses of column category_id 1 -> 0", "d. round 2: 1449 -> 1437 characters", "c. round 3: 4 -> 4 statements", "d. round 3: 1437 -> 1437 characters", "Verified reproducer with 4 statements" ],
+    "hardResets" : {
+      "postgres" : 15,
+      "cedar" : 15
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 542,
+    "reducedAt" : "2026-12-03T17:31:04.701534Z"
+  }
+}

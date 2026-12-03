@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__08006__create_database__an_i_o_error_occurred_while_sending_to_t__343ff319",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|08006|CREATE DATABASE|An I/O error occurred while sending to the backend.",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "08006",
+    "statementType" : "CREATE DATABASE",
+    "messagePattern" : "An I/O error occurred while sending to the backend."
+  },
+  "firstMigration" : "V20260720_161802__.sql",
+  "firstSeen" : "2026-12-03T13:58:27.830196Z",
+  "lastSeen" : "2026-12-03T13:58:27.830196Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260720_161802__.sql" ],
+  "details" : "Statement 1 of 68 failed [08006]: An I/O error occurred while sending to the backend.\nCREATE DATABASE migration_target_archive_db",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 68,
+    "reproducerStatements" : null,
+    "originalLength" : 15966,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar ok, signatures [STATE_MISMATCH|tableData|EXTRA_ROWS|, STATE_MISMATCH|tableData|MISSING_ROWS|]" ],
+    "hardResets" : {
+      "postgres" : 2,
+      "cedar" : 1
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 14,
+    "reducedAt" : "2026-12-03T13:58:42.562215Z"
+  }
+}

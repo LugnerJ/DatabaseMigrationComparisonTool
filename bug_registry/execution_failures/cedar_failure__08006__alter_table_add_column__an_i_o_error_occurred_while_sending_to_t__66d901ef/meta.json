@@ -10,9 +10,9 @@
   },
   "firstMigration" : "V20261126_121919__.sql",
   "firstSeen" : "2026-11-26T21:45:07.156441Z",
-  "lastSeen" : "2026-11-27T01:14:42.842956Z",
-  "hitCount" : 4,
-  "migrations" : [ "V20261126_121919__.sql", "V20261126_133040__.sql", "V20261126_135000__.sql", "V20261126_140236__.sql" ],
+  "lastSeen" : "2026-12-03T20:23:00.850332Z",
+  "hitCount" : 9,
+  "migrations" : [ "V20261126_121919__.sql", "V20261126_133040__.sql", "V20261126_135000__.sql", "V20261126_140236__.sql", "V20261117_144823_6__.sql", "V20261117_145151__.sql", "V20261117_145149__.sql", "V20261117_145157__.sql", "V20261117_145447__.sql" ],
   "details" : "Statement 915 of 1045 failed [08006]: An I/O error occurred while sending to the backend.\nALTER TABLE employees ADD COLUMN manager_self_service_portal_logs_archive_link VARCHAR(255)",
   "reduction" : {
     "status" : "FLAKY",

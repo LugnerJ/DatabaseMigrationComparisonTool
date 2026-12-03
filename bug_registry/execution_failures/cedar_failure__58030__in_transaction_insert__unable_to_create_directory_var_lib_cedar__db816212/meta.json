@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__58030__in_transaction_insert__unable_to_create_directory_var_lib_cedar__db816212",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|58030|IN TRANSACTION: INSERT|unable to create directory /var/lib/cedardb/data/database/db.0_0",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "58030",
+    "statementType" : "IN TRANSACTION: INSERT",
+    "messagePattern" : "unable to create directory /var/lib/cedardb/data/database/db.0_0"
+  },
+  "firstMigration" : "V20260820_180707__.sql",
+  "firstSeen" : "2026-12-03T14:51:53.260889Z",
+  "lastSeen" : "2026-12-03T20:30:04.075473Z",
+  "hitCount" : 19,
+  "migrations" : [ "V20260820_180707__.sql", "V20260820_180914__.sql", "V20260820_180831__.sql", "V20260820_180701__.sql", "V20260918_134650__.sql", "V20260918_135017__.sql", "V20260918_135137__.sql", "V20260918_194301__.sql", "V20260918_194653__.sql", "V20261117_144848__.sql", "V20261117_144839__.sql", "V20261117_144843__.sql", "V20261117_144909_3__.sql", "V20261117_145218__.sql", "V20261117_145312__.sql", "V20261117_145514_3__.sql", "V20261117_145515__.sql", "V20261117_145506__.sql", "V20261117_145508_3__.sql" ],
+  "details" : "Statement 36 of 57 failed [58030]: ERROR: unable to create directory /var/lib/cedardb/data/database/db.0_0\n  Detail: The error occurred during: INSERT INTO employees (first_name, last_name, email, hire_date, salary, department) \nVALUES ('John',...\n  Hinweis: Please check file paths and permissions.\nINSERT INTO employees (first_name, last_name, email, hire_date, salary, department) \nVALUES ('John', 'Doe', 'john.doe@example.com', '2020-01-15', 75000.00, 'Engineering')",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 57,
+    "reproducerStatements" : null,
+    "originalLength" : 6849,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaConstraintColumnUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaConstraintColumnUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaConstraintTableUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaConstraintTableUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaKeyColumnUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaKeyColumnUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaReferentialConstraints|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaReferentialConstraints|MISSING_ROWS|, STATE_MISMATCH|infoSchemaTableConstraints|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaTableConstraints|MISSING_ROWS|, STATE_MISMATCH|pg_constraint|EXTRA_ROWS|, STATE_MISMATCH|pg_constraint|MISSING_ROWS|]" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 38,
+    "reducedAt" : "2026-12-03T14:52:31.560421Z"
+  }
+}

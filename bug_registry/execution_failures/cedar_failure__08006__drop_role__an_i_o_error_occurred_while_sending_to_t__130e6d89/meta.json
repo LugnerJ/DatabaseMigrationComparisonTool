@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__08006__drop_role__an_i_o_error_occurred_while_sending_to_t__130e6d89",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|08006|DROP ROLE|An I/O error occurred while sending to the backend.",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "08006",
+    "statementType" : "DROP ROLE",
+    "messagePattern" : "An I/O error occurred while sending to the backend."
+  },
+  "firstMigration" : "V20260918_131616__.sql",
+  "firstSeen" : "2026-12-03T15:07:08.821636Z",
+  "lastSeen" : "2026-12-03T15:07:10.332689Z",
+  "hitCount" : 2,
+  "migrations" : [ "V20260918_131616__.sql", "V20260918_131733__.sql" ],
+  "details" : "Statement 1 of 41 failed [08006]: An I/O error occurred while sending to the backend.\nDROP ROLE IF EXISTS migration_admin_user",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 41,
+    "reproducerStatements" : null,
+    "originalLength" : 7108,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaConstraintColumnUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaConstraintColumnUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaConstraintTableUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaConstraintTableUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaKeyColumnUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaKeyColumnUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaReferentialConstraints|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaReferentialConstraints|MISSING_ROWS|, STATE_MISMATCH|infoSchemaTableConstraints|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaTableConstraints|MISSING_ROWS|, STATE_MISMATCH|pg_constraint|EXTRA_ROWS|, STATE_MISMATCH|pg_constraint|MISSING_ROWS|]" ],
+    "hardResets" : {
+      "postgres" : 4,
+      "cedar" : 3
+    },
+    "restarts" : {
+      "postgres" : 4,
+      "cedar" : 3
+    },
+    "seconds" : 111,
+    "reducedAt" : "2026-12-03T15:10:32.826852Z"
+  }
+}

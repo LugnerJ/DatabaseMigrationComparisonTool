@@ -1,0 +1,37 @@
+{
+  "signatureId" : "state_mismatch__tabledata__value_diff__serial__9caf793d",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|tableData|VALUE_DIFF|serial",
+  "status" : "FLAKY",
+  "signature" : {
+    "table" : "tableData",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "serial" ]
+  },
+  "firstMigration" : "V20261117_144958_2__.sql",
+  "firstSeen" : "2026-12-03T19:48:42.517041Z",
+  "lastSeen" : "2026-12-03T19:52:34.887812Z",
+  "hitCount" : 2,
+  "migrations" : [ "V20261117_144958_2__.sql", "V20261117_145030__.sql" ],
+  "details" : "tableData: 0 missing in Cedar, 0 extra in Cedar, 2 with different values\n  ~ [serial] in {table_schema=public, table_name=users, row_key=2, column_name=employee_id, serial=1}\n      serial: postgres=1, cedar=2\n  ~ [serial] in {table_schema=public, table_name=users, row_key=3, column_name=employee_id, serial=2}\n      serial: postgres=2, cedar=1\n",
+  "reduction" : {
+    "status" : "FLAKY",
+    "originalStatements" : 65,
+    "reproducerStatements" : null,
+    "originalLength" : 5726,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "FLAKY: first run postgres ok, cedar ok, signatures [], second run postgres ok, cedar ok, signatures [STATE_MISMATCH|secondRun:tableData|EXTRA_ROWS|]" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 103,
+    "reducedAt" : "2026-12-03T19:50:27.245026Z"
+  }
+}
