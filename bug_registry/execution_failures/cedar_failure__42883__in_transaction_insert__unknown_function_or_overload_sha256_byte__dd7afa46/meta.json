@@ -1,0 +1,38 @@
+{
+  "signatureId" : "cedar_failure__42883__in_transaction_insert__unknown_function_or_overload_sha256_byte__dd7afa46",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42883|IN TRANSACTION: INSERT|unknown function or overload sha256(bytea)",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42883",
+    "statementType" : "IN TRANSACTION: INSERT",
+    "messagePattern" : "unknown function or overload sha256(bytea)"
+  },
+  "firstMigration" : "V20260929_114116__.sql",
+  "firstSeen" : "2026-12-03T19:15:32.022843Z",
+  "lastSeen" : "2026-12-03T19:15:32.022843Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260929_114116__.sql" ],
+  "details" : "Statement 24 of 47 failed [42883]: ERROR: unknown function or overload sha256(bytea)\n  Detail: at:     encode(sha256('iAmAHighlySecure!Password!1'::bytea) *error* , 'hex'),\n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nINSERT INTO app_users (organization_id, first_name, last_name, email, password_hash, role)\nSELECT\n    id,\n    split_part(name, ' ', 1) || 'Admin',\n    'Superuser',\n    lower(split_part(name, ' ', 1)) || '.admin@' || replace(lower(name), ' ', '') || '.com',\n    encode(sha256('iAmAHighlySecure!Password!1'::bytea), 'hex'),\n    'admin'\nFROM organizations",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 47,
+    "reproducerStatements" : 3,
+    "originalLength" : 10512,
+    "reproducerLength" : 607,
+    "oracleRuns" : 136,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 47 -> 24 statements", "c. round 1: 24 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 8 -> 2", "d. statement 1: clauses of column id 2 -> 1", "d. statement 1: clauses of column name 1 -> 0", "d. statement 2: columns and constraints of CREATE TABLE 12 -> 6", "d. statement 2: clauses of column organization_id 2 -> 0", "d. statement 2: clauses of column first_name 1 -> 0", "d. statement 2: clauses of column last_name 1 -> 0", "d. statement 2: clauses of column email 2 -> 0", "d. statement 2: clauses of column password_hash 1 -> 0", "d. statement 2: clauses of column role 2 -> 0", "d. round 1: 1461 -> 618 characters", "c. round 2: 3 -> 3 statements", "d. statement 1: clauses of column id 1 -> 0", "d. round 2: 618 -> 606 characters", "c. round 3: 3 -> 3 statements", "d. round 3: 606 -> 606 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 3
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 4636,
+    "reducedAt" : "2026-12-03T20:32:48.989110Z"
+  }
+}

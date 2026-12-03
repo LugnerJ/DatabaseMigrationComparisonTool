@@ -1,0 +1,17 @@
+{
+  "signatureId" : "state_mismatch__pgcheckconstraints__value_diff__check_definition__29a8becf",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|pgCheckConstraints|VALUE_DIFF|check_definition",
+  "status" : "REGISTERED",
+  "signature" : {
+    "table" : "pgCheckConstraints",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "check_definition" ]
+  },
+  "firstMigration" : "V20260702_151320__.sql",
+  "firstSeen" : "2026-12-02T23:19:58.728081Z",
+  "lastSeen" : "2026-12-03T19:23:05.883523Z",
+  "hitCount" : 31,
+  "migrations" : [ "V20260702_151320__.sql", "V20260702_154814__.sql", "V20260702_155017__.sql", "V20260720_134042__.sql", "V20260720_134155__.sql", "V20260820_161906__.sql", "V20260820_162526__.sql", "V20260820_172542__.sql", "V20260918_145207__.sql", "V20260918_150009__.sql", "V20260918_155811__.sql", "V20260918_160526__.sql", "V20260918_161024__.sql", "V20260918_162638__.sql", "V20260918_163356__.sql", "V20260918_163545__.sql", "V20260918_165042__.sql", "V20260918_165133__.sql", "V20260918_165626__.sql", "V20260918_165829__.sql", "V20260918_185010__.sql", "V20260918_193051__.sql", "V20260922_212128__.sql", "V20260923_090722__.sql", "V20260929_120754__.sql", "V20260929_121027__.sql", "V20260929_142927__.sql", "V20260929_142750__.sql", "V20260929_144532__.sql", "V20261001_101533__.sql", "V20261001_105941__.sql" ],
+  "details" : "pgCheckConstraints: 0 missing in Cedar, 0 extra in Cedar, 2 with different values\n  ~ [check_definition] in {schema_name=enterprise_app, table_name=addresses, conname=addresses_latitude_chk, check_definition=check latitude is null or latitude >= '-90' and latitude <= 90}\n      check_definition: postgres=check latitude is null or latitude >= '-90' and latitude <= 90, cedar=check latitude is null or latitude >= -90 and latitude <= 90\n  ~ [check_definition] in {schema_name=enterprise_app, table_name=addresses, conname=addresses_longitude_chk, check_definition=check longitude is null or longitude >= '-180' and longitude <= 180}\n      check_definition: postgres=check longitude is null or longitude >= '-180' and longitude <= 180, cedar=check longitude is null or longitude >= -180 and longitude <= 180\n"
+}

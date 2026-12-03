@@ -1,0 +1,17 @@
+{
+  "signatureId" : "cedar_failure__42883__in_transaction_insert__unsupported_argument_types_date_unknown__f58fd10e",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42883|IN TRANSACTION: INSERT|unsupported argument types (date, unknown) in call to to_char",
+  "status" : "REGISTERED",
+  "signature" : {
+    "sqlState" : "42883",
+    "statementType" : "IN TRANSACTION: INSERT",
+    "messagePattern" : "unsupported argument types (date, unknown) in call to to_char"
+  },
+  "firstMigration" : "V20260702_155208__.sql",
+  "firstSeen" : "2026-12-02T23:23:51.857425Z",
+  "lastSeen" : "2026-12-02T23:23:51.857425Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260702_155208__.sql" ],
+  "details" : "Statement 61 of 61 failed [42883]: ERROR: unsupported argument types (date, unknown) in call to to_char\n  Detail: at:     'UBG-' || lpad(t.tenant_id::text, 10, '0') || '-' || to_char(CURRENT_DATE, 'YYYYMM') *error* ,\n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nINSERT INTO core_ops.billing_account (\n    tenant_id,\n    provider_name,\n    provider_customer_ref,\n    billing_contact_name,\n    billing_contact_email,\n    current_plan,\n    status,\n    credit_limit,\n    balance_due,\n    next_billing_date\n)\nSELECT\n    t.tenant_id,\n    'UniversalBillingGateway',\n    'UBG-' || lpad(t.tenant_id::text, 10, '0') || '-' || to_char(CURRENT_DATE, 'YYYYMM'),\n    'Platform Finance Team',\n    'finance@acme-enterprise.example',\n    'ENTERPRISE_ANNUAL',\n    'ACTIVE',\n    250000.00,\n    0.00,\n    CURRENT_DATE + INTERVAL '30 days'\nFROM core_ops.tenant t\nWHERE t.tenant_code = upper(substr(md5('acme-enterprise-seed-tenant'), 1, 8))"
+}

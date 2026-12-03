@@ -118,4 +118,17 @@ class DataSnapshotTest {
                 .diff(DatabaseState.of(Map.of(DataSnapshot.TABLE_DATA, List.of(postgres))));
         assertThat(diff.isEmpty()).isTrue();
     }
+
+    @Test
+    void anUnclearPrivilegeProbeIsNoDifference() {
+        Map<String, Object> postgres = new HashMap<>(Map.of("role_name", "r", "table_schema", "app", "table_name", "t",
+                "insert", "denied", "select", "denied"));
+        Map<String, Object> cedar = new HashMap<>(postgres);
+        cedar.put("insert", "unclear 23502");
+        cedar.put("select", "allowed");
+        StateDiff diff = DatabaseState.of(Map.of(DataSnapshot.PRIVILEGE_ENFORCEMENT, List.of(cedar)))
+                .diff(DatabaseState.of(Map.of(DataSnapshot.PRIVILEGE_ENFORCEMENT, List.of(postgres))));
+        assertThat(diff.tables()).singleElement()
+                .satisfies(table -> assertThat(table.valueDiffColumns()).containsExactly("select"));
+    }
 }

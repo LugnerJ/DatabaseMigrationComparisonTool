@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__58030__in_transaction_insert__unable_to_create_directory_var_lib_cedar__3d8de5b8",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|58030|IN TRANSACTION: INSERT|unable to create directory /var/lib/cedardb/data/database/db.0_6",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "58030",
+    "statementType" : "IN TRANSACTION: INSERT",
+    "messagePattern" : "unable to create directory /var/lib/cedardb/data/database/db.0_6"
+  },
+  "firstMigration" : "V20260820_180631__.sql",
+  "firstSeen" : "2026-12-03T14:51:53.209862Z",
+  "lastSeen" : "2026-12-03T14:51:53.209862Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260820_180631__.sql" ],
+  "details" : "Statement 30 of 40 failed [58030]: ERROR: unable to create directory /var/lib/cedardb/data/database/db.0_6\n  Detail: The error occurred during: INSERT INTO audit_log (actor_name, action_type, table_name, record_id, old_values, new_values)\nVALUE...\n  Hinweis: Please check file paths and permissions.\nINSERT INTO audit_log (actor_name, action_type, table_name, record_id, old_values, new_values)\nVALUES ('migration_admin', 'INITIAL_SEED', 'orders', 1, NULL, '{\"status\": \"COMPLETED\", \"total\": 1422.47}')",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 40,
+    "reproducerStatements" : null,
+    "originalLength" : 7315,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar ok, signatures []" ],
+    "hardResets" : {
+      "postgres" : 2,
+      "cedar" : 1
+    },
+    "restarts" : {
+      "postgres" : 2,
+      "cedar" : 1
+    },
+    "seconds" : 90,
+    "reducedAt" : "2026-12-03T14:53:24.102319Z"
+  }
+}

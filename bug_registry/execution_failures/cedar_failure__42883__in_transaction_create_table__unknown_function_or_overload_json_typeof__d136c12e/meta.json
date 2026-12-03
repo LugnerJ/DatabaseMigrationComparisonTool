@@ -1,0 +1,38 @@
+{
+  "signatureId" : "cedar_failure__42883__in_transaction_create_table__unknown_function_or_overload_json_typeof__d136c12e",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42883|IN TRANSACTION: CREATE TABLE|unknown function or overload json_typeof(json)",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42883",
+    "statementType" : "IN TRANSACTION: CREATE TABLE",
+    "messagePattern" : "unknown function or overload json_typeof(json)"
+  },
+  "firstMigration" : "V20260701_165725__.sql",
+  "firstSeen" : "2026-12-02T23:04:53.552635Z",
+  "lastSeen" : "2026-12-03T16:10:24.139554Z",
+  "hitCount" : 2,
+  "migrations" : [ "V20260701_165725__.sql", "V20260918_163047__.sql" ],
+  "details" : "Statement 16 of 66 failed [42883]: ERROR: unknown function or overload json_typeof(json)\n  Detail: at:     CHECK (json_typeof(metadata) *error*  = 'object')\n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nCREATE TABLE app.tenants (\n    tenant_id BIGSERIAL PRIMARY KEY,\n    region_id BIGINT NOT NULL REFERENCES app.regions(region_id) ON DELETE RESTRICT,\n    tenant_slug VARCHAR(80) NOT NULL UNIQUE,\n    legal_name VARCHAR(200) NOT NULL,\n    display_name VARCHAR(200) NOT NULL,\n    tax_id VARCHAR(40),\n    onboarding_state VARCHAR(32) NOT NULL DEFAULT 'created',\n    metadata JSON NOT NULL DEFAULT json_build_object(\n        'billing_plan', 'starter',\n        'feature_flags', json_build_object(\n            'advanced_reporting', false,\n            'sso_enabled', false,\n            'api_access', true\n        ),\n        'preferences', json_build_object(\n            'date_format', 'YYYY-MM-DD',\n            'time_format', '24h',\n            'number_format', '1,234.56'\n        )\n    ),\n    is_active BOOLEAN NOT NULL DEFAULT TRUE,\n    activated_at TIMESTAMPTZ,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n    CHECK (char_length(tenant_slug) >= 3),\n    CHECK (json_typeof(metadata) = 'object')\n)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 66,
+    "reproducerStatements" : 2,
+    "originalLength" : 17375,
+    "reproducerLength" : 111,
+    "oracleRuns" : 62,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 66 -> 16 statements", "c. round 1: 16 -> 3 statements", "d. statement 2: columns and constraints of CREATE TABLE 11 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 14 -> 2", "d. statement 3: clauses of column metadata 2 -> 0", "d. round 1: 1562 -> 176 characters", "c. round 2: 3 -> 2 statements", "d. round 2: 111 -> 111 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 111 -> 111 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 737,
+    "reducedAt" : "2026-12-02T23:17:16.922113Z"
+  }
+}

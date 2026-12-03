@@ -1,0 +1,38 @@
+{
+  "signatureId" : "state_mismatch__getpgattrdef__value_diff__default_expression__e57653a3",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|getPgAttrDef|VALUE_DIFF|default_expression",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "getPgAttrDef",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "default_expression" ]
+  },
+  "firstMigration" : "V20260702_192643__.sql",
+  "firstSeen" : "2026-12-02T23:27:08.373950Z",
+  "lastSeen" : "2026-12-03T19:15:52.628497Z",
+  "hitCount" : 10,
+  "migrations" : [ "V20260702_192643__.sql", "V20260712_155230__.sql", "V20260711_152031__.sql", "V20260720_110104__.sql", "V20260720_161629__.sql", "V20260918_133223__.sql", "V20260918_145346__.sql", "V20260929_111226__.sql", "V20260929_112842__.sql", "V20260929_115836__.sql" ],
+  "details" : "getPgAttrDef: 0 missing in Cedar, 0 extra in Cedar, 2 with different values\n  ~ [default_expression] in {nspname=public, relname=invoices, attname=due_date, default_expression=now + '30 days'}\n      default_expression: postgres=now + '30 days', cedar=now + interval '30 days'\n  ~ [default_expression] in {nspname=public, relname=promotions, attname=end_date, default_expression=now + '30 days'}\n      default_expression: postgres=now + '30 days', cedar=now + interval '30 days'\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 45,
+    "reproducerStatements" : 1,
+    "originalLength" : 8594,
+    "reproducerLength" : 89,
+    "oracleRuns" : 21,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 45 -> 15 statements", "c. round 1: 15 -> 1 statements", "d. statement 1: columns and constraints of CREATE TABLE 16 -> 1", "d. statement 1: clauses of column end_date 2 -> 1", "d. round 1: 773 -> 90 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 90 -> 90 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 1867,
+    "reducedAt" : "2026-12-02T23:58:25.609339Z"
+  }
+}

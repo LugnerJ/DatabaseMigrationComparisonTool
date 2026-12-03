@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__08006__create_index__an_i_o_error_occurred_while_sending_to_t__776a576b",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|08006|CREATE INDEX|An I/O error occurred while sending to the backend.",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "08006",
+    "statementType" : "CREATE INDEX",
+    "messagePattern" : "An I/O error occurred while sending to the backend."
+  },
+  "firstMigration" : "V20260702_155106__.sql",
+  "firstSeen" : "2026-12-03T13:55:01.782782Z",
+  "lastSeen" : "2026-12-03T14:39:38.854984Z",
+  "hitCount" : 2,
+  "migrations" : [ "V20260702_155106__.sql", "V20260820_155503__.sql" ],
+  "details" : "Statement 34 of 76 failed [08006]: An I/O error occurred while sending to the backend.\nCREATE INDEX idx_project_member_user_role ON app_core.project_member (account_user_id, membership_role)",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 76,
+    "reproducerStatements" : null,
+    "originalLength" : 14948,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaConstraintColumnUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaConstraintColumnUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaConstraintTableUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaConstraintTableUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaKeyColumnUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaKeyColumnUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaReferentialConstraints|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaReferentialConstraints|MISSING_ROWS|, STATE_MISMATCH|infoSchemaSequences|VALUE_DIFF|maximum_value, STATE_MISMATCH|infoSchemaTableConstraints|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaTableConstraints|MISSING_ROWS|, STATE_MISMATCH|pg_Sequence|VALUE_DIFF|seqmax, STATE_MISMATCH|pg_constraint|EXTRA_ROWS|, STATE_MISMATCH|pg_constraint|MISSING_ROWS|]" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 1
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 378,
+    "reducedAt" : "2026-12-03T14:01:19.885790Z"
+  }
+}

@@ -36,9 +36,9 @@ import java.util.stream.Collectors;
  *     are compared by value, not by text. A table with more than {@link #maxRowsPerTable} rows is compared by its row
  *     count only.</li>
  *     <li>{@value #PRIVILEGE_ENFORCEMENT}: for every role that is no superuser and every user table (and view):
- *     {@code SET ROLE} and a {@code SELECT}, {@code INSERT}, {@code UPDATE} and {@code DELETE} that touch no row
- *     ({@code WHERE false}), each {@code allowed} or {@code denied} (42501). Only with a Cedar license, see
- *     {@link #PRIVILEGE_PROBES}.</li>
+ *     {@code SET ROLE}, a {@code SELECT count(*)}, and an {@code INSERT}, {@code UPDATE} and {@code DELETE} that touch
+ *     no row ({@code WHERE false}), each {@code allowed}, {@code denied} (42501) or {@code unclear} (another error,
+ *     no difference). Only with a Cedar license, see {@link #PRIVILEGE_PROBES}.</li>
  *     <li>{@value #CONSTRAINT_ENFORCEMENT}: for every table with rows, in a transaction that is rolled back: one of its
  *     rows inserted again ({@code duplicate_row}, a primary key or unique constraint must reject it), and per column
  *     a copy of a row with NULL in that column ({@code null_value}, NOT NULL must reject it). The SQLSTATE or
@@ -128,6 +128,11 @@ public final class DataSnapshot {
     static final Duration TIME_TOLERANCE = Duration.ofMinutes(15);
 
     public static List<StateDiff.Tolerance> tolerancesFor(String key) {
+        if (PRIVILEGE_ENFORCEMENT.equals(key)) {
+            java.util.function.BiPredicate<Object, Object> eitherUnclear = (postgres, cedar) -> unclear(postgres) || unclear(cedar);
+            return List.of(new StateDiff.Tolerance("select", eitherUnclear), new StateDiff.Tolerance("insert", eitherUnclear),
+                    new StateDiff.Tolerance("update", eitherUnclear), new StateDiff.Tolerance("delete", eitherUnclear));
+        }
         if (!TABLE_DATA.equals(key)) {
             return List.of();
         }
@@ -412,7 +417,8 @@ public final class DataSnapshot {
             return row;
         }
         try {
-            row.put("select", probe(connection, "SELECT 1 FROM " + table.qualified() + " WHERE false"));
+            // a real read: Cedar checks no privilege for a query it knows reads nothing (WHERE false)
+            row.put("select", probe(connection, "SELECT count(*) FROM " + table.qualified()));
             if (table.kind().equals("r")) {
                 String column = columns.stream().filter(each -> each.insertable() && !each.identityAlways())
                         .map(Column::name).findFirst().orElse(null);
@@ -431,9 +437,9 @@ public final class DataSnapshot {
     }
 
     /**
-     * {@code denied} (insufficient privilege) or {@code allowed}: any other error comes after the privilege check
-     * (e.g. Cedar checks NOT NULL on {@code INSERT ... SELECT NULL WHERE false} although no row is inserted), so it
-     * says nothing about the privilege.
+     * {@code allowed}, {@code denied} (insufficient privilege) or {@code unclear <SQLSTATE>} for any other error: it
+     * may come before the privilege check (Cedar checks NOT NULL on {@code INSERT ... SELECT NULL WHERE false} before
+     * the privilege), so it says nothing about the privilege and is no difference (see {@link #tolerancesFor}).
      */
     private static String probe(Connection connection, String sql) {
         try (Statement statement = connection.createStatement()) {
@@ -441,8 +447,14 @@ public final class DataSnapshot {
             statement.execute(sql);
             return "allowed";
         } catch (SQLException e) {
-            return "42501".equals(e.getSQLState()) ? "denied" : "allowed";
+            return "42501".equals(e.getSQLState()) ? "denied" : UNCLEAR + e.getSQLState();
         }
+    }
+
+    private static final String UNCLEAR = "unclear ";
+
+    private static boolean unclear(Object value) {
+        return value != null && value.toString().startsWith(UNCLEAR);
     }
 
     /** SET ROLE itself: {@code allowed} or its SQLSTATE. */

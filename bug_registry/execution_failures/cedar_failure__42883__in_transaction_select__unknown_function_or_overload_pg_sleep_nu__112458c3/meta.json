@@ -1,0 +1,38 @@
+{
+  "signatureId" : "cedar_failure__42883__in_transaction_select__unknown_function_or_overload_pg_sleep_nu__112458c3",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42883|IN TRANSACTION: SELECT|unknown function or overload pg_sleep(numeric(?,?))",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42883",
+    "statementType" : "IN TRANSACTION: SELECT",
+    "messagePattern" : "unknown function or overload pg_sleep(numeric(?,?))"
+  },
+  "firstMigration" : "V20261117_144937__.sql",
+  "firstSeen" : "2026-12-03T19:46:35.308361Z",
+  "lastSeen" : "2026-12-03T19:46:35.308361Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261117_144937__.sql" ],
+  "details" : "Statement 58 of 107 failed [42883]: ERROR: unknown function or overload pg_sleep(numeric(3,2))\n  Detail: at: SELECT pg_sleep(0.01) *error* \n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nSELECT pg_sleep(0.01)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 107,
+    "reproducerStatements" : 1,
+    "originalLength" : 5518,
+    "reproducerLength" : 21,
+    "oracleRuns" : 16,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 107 -> 58 statements", "c. round 1: 58 -> 1 statements", "d. round 1: 22 -> 22 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 22 -> 22 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 364,
+    "reducedAt" : "2026-12-03T19:52:41.930549Z"
+  }
+}

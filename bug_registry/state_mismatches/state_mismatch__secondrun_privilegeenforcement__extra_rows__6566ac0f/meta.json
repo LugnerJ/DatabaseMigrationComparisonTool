@@ -1,0 +1,17 @@
+{
+  "signatureId" : "state_mismatch__secondrun_privilegeenforcement__extra_rows__6566ac0f",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|secondRun:privilegeEnforcement|EXTRA_ROWS|",
+  "status" : "REGISTERED",
+  "signature" : {
+    "table" : "secondRun:privilegeEnforcement",
+    "diffKind" : "EXTRA_ROWS",
+    "columns" : [ ]
+  },
+  "firstMigration" : "V20261117_144921_3__.sql",
+  "firstSeen" : "2026-12-03T19:40:52.400883Z",
+  "lastSeen" : "2026-12-03T19:40:52.400883Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261117_144921_3__.sql" ],
+  "details" : "secondRun:privilegeEnforcement: 0 missing in Cedar, 1 extra in Cedar, 0 with different values\n  + only in Cedar:    {role_name=billing_service, table_schema=public, table_name=audit_logs, select=denied, insert=denied, update=denied, delete=denied}\n"
+}

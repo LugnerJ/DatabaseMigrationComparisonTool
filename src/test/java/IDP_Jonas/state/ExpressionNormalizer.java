@@ -54,6 +54,8 @@ public final class ExpressionNormalizer {
         text = replaceAll(ALL_ARRAY, text, "not in $1");
         text = NOT_BETWEEN.matcher(text).replaceAll("$1 < $2 or $1 > $3");
         text = BETWEEN.matcher(text).replaceAll("$1 >= $2 and $1 <= $3");
+        // trim(x) is printed by PostgreSQL as TRIM(BOTH FROM x)
+        text = text.replace("trim both from ", "trim ");
         // CURRENT_TIMESTAMP is stored as such by PostgreSQL, as now() by others
         text = text.replace("current_timestamp", "now");
         return WHITESPACE.matcher(text).replaceAll(" ").strip();

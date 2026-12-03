@@ -1,0 +1,17 @@
+{
+  "signatureId" : "cedar_failure__42883__in_transaction_insert__unsupported_argument_types_numeric_unkno__5f941ca9",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42883|IN TRANSACTION: INSERT|unsupported argument types (numeric(?,?), unknown) in call to to_char",
+  "status" : "REGISTERED",
+  "signature" : {
+    "sqlState" : "42883",
+    "statementType" : "IN TRANSACTION: INSERT",
+    "messagePattern" : "unsupported argument types (numeric(?,?), unknown) in call to to_char"
+  },
+  "firstMigration" : "V20260929_132439__.sql",
+  "firstSeen" : "2026-12-03T19:18:22.512579Z",
+  "lastSeen" : "2026-12-03T19:18:22.512579Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260929_132439__.sql" ],
+  "details" : "Statement 48 of 54 failed [42883]: ERROR: unsupported argument types (numeric(38,2), unknown) in call to to_char\n  Detail: at:     COALESCE((SELECT TRIM(TO_CHAR(SUM(price * stock_quantity), '999,999.99') *error* ) FROM products), '0.00') ||\n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nINSERT INTO audit_logs (table_name, operation_type, record_id, old_state, new_state)\nSELECT\n    'DATABASE_INITIALIZATION',\n    'SYSTEM_STARTUP',\n    1,\n    'PRE_MIGRATION_BLANK_DB',\n    'SUCCESS: Migrated ' ||\n    (SELECT COUNT(*) FROM categories)::text || ' categories, ' ||\n    (SELECT COUNT(*) FROM products)::text || ' products, ' ||\n    (SELECT COUNT(*) FROM customers)::text || ' customers, and ' ||\n    (SELECT COUNT(*) FROM orders)::text || ' sample orders. ' ||\n    'Total active inventory value: $' ||\n    COALESCE((SELECT TRIM(TO_CHAR(SUM(price * stock_quantity), '999,999.99')) FROM products), '0.00') ||\n    '. Highly secure permissions configured.'"
+}

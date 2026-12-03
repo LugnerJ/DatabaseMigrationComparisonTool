@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__58030__in_transaction_insert__unable_to_create_directory_var_lib_cedar__9d0ed516",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|58030|IN TRANSACTION: INSERT|unable to create directory /var/lib/cedardb/data/database/db.0_8",
+  "status" : "FLAKY",
+  "signature" : {
+    "sqlState" : "58030",
+    "statementType" : "IN TRANSACTION: INSERT",
+    "messagePattern" : "unable to create directory /var/lib/cedardb/data/database/db.0_8"
+  },
+  "firstMigration" : "V20260918_134701__.sql",
+  "firstSeen" : "2026-12-03T15:36:22.820866Z",
+  "lastSeen" : "2026-12-03T15:36:22.820866Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260918_134701__.sql" ],
+  "details" : "Statement 33 of 102 failed [58030]: ERROR: unable to create directory /var/lib/cedardb/data/database/db.0_8\n  Detail: The error occurred during: INSERT INTO departments (dept_id, dept_name, location, budget, internal_code) VALUES (1, 'Engineerin...\n  Hinweis: Please check file paths and permissions.\nINSERT INTO departments (dept_id, dept_name, location, budget, internal_code) VALUES (1, 'Engineering', 'Building A', 500000.00, 'ENG')",
+  "reduction" : {
+    "status" : "FLAKY",
+    "originalStatements" : 102,
+    "reproducerStatements" : null,
+    "originalLength" : 9609,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "FLAKY: first run postgres ok, cedar failed at statement 1 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_FAILURE|08006|DROP TABLE|An I/O error occurred while sending to the backend., CEDAR_FAILURE|58030|IN TRANSACTION: ALTER TABLE ADD COLUMN|unable to create directory /var/lib/cedardb/data/database/db.0_26], second run postgres ok, cedar failed at statement 1 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_FAILURE|08006|DROP TABLE|An I/O error occurred while sending to the backend.]" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 734,
+    "reducedAt" : "2026-12-03T15:48:37.468148Z"
+  }
+}

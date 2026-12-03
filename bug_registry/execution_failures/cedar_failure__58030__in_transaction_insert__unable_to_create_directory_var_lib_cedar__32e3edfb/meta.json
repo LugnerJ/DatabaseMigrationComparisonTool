@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__58030__in_transaction_insert__unable_to_create_directory_var_lib_cedar__32e3edfb",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|58030|IN TRANSACTION: INSERT|unable to create directory /var/lib/cedardb/data/database/db.0_1",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "58030",
+    "statementType" : "IN TRANSACTION: INSERT",
+    "messagePattern" : "unable to create directory /var/lib/cedardb/data/database/db.0_1"
+  },
+  "firstMigration" : "V20260918_131616__.sql",
+  "firstSeen" : "2026-12-03T15:07:08.813426Z",
+  "lastSeen" : "2026-12-03T20:25:04.495954Z",
+  "hitCount" : 3,
+  "migrations" : [ "V20260918_131616__.sql", "V20261117_144834__.sql", "V20261117_145449__.sql" ],
+  "details" : "Statement 31 of 41 failed [58030]: ERROR: unable to create directory /var/lib/cedardb/data/database/db.0_1\n  Detail: The error occurred during: INSERT INTO customers (tenant_id, first_name, last_name, email, phone_number, loyalty_points, is_ver...\n  Hinweis: Please check file paths and permissions.\nINSERT INTO customers (tenant_id, first_name, last_name, email, phone_number, loyalty_points, is_verified) \nVALUES (1, 'John', 'Doe', 'john.doe@alpha-example.com', '+1555019283', 150, TRUE)",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 41,
+    "reproducerStatements" : null,
+    "originalLength" : 7108,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaConstraintColumnUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaConstraintColumnUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaConstraintTableUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaConstraintTableUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaKeyColumnUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaKeyColumnUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaReferentialConstraints|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaReferentialConstraints|MISSING_ROWS|, STATE_MISMATCH|infoSchemaTableConstraints|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaTableConstraints|MISSING_ROWS|, STATE_MISMATCH|pg_constraint|EXTRA_ROWS|, STATE_MISMATCH|pg_constraint|MISSING_ROWS|]" ],
+    "hardResets" : {
+      "postgres" : 2,
+      "cedar" : 1
+    },
+    "restarts" : {
+      "postgres" : 2,
+      "cedar" : 1
+    },
+    "seconds" : 92,
+    "reducedAt" : "2026-12-03T15:08:41.122251Z"
+  }
+}

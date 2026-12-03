@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__08006__drop_user__an_i_o_error_occurred_while_sending_to_t__eafbeca9",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|08006|DROP USER|An I/O error occurred while sending to the backend.",
+  "status" : "FLAKY",
+  "signature" : {
+    "sqlState" : "08006",
+    "statementType" : "DROP USER",
+    "messagePattern" : "An I/O error occurred while sending to the backend."
+  },
+  "firstMigration" : "V20260720_110104__.sql",
+  "firstSeen" : "2026-12-03T13:55:44.750202Z",
+  "lastSeen" : "2026-12-03T15:27:09.209054Z",
+  "hitCount" : 13,
+  "migrations" : [ "V20260720_110104__.sql", "V20260820_180731__.sql", "V20260820_180641__.sql", "V20260820_180631__.sql", "V20260820_180831__.sql", "V20260820_180747__.sql", "V20260918_131608__.sql", "V20260918_131553__.sql", "V20260918_131621__.sql", "V20260918_131540__.sql", "V20260918_133726__.sql", "V20260918_133745__.sql", "V20260918_133818__.sql" ],
+  "details" : "Statement 1 of 59 failed [08006]: An I/O error occurred while sending to the backend.\nDROP USER IF EXISTS admin_user",
+  "reduction" : {
+    "status" : "FLAKY",
+    "originalStatements" : 59,
+    "reproducerStatements" : null,
+    "originalLength" : 6899,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "FLAKY: first run postgres ok, cedar failed at statement 1 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_FAILURE|08006|DROP USER|An I/O error occurred while sending to the backend.], second run postgres ok, cedar ok, signatures [STATE_MISMATCH|getPgAttrDef|VALUE_DIFF|default_expression, STATE_MISMATCH|infoSchemaConstraintColumnUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaConstraintColumnUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaConstraintTableUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaConstraintTableUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaKeyColumnUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaKeyColumnUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaReferentialConstraints|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaReferentialConstraints|MISSING_ROWS|, STATE_MISMATCH|infoSchemaTableConstraints|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaTableConstraints|MISSING_ROWS|, STATE_MISMATCH|pg_constraint|EXTRA_ROWS|, STATE_MISMATCH|pg_constraint|MISSING_ROWS|]" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 373,
+    "reducedAt" : "2026-12-03T14:01:58.528232Z"
+  }
+}

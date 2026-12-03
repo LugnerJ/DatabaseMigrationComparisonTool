@@ -1,0 +1,23 @@
+CREATE ROLE analytics_reader LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE ROLE ingestion_service LOGIN PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE SCHEMA analytics;
+CREATE SCHEMA ingestion;
+CREATE TABLE analytics.organizations (id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL UNIQUE, domain TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+CREATE TABLE analytics.projects (id BIGSERIAL PRIMARY KEY, organization_id BIGINT NOT NULL REFERENCES analytics.organizations(id), name TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('draft','active','archived')), budget NUMERIC(12,2) DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE (organization_id, name));
+CREATE TABLE analytics.reports (id BIGSERIAL PRIMARY KEY, project_id BIGINT NOT NULL REFERENCES analytics.projects(id), title TEXT NOT NULL, summary TEXT, metrics JSON NOT NULL, generated_at TIMESTAMPTZ, owner_role TEXT NOT NULL DEFAULT 'analyst');
+CREATE TABLE analytics.report_versions (report_id BIGINT NOT NULL REFERENCES analytics.reports(id), version INTEGER NOT NULL, content JSON NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (report_id, version));
+CREATE TABLE analytics.project_members (project_id BIGINT NOT NULL REFERENCES analytics.projects(id), user_email TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('viewer','editor','admin')), PRIMARY KEY (project_id, user_email));
+CREATE TABLE ingestion.sources (id BIGSERIAL PRIMARY KEY, project_id BIGINT NOT NULL REFERENCES analytics.projects(id), source_type TEXT NOT NULL, endpoint JSON NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+CREATE TABLE ingestion.jobs (id BIGSERIAL PRIMARY KEY, source_id BIGINT NOT NULL REFERENCES ingestion.sources(id), scheduled_at TIMESTAMPTZ NOT NULL, status TEXT NOT NULL CHECK (status IN ('pending','running','failed','completed')), payload JSON, last_run TIMESTAMPTZ, attempt INTEGER NOT NULL DEFAULT 0, UNIQUE (source_id, scheduled_at));
+CREATE TABLE ingestion.job_events (id BIGSERIAL PRIMARY KEY, job_id BIGINT NOT NULL REFERENCES ingestion.jobs(id), event_time TIMESTAMPTZ NOT NULL DEFAULT NOW(), detail TEXT);
+GRANT USAGE ON SCHEMA analytics TO analytics_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA analytics TO analytics_reader;
+GRANT USAGE ON SCHEMA ingestion TO ingestion_service;
+GRANT SELECT, INSERT, UPDATE ON analytics.organizations TO ingestion_service;
+GRANT INSERT, UPDATE ON ingestion.sources TO ingestion_service;
+GRANT INSERT, UPDATE ON ingestion.jobs TO ingestion_service;
+GRANT INSERT ON ingestion.job_events TO ingestion_service;
+GRANT SELECT ON analytics.projects TO analytics_reader;
+GRANT SELECT ON analytics.reports TO analytics_reader;
+GRANT SELECT ON analytics.report_versions TO analytics_reader;
+GRANT SELECT ON analytics.project_members TO analytics_reader

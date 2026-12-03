@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__08006__drop_table__an_i_o_error_occurred_while_sending_to_t__dd3cad4f",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|08006|DROP TABLE|An I/O error occurred while sending to the backend.",
+  "status" : "FLAKY",
+  "signature" : {
+    "sqlState" : "08006",
+    "statementType" : "DROP TABLE",
+    "messagePattern" : "An I/O error occurred while sending to the backend."
+  },
+  "firstMigration" : "V20260702_144245__.sql",
+  "firstSeen" : "2026-12-03T13:53:07.392342Z",
+  "lastSeen" : "2026-12-03T20:30:04.505522Z",
+  "hitCount" : 115,
+  "migrations" : [ "V20260702_144245__.sql", "V20260720_161629__.sql", "V20260720_161354__.sql", "V20260720_231234__.sql", "V20260804_151539__.sql", "V20260813_133851__.sql", "V20260813_133903__.sql", "V20260813_133917__.sql", "V20260813_133927__.sql", "V20260820_152120__.sql", "V20260820_154206__.sql", "V20260820_153845__.sql", "V20260820_154749__.sql", "V20260820_155036__.sql", "V20260820_160230__.sql", "V20260820_174120__.sql", "V20260820_180914__.sql", "V20260820_180701__.sql", "V20260918_131545__.sql", "V20260918_131714__.sql", "V20260918_133733__.sql", "V20260918_133923__.sql", "V20260918_133858__.sql", "V20260918_133824__.sql", "V20260918_134046__.sql", "V20260918_134119__.sql", "V20260918_134137__.sql", "V20260918_134523__.sql", "V20260918_134558__.sql", "V20260918_134552__.sql", "V20260918_134743__.sql", "V20260918_134640__.sql", "V20260918_134650__.sql", "V20260918_134701__.sql", "V20260918_134715__.sql", "V20260918_135017__.sql", "V20260918_134956__.sql", "V20260918_135009__.sql", "V20260918_135105__.sql", "V20260918_135227__.sql", "V20260918_135137__.sql", "V20260918_135359__.sql", "V20260918_135339__.sql", "V20260918_135243__.sql", "V20260918_135306__.sql", "V20260918_135421__.sql", "V20260918_140630__.sql", "V20260918_140651__.sql", "V20260918_140615__.sql", "V20260918_140702__.sql", "V20260918_140732__.sql", "V20260918_140809__.sql", "V20260918_140849__.sql", "V20260918_140901__.sql", "V20260918_140912__.sql", "V20260918_140931__.sql", "V20260918_194106__.sql", "V20260918_194036__.sql", "V20260918_193901__.sql", "V20260918_194301__.sql", "V20260918_194653__.sql", "V20260918_194756__.sql", "V20260918_194923__.sql", "V20260918_194828__.sql", "V20260918_195146__.sql", "V20260918_195004__.sql", "V20260918_195028__.sql", "V20261001_103530__.sql", "V20261001_104520__.sql", "V20261001_104206__.sql", "V20261001_105248__.sql", "V20261117_144823_8__.sql", "V20261117_144848__.sql", "V20261117_144834__.sql", "V20261117_144838__.sql", "V20261117_144857__.sql", "V20261117_144839__.sql", "V20261117_144842__.sql", "V20261117_144843__.sql", "V20261117_144853__.sql", "V20261117_144921_4__.sql", "V20261117_144909__.sql", "V20261117_144909_3__.sql", "V20261117_145204__.sql", "V20261117_145201__.sql", "V20261117_145206_2__.sql", "V20261117_145202__.sql", "V20261117_145218__.sql", "V20261117_145217__.sql", "V20261117_145228__.sql", "V20261117_145227_2__.sql", "V20261117_145231__.sql", "V20261117_145239__.sql", "V20261117_145240_2__.sql", "V20261117_145242_2__.sql", "V20261117_145248_2__.sql", "V20261117_145305__.sql", "V20261117_145319_2__.sql", "V20261117_145312__.sql", "V20261117_145442_5__.sql", "V20261117_145442_4__.sql", "V20261117_145454__.sql", "V20261117_145441__.sql", "V20261117_145441_3__.sql", "V20261117_145442_2__.sql", "V20261117_145442__.sql", "V20261117_145449__.sql", "V20261117_145514_3__.sql", "V20261117_145508__.sql", "V20261117_145515__.sql", "V20261117_145506__.sql", "V20261117_145509__.sql", "V20261117_145508_3__.sql", "V20261117_145513__.sql", "V20261117_145503__.sql" ],
+  "details" : "Statement 1 of 91 failed [08006]: An I/O error occurred while sending to the backend.\nDROP TABLE IF EXISTS audit_events CASCADE",
+  "reduction" : {
+    "status" : "FLAKY",
+    "originalStatements" : 91,
+    "reproducerStatements" : null,
+    "originalLength" : 16212,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "FLAKY: first run postgres ok, cedar failed at statement 1 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_FAILURE|08006|DROP TABLE|An I/O error occurred while sending to the backend.], second run postgres ok, cedar failed at statement 51 [0A000] indexes on expressions are not implemented yet, signatures []" ],
+    "hardResets" : {
+      "postgres" : 2,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 375,
+    "reducedAt" : "2026-12-03T13:59:23.107297Z"
+  }
+}

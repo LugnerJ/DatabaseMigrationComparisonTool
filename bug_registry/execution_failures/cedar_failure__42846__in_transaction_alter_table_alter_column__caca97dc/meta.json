@@ -1,0 +1,38 @@
+{
+  "signatureId" : "cedar_failure__42846__in_transaction_alter_table_alter_column__caca97dc",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42846|IN TRANSACTION: ALTER TABLE ALTER COLUMN TYPE|column \"?\" cannot be cast automatically to type smallint",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42846",
+    "statementType" : "IN TRANSACTION: ALTER TABLE ALTER COLUMN TYPE",
+    "messagePattern" : "column \"?\" cannot be cast automatically to type smallint"
+  },
+  "firstMigration" : "V20260918_133038__.sql",
+  "firstSeen" : "2026-12-03T15:15:11.663957Z",
+  "lastSeen" : "2026-12-03T15:15:11.663957Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260918_133038__.sql" ],
+  "details" : "Statement 23 of 31 failed [42846]: ERROR: column \"performance_score\" cannot be cast automatically to type smallint\nALTER TABLE employees ALTER COLUMN performance_score SET DATA TYPE SMALLINT",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 31,
+    "reproducerStatements" : 2,
+    "originalLength" : 4804,
+    "reproducerLength" : 133,
+    "oracleRuns" : 30,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 31 -> 23 statements", "c. round 1: 23 -> 2 statements", "d. statement 1: columns and constraints of CREATE TABLE 10 -> 1", "d. statement 1: clauses of column performance_score 1 -> 0", "d. round 1: 557 -> 133 characters", "c. round 2: 2 -> 2 statements", "d. round 2: 133 -> 133 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 1849,
+    "reducedAt" : "2026-12-03T15:46:02.860086Z"
+  }
+}

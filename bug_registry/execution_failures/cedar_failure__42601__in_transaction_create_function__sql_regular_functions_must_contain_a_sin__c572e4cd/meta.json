@@ -1,0 +1,38 @@
+{
+  "signatureId" : "cedar_failure__42601__in_transaction_create_function__sql_regular_functions_must_contain_a_sin__c572e4cd",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|SQL regular functions must contain a single scalar select expression",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42601",
+    "statementType" : "IN TRANSACTION: CREATE FUNCTION",
+    "messagePattern" : "SQL regular functions must contain a single scalar select expression"
+  },
+  "firstMigration" : "V20260820_152052__.sql",
+  "firstSeen" : "2026-12-03T14:26:01.948444Z",
+  "lastSeen" : "2026-12-03T14:26:01.948444Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260820_152052__.sql" ],
+  "details" : "Statement 47 of 100 failed [42601]: ERROR: SQL regular functions must contain a single scalar select expression\n  Detail: The error occurred during: CREATE OR REPLACE FUNCTION calculate_order_total(input_order_id bigint)\nRETURNS numeric\nLANGUAGE SQL...\nCREATE OR REPLACE FUNCTION calculate_order_total(input_order_id bigint)\nRETURNS numeric\nLANGUAGE SQL\nSTABLE\nRETURNS NULL ON NULL INPUT\nAS $function$\n    SELECT COALESCE(\n        SUM(\n            (\n                (oi.quantity::numeric * oi.unit_price)\n                - oi.discount_amount\n                + oi.tax_amount\n            )\n        ),\n        0.00\n    )::numeric(16,2)\n    FROM order_items AS oi\n    WHERE oi.order_id = input_order_id\n$function$",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 100,
+    "reproducerStatements" : 2,
+    "originalLength" : 13873,
+    "reproducerLength" : 623,
+    "oracleRuns" : 240,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 100 -> 47 statements", "c. round 1: 47 -> 11 statements", "d. statement 2: columns and constraints of CREATE TABLE 8 -> 2", "d. statement 2: clauses of column status_id 2 -> 0", "d. statement 4: columns and constraints of CREATE TABLE 15 -> 2", "d. statement 4: clauses of column customer_id 2 -> 0", "d. statement 6: columns and constraints of CREATE TABLE 15 -> 2", "d. statement 6: clauses of column product_id 2 -> 0", "d. statement 8: columns and constraints of CREATE TABLE 24 -> 2", "d. statement 8: clauses of column order_id 2 -> 0", "d. statement 10: columns and constraints of CREATE TABLE 19 -> 5", "d. statement 10: clauses of column order_id 1 -> 0", "d. statement 10: clauses of column quantity 1 -> 0", "d. statement 10: clauses of column unit_price 1 -> 0", "d. statement 10: clauses of column discount_amount 2 -> 0", "d. statement 10: clauses of column tax_amount 2 -> 0", "d. round 1: 6055 -> 1723 characters", "c. round 2: 11 -> 2 statements", "d. round 2: 623 -> 623 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 623 -> 623 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 4
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 9194,
+    "reducedAt" : "2026-12-03T16:59:16.945449Z"
+  }
+}

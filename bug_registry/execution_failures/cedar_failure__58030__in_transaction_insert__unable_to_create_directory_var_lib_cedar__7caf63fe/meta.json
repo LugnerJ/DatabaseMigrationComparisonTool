@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__58030__in_transaction_insert__unable_to_create_directory_var_lib_cedar__7caf63fe",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|58030|IN TRANSACTION: INSERT|unable to create directory /var/lib/cedardb/data/database/db.0_25",
+  "status" : "FLAKY",
+  "signature" : {
+    "sqlState" : "58030",
+    "statementType" : "IN TRANSACTION: INSERT",
+    "messagePattern" : "unable to create directory /var/lib/cedardb/data/database/db.0_25"
+  },
+  "firstMigration" : "V20260918_134558__.sql",
+  "firstSeen" : "2026-12-03T15:33:19.078613Z",
+  "lastSeen" : "2026-12-03T15:33:19.078613Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260918_134558__.sql" ],
+  "details" : "Statement 57 of 63 failed [58030]: ERROR: unable to create directory /var/lib/cedardb/data/database/db.0_25\n  Detail: The error occurred during: INSERT INTO departments (dept_id, dept_name, location, budget) VALUES (1, 'Engineering', 'Building A...\n  Hinweis: Please check file paths and permissions.\nINSERT INTO departments (dept_id, dept_name, location, budget) VALUES (1, 'Engineering', 'Building A', 5000000.00)",
+  "reduction" : {
+    "status" : "FLAKY",
+    "originalStatements" : 63,
+    "reproducerStatements" : null,
+    "originalLength" : 5078,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "FLAKY: first run postgres ok, cedar failed at statement 1 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_FAILURE|08006|DROP TABLE|An I/O error occurred while sending to the backend., CEDAR_FAILURE|58030|IN TRANSACTION: INSERT|unable to create directory /var/lib/cedardb/data/database/db.0_61], second run postgres ok, cedar failed at statement 1 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_FAILURE|08006|DROP TABLE|An I/O error occurred while sending to the backend.]" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 735,
+    "reducedAt" : "2026-12-03T15:45:34.936299Z"
+  }
+}

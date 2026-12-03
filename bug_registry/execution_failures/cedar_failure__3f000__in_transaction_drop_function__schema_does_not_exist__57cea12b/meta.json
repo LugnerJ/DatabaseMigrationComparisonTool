@@ -1,0 +1,38 @@
+{
+  "signatureId" : "cedar_failure__3f000__in_transaction_drop_function__schema_does_not_exist__57cea12b",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|3F000|IN TRANSACTION: DROP FUNCTION|schema \"?\" does not exist",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "3F000",
+    "statementType" : "IN TRANSACTION: DROP FUNCTION",
+    "messagePattern" : "schema \"?\" does not exist"
+  },
+  "firstMigration" : "V20261112_150531__.sql",
+  "firstSeen" : "2026-12-03T19:24:27.024727Z",
+  "lastSeen" : "2026-12-03T19:24:27.024727Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261112_150531__.sql" ],
+  "details" : "Statement 4 of 97 failed [3F000]: ERROR: schema \"app_migration\" does not exist\n  Detail: at: DROP FUNCTION IF EXISTS app_migration.fn_order_total(bigint) *error* \n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nDROP FUNCTION IF EXISTS app_migration.fn_order_total(bigint)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 97,
+    "reproducerStatements" : 1,
+    "originalLength" : 15045,
+    "reproducerLength" : 60,
+    "oracleRuns" : 7,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 97 -> 4 statements", "c. round 1: 4 -> 1 statements", "d. round 1: 61 -> 61 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 61 -> 61 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 45,
+    "reducedAt" : "2026-12-03T19:25:12.197908Z"
+  }
+}

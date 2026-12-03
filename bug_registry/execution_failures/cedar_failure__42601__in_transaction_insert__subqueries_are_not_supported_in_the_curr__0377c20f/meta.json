@@ -1,0 +1,17 @@
+{
+  "signatureId" : "cedar_failure__42601__in_transaction_insert__subqueries_are_not_supported_in_the_curr__0377c20f",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42601|IN TRANSACTION: INSERT|subqueries are not supported in the current context",
+  "status" : "REGISTERED",
+  "signature" : {
+    "sqlState" : "42601",
+    "statementType" : "IN TRANSACTION: INSERT",
+    "messagePattern" : "subqueries are not supported in the current context"
+  },
+  "firstMigration" : "V20260625_172401__.sql",
+  "firstSeen" : "2026-12-02T22:59:30.360553Z",
+  "lastSeen" : "2026-12-03T20:14:11.753145Z",
+  "hitCount" : 30,
+  "migrations" : [ "V20260625_172401__.sql", "V20260918_191151__.sql", "V20260918_191711__.sql", "V20260918_195445__.sql", "V20260923_084409__.sql", "V20260923_091825__.sql", "V20260923_092949__.sql", "V20260929_112426__.sql", "V20260929_113404__.sql", "V20260929_113208__.sql", "V20260929_114241__.sql", "V20260929_120059__.sql", "V20260929_121327__.sql", "V20260929_122124__.sql", "V20260929_122733__.sql", "V20260929_130722__.sql", "V20260929_125426__.sql", "V20260929_134231__.sql", "V20260929_135104__.sql", "V20260929_143005__.sql", "V20261001_095256__.sql", "V20261001_100902__.sql", "V20261001_102441__.sql", "V20261001_102933__.sql", "V20261001_110424__.sql", "V20261001_103530__.sql", "V20261112_154242__.sql", "V20261112_154740__.sql", "V20261112_153631__.sql", "V20261117_145240_2__.sql" ],
+  "details" : "Statement 33 of 33 failed [42601]: ERROR: subqueries are not supported in the current context\n  Detail: at:     ((SELECT user_id FROM auth.users WHERE username='alice') *error* ,(SELECT role_id FROM auth.roles WHERE role_name='admin')),\nINSERT INTO auth.user_roles (user_id, role_id) VALUES\n    ((SELECT user_id FROM auth.users WHERE username='alice'),(SELECT role_id FROM auth.roles WHERE role_name='admin')),\n    ((SELECT user_id FROM auth.users WHERE username='bob'),(SELECT role_id FROM auth.roles WHERE role_name='writer')),\n    ((SELECT user_id FROM auth.users WHERE username='carol'),(SELECT role_id FROM auth.roles WHERE role_name='reader'))"
+}

@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__08006__drop_view__an_i_o_error_occurred_while_sending_to_t__d16745ea",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|08006|DROP VIEW|An I/O error occurred while sending to the backend.",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "08006",
+    "statementType" : "DROP VIEW",
+    "messagePattern" : "An I/O error occurred while sending to the backend."
+  },
+  "firstMigration" : "V20260720_161919__.sql",
+  "firstSeen" : "2026-12-03T13:58:27.955900Z",
+  "lastSeen" : "2026-12-03T19:32:59.272676Z",
+  "hitCount" : 21,
+  "migrations" : [ "V20260720_161919__.sql", "V20260720_162246__.sql", "V20260720_162650__.sql", "V20260720_163210__.sql", "V20260720_162514__.sql", "V20260813_134957__.sql", "V20260820_152052__.sql", "V20260820_151651__.sql", "V20260820_153032__.sql", "V20260820_153405__.sql", "V20260820_153947__.sql", "V20260820_153528__.sql", "V20260820_174710__.sql", "V20260820_174444__.sql", "V20260820_174533__.sql", "V20260820_174303__.sql", "V20261112_145445__.sql", "V20261112_152809__.sql", "V20261112_153631__.sql", "V20261112_153717__.sql", "V20261112_153753__.sql" ],
+  "details" : "Statement 1 of 56 failed [08006]: An I/O error occurred while sending to the backend.\nDROP VIEW IF EXISTS customer_revenue_summary",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 56,
+    "reproducerStatements" : null,
+    "originalLength" : 10988,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaColumnUdtUsage|VALUE_DIFF|udt_name, STATE_MISMATCH|infoSchemaColumns|VALUE_DIFF|data_type, STATE_MISMATCH|infoSchemaColumns|VALUE_DIFF|numeric_precision, STATE_MISMATCH|infoSchemaColumns|VALUE_DIFF|numeric_scale, STATE_MISMATCH|infoSchemaColumns|VALUE_DIFF|udt_name, STATE_MISMATCH|infoSchemaConstraintColumnUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaConstraintColumnUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaConstraintTableUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaConstraintTableUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaKeyColumnUsage|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaKeyColumnUsage|MISSING_ROWS|, STATE_MISMATCH|infoSchemaReferentialConstraints|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaReferentialConstraints|MISSING_ROWS|, STATE_MISMATCH|infoSchemaSequences|VALUE_DIFF|maximum_value, STATE_MISMATCH|infoSchemaTableConstraints|EXTRA_ROWS|, STATE_MISMATCH|infoSchemaTableConstraints|MISSING_ROWS|, STATE_MISMATCH|pg_Sequence|VALUE_DIFF|seqmax, STATE_MISMATCH|pg_attribute|VALUE_DIFF|atttypmod, STATE_MISMATCH|pg_constraint|EXTRA_ROWS|, STATE_MISMATCH|pg_constraint|MISSING_ROWS|]" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 1
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 11,
+    "reducedAt" : "2026-12-03T13:58:39.474197Z"
+  }
+}

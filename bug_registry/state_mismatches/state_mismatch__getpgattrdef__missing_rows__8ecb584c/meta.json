@@ -1,0 +1,38 @@
+{
+  "signatureId" : "state_mismatch__getpgattrdef__missing_rows__8ecb584c",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|getPgAttrDef|MISSING_ROWS|",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "getPgAttrDef",
+    "diffKind" : "MISSING_ROWS",
+    "columns" : [ ]
+  },
+  "firstMigration" : "V20260923_085021__.sql",
+  "firstSeen" : "2026-12-03T17:18:13.548668Z",
+  "lastSeen" : "2026-12-03T19:21:44.972928Z",
+  "hitCount" : 8,
+  "migrations" : [ "V20260923_085021__.sql", "V20260923_085126__.sql", "V20260923_093609__.sql", "V20260929_115836__.sql", "V20260929_135330__.sql", "V20260929_141557__.sql", "V20260929_142226__.sql", "V20261001_100702__.sql" ],
+  "details" : "getPgAttrDef: 1 missing in Cedar, 0 extra in Cedar, 0 with different values\n  - only in Postgres: {nspname=public, relname=customers, attname=middle_name, default_expression=null}\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 37,
+    "reproducerStatements" : 2,
+    "originalLength" : 7220,
+    "reproducerLength" : 97,
+    "oracleRuns" : 24,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 37 -> 22 statements", "c. round 1: 22 -> 2 statements", "d. statement 1: columns and constraints of CREATE TABLE 8 -> 0", "d. round 1: 392 -> 97 characters", "c. round 2: 2 -> 2 statements", "d. round 2: 97 -> 97 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "postgres" : 8,
+      "cedar" : 8
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 228,
+    "reducedAt" : "2026-12-03T17:22:01.925721Z"
+  }
+}

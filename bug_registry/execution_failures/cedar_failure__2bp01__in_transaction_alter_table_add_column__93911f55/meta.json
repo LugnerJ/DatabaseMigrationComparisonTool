@@ -1,0 +1,38 @@
+{
+  "signatureId" : "cedar_failure__2bp01__in_transaction_alter_table_add_column__93911f55",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|2BP01|IN TRANSACTION: ALTER TABLE ADD COLUMN|cannot add column to table \"?\" because other objects depend on it",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "2BP01",
+    "statementType" : "IN TRANSACTION: ALTER TABLE ADD COLUMN",
+    "messagePattern" : "cannot add column to table \"?\" because other objects depend on it"
+  },
+  "firstMigration" : "V20260820_182531__.sql",
+  "firstSeen" : "2026-12-03T14:55:30.013829Z",
+  "lastSeen" : "2026-12-03T20:15:02.397348Z",
+  "hitCount" : 7,
+  "migrations" : [ "V20260820_182531__.sql", "V20260923_093135__.sql", "V20260929_120549__.sql", "V20260929_130303__.sql", "V20260929_134932__.sql", "V20260929_140431__.sql", "V20261117_145314__.sql" ],
+  "details" : "Statement 59 of 81 failed [2BP01]: ERROR: cannot add column to table \"employees\" because other objects depend on it\n  Detail: active_employee_overview depends on it\nhigh_salary_employees depends on it\nThe error occurred during: ALTER TABLE employees ADD COLUMN workspace_desk_number VARCHAR(20);\n  Hinweis: Use DROP ... CASCADE to drop the dependent objects too.\nALTER TABLE employees ADD COLUMN workspace_desk_number VARCHAR(20)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 81,
+    "reproducerStatements" : 4,
+    "originalLength" : 11637,
+    "reproducerLength" : 728,
+    "oracleRuns" : 248,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 81 -> 59 statements", "c. round 1: 59 -> 4 statements", "d. statement 1: columns and constraints of CREATE TABLE 8 -> 4", "d. statement 1: clauses of column department_name 1 -> 0", "d. statement 1: clauses of column is_active 1 -> 0", "d. statement 2: columns and constraints of CREATE TABLE 13 -> 7", "d. statement 2: clauses of column employee_id 1 -> 0", "d. statement 2: clauses of column department_id 1 -> 0", "d. statement 2: clauses of column first_name 1 -> 0", "d. statement 2: clauses of column last_name 1 -> 0", "d. statement 2: clauses of column email 2 -> 0", "d. statement 2: clauses of column salary 1 -> 0", "d. statement 2: clauses of column job_title 1 -> 0", "d. round 1: 1298 -> 738 characters", "c. round 2: 4 -> 4 statements", "d. statement 1: clauses of column department_id 1 -> 0", "d. round 2: 738 -> 726 characters", "c. round 3: 4 -> 4 statements", "d. round 3: 726 -> 726 characters", "Verified reproducer with 4 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 11
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 6545,
+    "reducedAt" : "2026-12-03T16:44:38.689595Z"
+  }
+}
