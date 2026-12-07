@@ -1,404 +1,236 @@
-DROP VIEW IF EXISTS v_customer_order_summary;
-DROP VIEW IF EXISTS v_inventory_position;
-DROP VIEW IF EXISTS v_monthly_revenue;
+DROP VIEW IF EXISTS droppable_sales_report_view;
+DROP TABLE IF EXISTS droppable_order_items;
+DROP TABLE IF EXISTS droppable_orders;
+DROP TABLE IF EXISTS droppable_products;
+DROP TABLE IF EXISTS droppable_customers;
+DROP TABLE IF EXISTS droppable_categories;
 
-DROP TABLE IF EXISTS payment_transactions;
-DROP TABLE IF EXISTS shipment_events;
-DROP TABLE IF EXISTS shipments;
-DROP TABLE IF EXISTS order_items;
-DROP TABLE IF EXISTS orders;
-DROP TABLE IF EXISTS products;
-DROP TABLE IF EXISTS product_categories;
-DROP TABLE IF EXISTS categories;
-DROP TABLE IF EXISTS customers;
-DROP TABLE IF EXISTS warehouses;
-DROP TABLE IF EXISTS suppliers;
-DROP TABLE IF EXISTS audit_entries;
+DROP USER IF EXISTS app_admin_user;
+DROP USER IF EXISTS app_read_user;
 
-DROP ROLE IF EXISTS migration_readonly;
-DROP ROLE IF EXISTS migration_operator;
-DROP ROLE IF EXISTS migration_reporting;
+CREATE USER app_admin_user WITH PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE USER app_read_user WITH PASSWORD 'iAmAHighlySecure!Password!1';
 
-CREATE ROLE migration_readonly
-    LOGIN
-    PASSWORD 'iAmAHighlySecure!Password!1'
-    NOSUPERUSER
-    NOCREATEDB
-    NOCREATEROLE
-    NOINHERIT
-    NOREPLICATION;
-
-CREATE ROLE migration_operator
-    LOGIN
-    PASSWORD 'iAmAHighlySecure!Password!1'
-    NOSUPERUSER
-    NOCREATEDB
-    NOCREATEROLE
-    INHERIT
-    NOREPLICATION;
-
-CREATE ROLE migration_reporting
-    LOGIN
-    PASSWORD 'iAmAHighlySecure!Password!1'
-    NOSUPERUSER
-    NOCREATEDB
-    NOCREATEROLE
-    INHERIT
-    NOREPLICATION;
-
-CREATE TABLE audit_entries
-(
-    audit_entry_id BIGSERIAL PRIMARY KEY,
-    event_time TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    actor_name TEXT NOT NULL,
-    event_type VARCHAR(80) NOT NULL,
-    entity_name VARCHAR(120) NOT NULL,
-    entity_identifier TEXT,
-    event_payload TEXT,
-    source_address TEXT,
-    successful BOOLEAN NOT NULL DEFAULT TRUE
+CREATE TABLE droppable_categories (
+    category_id SERIAL PRIMARY KEY,
+    category_name VARCHAR(255) NOT NULL,
+    description TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE suppliers
-(
-    supplier_id BIGSERIAL PRIMARY KEY,
-    supplier_code VARCHAR(40) NOT NULL UNIQUE,
-    supplier_name VARCHAR(200) NOT NULL,
-    contact_email VARCHAR(320),
-    contact_phone VARCHAR(40),
-    country_code CHAR(2) NOT NULL,
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE droppable_customers (
+    customer_id SERIAL PRIMARY KEY,
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    phone_number VARCHAR(50),
+    date_of_birth DATE,
+    is_active BOOLEAN DEFAULT TRUE,
+    loyalty_points INTEGER DEFAULT 0,
+    metadata JSON,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE warehouses
-(
-    warehouse_id BIGSERIAL PRIMARY KEY,
-    warehouse_code VARCHAR(40) NOT NULL UNIQUE,
-    warehouse_name VARCHAR(200) NOT NULL,
-    address_line_one VARCHAR(240) NOT NULL,
-    address_line_two VARCHAR(240),
-    city VARCHAR(120) NOT NULL,
-    region VARCHAR(120),
-    postal_code VARCHAR(30) NOT NULL,
-    country_code CHAR(2) NOT NULL,
-    capacity_units INTEGER NOT NULL DEFAULT 0,
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE droppable_products (
+    product_id SERIAL PRIMARY KEY,
+    category_id INTEGER REFERENCES droppable_categories(category_id) ON DELETE RESTRICT,
+    product_name VARCHAR(255) NOT NULL,
+    sku VARCHAR(100) UNIQUE NOT NULL,
+    price NUMERIC(12, 2) NOT NULL,
+    cost_price NUMERIC(12, 2) NOT NULL,
+    stock_quantity INTEGER NOT NULL DEFAULT 0,
+    weight_kg NUMERIC(6, 2),
+    is_discontinued BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE customers
-(
-    customer_id BIGSERIAL PRIMARY KEY,
-    customer_number VARCHAR(40) NOT NULL UNIQUE,
-    first_name VARCHAR(120) NOT NULL,
-    last_name VARCHAR(120) NOT NULL,
-    email_address VARCHAR(320) NOT NULL UNIQUE,
-    phone_number VARCHAR(40),
+CREATE TABLE droppable_orders (
+    order_id SERIAL PRIMARY KEY,
+    customer_id INTEGER REFERENCES droppable_customers(customer_id) ON DELETE RESTRICT,
+    order_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    status VARCHAR(50) NOT NULL DEFAULT 'Pending',
+    shipping_address TEXT NOT NULL,
     billing_address TEXT,
-    shipping_address TEXT,
-    preferred_currency CHAR(3) NOT NULL DEFAULT 'USD',
-    marketing_allowed BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    estimated_delivery_date TIMESTAMPTZ,
+    shipping_cost NUMERIC(10, 2) DEFAULT 0.00,
+    total_amount NUMERIC(12, 2) DEFAULT 0.00,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE categories
-(
-    category_id BIGSERIAL PRIMARY KEY,
-    category_code VARCHAR(40) NOT NULL UNIQUE,
-    category_name VARCHAR(160) NOT NULL,
-    description TEXT,
-    parent_category_id BIGINT REFERENCES categories(category_id),
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE droppable_order_items (
+    order_item_id SERIAL PRIMARY KEY,
+    order_id INTEGER REFERENCES droppable_orders(order_id) ON DELETE CASCADE,
+    product_id INTEGER REFERENCES droppable_products(product_id) ON DELETE RESTRICT,
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    unit_price NUMERIC(12, 2) NOT NULL,
+    discount_amount NUMERIC(12, 2) DEFAULT 0.00,
+    tax_rate NUMERIC(5, 4) DEFAULT 0.0500,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE product_categories
-(
-    product_category_id BIGSERIAL PRIMARY KEY,
-    category_id BIGINT NOT NULL REFERENCES categories(category_id),
-    category_label VARCHAR(160) NOT NULL,
-    description TEXT,
-    display_order INTEGER NOT NULL DEFAULT 0,
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+GRANT ALL PRIVILEGES ON TABLE droppable_categories TO app_admin_user;
+GRANT ALL PRIVILEGES ON TABLE droppable_customers TO app_admin_user;
+GRANT ALL PRIVILEGES ON TABLE droppable_products TO app_admin_user;
+GRANT ALL PRIVILEGES ON TABLE droppable_orders TO app_admin_user;
+GRANT ALL PRIVILEGES ON TABLE droppable_order_items TO app_admin_user;
+
+GRANT SELECT ON TABLE droppable_categories TO app_read_user;
+GRANT SELECT ON TABLE droppable_customers TO app_read_user;
+GRANT SELECT ON TABLE droppable_products TO app_read_user;
+GRANT SELECT ON TABLE droppable_orders TO app_read_user;
+GRANT SELECT ON TABLE droppable_order_items TO app_read_user;
+
+GRANT USAGE, SELECT ON SEQUENCE droppable_categories_category_id_seq TO app_admin_user;
+GRANT USAGE, SELECT ON SEQUENCE droppable_customers_customer_id_seq TO app_admin_user;
+GRANT USAGE, SELECT ON SEQUENCE droppable_products_product_id_seq TO app_admin_user;
+GRANT USAGE, SELECT ON SEQUENCE droppable_orders_order_id_seq TO app_admin_user;
+GRANT USAGE, SELECT ON SEQUENCE droppable_order_items_order_item_id_seq TO app_admin_user;
+
+INSERT INTO droppable_categories (category_name, description) VALUES
+('Electronics', 'Gadgets, appliances, and electronic components'),
+('Apparel & Fashion', 'Clothing, footwear, and fashion accessories'),
+('Home & Kitchen', 'Furniture, cookware, and home decor items'),
+('Books & Stationery', 'Physical books, journals, and office supplies'),
+('Sports & Outdoors', 'Sporting goods, fitness equipment, and camping gear');
+
+INSERT INTO droppable_customers (first_name, last_name, email, phone_number, date_of_birth, loyalty_points, metadata) VALUES
+('Alexander', 'Hamilton', 'alexander.hamilton@example.com', '+1-555-0199', '1985-01-11', 1250, '{"preferred_payment": "Credit Card", "segment": "VIP"}'),
+('Elizabeth', 'Schuyler', 'elizabeth.schuyler@example.com', '+1-555-0198', '1987-08-09', 2450, '{"preferred_payment": "PayPal", "segment": "VIP"}'),
+('Aaron', 'Burr', 'aaron.burr@example.com', '+1-555-0197', '1986-02-06', 450, '{"preferred_payment": "Debit Card", "segment": "Regular"}'),
+('John', 'Laurens', 'john.laurens@example.com', '+1-555-0196', '1984-10-28', 120, '{"preferred_payment": "Apple Pay", "segment": "Casual"}'),
+('Marquis', 'Lafayette', 'marquis.lafayette@example.com', '+1-555-0195', '1980-09-06', 3150, '{"preferred_payment": "Wire Transfer", "segment": "Elite"}'),
+('Thomas', 'Jefferson', 'thomas.jefferson@example.com', '+1-555-0194', '1983-04-13', 890, '{"preferred_payment": "Credit Card", "segment": "Regular"}'),
+('James', 'Madison', 'james.madison@example.com', '+1-555-0193', '1981-03-16', 670, '{"preferred_payment": "Credit Card", "segment": "Regular"}'),
+('Angelica', 'Schuyler', 'angelica.schuyler@example.com', '+1-555-0192', '1986-02-20', 1800, '{"preferred_payment": "PayPal", "segment": "VIP"}'),
+('Peggy', 'Schuyler', 'peggy.schuyler@example.com', '+1-555-0191', '1989-09-19', 320, '{"preferred_payment": "Apple Pay", "segment": "Casual"}'),
+('Hercules', 'Mulligan', 'hercules.mulligan@example.com', '+1-555-0190', '1980-06-01', 1100, '{"preferred_payment": "Debit Card", "segment": "Regular"}');
+
+INSERT INTO droppable_products (category_id, product_name, sku, price, cost_price, stock_quantity, weight_kg, is_discontinued)
+WITH generated_product_data AS (
+    SELECT
+        c.category_id,
+        c.category_name,
+        p.product_index,
+        CASE p.product_index
+            WHEN 1 THEN 'Premium ' || c.category_name || ' Item A'
+            WHEN 2 THEN 'Standard ' || c.category_name || ' Item B'
+            WHEN 3 THEN 'Budget ' || c.category_name || ' Item C'
+            WHEN 4 THEN 'Eco-Friendly ' || c.category_name || ' Item D'
+            ELSE 'Deluxe ' || c.category_name || ' Item E'
+        END AS product_name,
+        UPPER(SUBSTRING(c.category_name FROM 1 FOR 3)) || '-' || LPAD(p.product_index::text, 4, '0') || '-' || LPAD(c.category_id::text, 4, '0') AS sku,
+        ((35.50 * p.product_index) + 12.50)::numeric(12,2) AS price,
+        ((15.00 * p.product_index) + 5.25)::numeric(12,2) AS cost_price,
+        (100 - (p.product_index * 12))::integer AS stock_quantity,
+        (0.75 * p.product_index)::numeric(6,2) AS weight_kg,
+        FALSE AS is_discontinued
+    FROM droppable_categories c
+    CROSS JOIN (SELECT GENERATE_SERIES(1, 5) AS product_index) p
+)
+SELECT category_id, product_name, sku, price, cost_price, stock_quantity, weight_kg, is_discontinued
+FROM generated_product_data;
+
+INSERT INTO droppable_orders (customer_id, order_date, status, shipping_address, billing_address, estimated_delivery_date, shipping_cost)
+WITH customer_list AS (
+    SELECT customer_id, first_name, last_name, loyalty_points FROM droppable_customers
+),
+order_arrangement AS (
+    SELECT
+        customer_id,
+        CURRENT_TIMESTAMP - (idx || ' days')::INTERVAL AS order_date,
+        CASE (idx % 4)
+            WHEN 0 THEN 'Delivered'
+            WHEN 1 THEN 'Shipped'
+            WHEN 2 THEN 'Processing'
+            ELSE 'Pending'
+        END AS status,
+        first_name || ' ' || last_name || ', Boulevard Road, Block ' || idx AS addr,
+        CURRENT_TIMESTAMP + ((5 - idx) || ' days')::INTERVAL AS est_delivery,
+        (9.99 + (idx * 2.50))::numeric(10,2) AS ship_cost
+    FROM customer_list
+    CROSS JOIN (SELECT GENERATE_SERIES(1, 3) AS idx) s
+)
+SELECT customer_id, order_date, status, addr, addr, est_delivery, ship_cost
+FROM order_arrangement;
+
+INSERT INTO droppable_order_items (order_id, product_id, quantity, unit_price, discount_amount, tax_rate)
+WITH candidate_orders AS (
+    SELECT order_id, customer_id, (order_id % 5) + 1 AS rel_factor FROM droppable_orders
+),
+candidate_products AS (
+    SELECT product_id, price, (product_id % 5) + 1 AS prod_factor FROM droppable_products
+)
+SELECT
+    co.order_id,
+    cp.product_id,
+    (((co.order_id + cp.product_id) % 3) + 1) AS quantity,
+    cp.price AS unit_price,
+    CASE
+        WHEN ((co.order_id + cp.product_id) % 5) = 0 THEN (cp.price * 0.10)::numeric(12,2)
+        ELSE 0.00
+    END AS discount_amount,
+    CASE
+        WHEN cp.price > 120.00 THEN 0.0800
+        ELSE 0.0450
+    END AS tax_rate
+FROM candidate_orders co
+JOIN candidate_products cp ON co.rel_factor = cp.prod_factor;
+
+UPDATE droppable_orders o
+SET total_amount = COALESCE(
+    (
+        SELECT SUM((item.quantity * (item.unit_price - item.discount_amount)) * (1.0000 + item.tax_rate))
+        FROM droppable_order_items item
+        WHERE item.order_id = o.order_id
+    ), 0.00
+) + o.shipping_cost;
+
+ALTER TABLE droppable_customers ADD COLUMN preferred_language VARCHAR(10) DEFAULT 'en';
+ALTER TABLE droppable_customers ADD COLUMN notes TEXT;
+ALTER TABLE droppable_products ADD COLUMN internal_remarks TEXT;
+
+UPDATE droppable_customers c
+SET loyalty_points = c.loyalty_points + COALESCE(
+    (
+        SELECT FLOOR(SUM(o.total_amount) * 0.05)::integer
+        FROM droppable_orders o
+        WHERE o.customer_id = c.customer_id AND o.status = 'Delivered'
+    ), 0
+)
+WHERE c.is_active = TRUE;
+
+UPDATE droppable_customers c
+SET metadata = CAST(
+    '{' ||
+    '"total_orders_placed": ' || COALESCE((SELECT COUNT(o.order_id) FROM droppable_orders o WHERE o.customer_id = c.customer_id), 0)::text || ', ' ||
+    '"aggregated_spent_usd": ' || COALESCE((SELECT ROUND(SUM(o.total_amount)::numeric, 2) FROM droppable_orders o WHERE o.customer_id = c.customer_id), 0.00)::text || ', ' ||
+    '"highest_transaction": ' || COALESCE((SELECT MAX(o.total_amount) FROM droppable_orders o WHERE o.customer_id = c.customer_id), 0.00)::text || ', ' ||
+    '"system_calculated_factor": ' || (CASE WHEN c.loyalty_points > 1500 THEN 1.85 ELSE 1.15 END)::text ||
+    '}'
+    AS JSON
 );
 
-CREATE TABLE products
-(
-    product_id BIGSERIAL PRIMARY KEY,
-    product_sku VARCHAR(80) NOT NULL UNIQUE,
-    product_name VARCHAR(240) NOT NULL,
-    product_description TEXT,
-    category_id BIGINT NOT NULL REFERENCES product_categories(product_category_id),
-    supplier_id BIGINT NOT NULL REFERENCES suppliers(supplier_id),
-    unit_price NUMERIC(18,4) NOT NULL DEFAULT 0,
-    cost_price NUMERIC(18,4) NOT NULL DEFAULT 0,
-    tax_rate NUMERIC(7,4) NOT NULL DEFAULT 0,
-    weight_grams NUMERIC(14,3) NOT NULL DEFAULT 0,
-    reorder_level INTEGER NOT NULL DEFAULT 0,
-    active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE orders
-(
-    order_id BIGSERIAL PRIMARY KEY,
-    order_number VARCHAR(50) NOT NULL UNIQUE,
-    customer_id BIGINT NOT NULL REFERENCES customers(customer_id),
-    order_status VARCHAR(40) NOT NULL DEFAULT 'pending',
-    currency_code CHAR(3) NOT NULL DEFAULT 'USD',
-    subtotal_amount NUMERIC(18,4) NOT NULL DEFAULT 0,
-    tax_amount NUMERIC(18,4) NOT NULL DEFAULT 0,
-    shipping_amount NUMERIC(18,4) NOT NULL DEFAULT 0,
-    discount_amount NUMERIC(18,4) NOT NULL DEFAULT 0,
-    total_amount NUMERIC(18,4) NOT NULL DEFAULT 0,
-    placed_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE order_items
-(
-    order_item_id BIGSERIAL PRIMARY KEY,
-    order_id BIGINT NOT NULL REFERENCES orders(order_id),
-    product_id BIGINT NOT NULL REFERENCES products(product_id),
-    quantity INTEGER NOT NULL DEFAULT 1,
-    unit_price NUMERIC(18,4) NOT NULL,
-    tax_amount NUMERIC(18,4) NOT NULL DEFAULT 0,
-    discount_amount NUMERIC(18,4) NOT NULL DEFAULT 0,
-    line_total NUMERIC(18,4) NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE shipments
-(
-    shipment_id BIGSERIAL PRIMARY KEY,
-    shipment_number VARCHAR(60) NOT NULL UNIQUE,
-    order_id BIGINT NOT NULL REFERENCES orders(order_id),
-    warehouse_id BIGINT NOT NULL REFERENCES warehouses(warehouse_id),
-    carrier_name VARCHAR(120),
-    service_name VARCHAR(120),
-    tracking_number VARCHAR(160),
-    shipment_status VARCHAR(40) NOT NULL DEFAULT 'created',
-    shipped_at TIMESTAMPTZ,
-    delivered_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE shipment_events
-(
-    shipment_event_id BIGSERIAL PRIMARY KEY,
-    shipment_id BIGINT NOT NULL REFERENCES shipments(shipment_id),
-    event_code VARCHAR(60) NOT NULL,
-    event_description TEXT NOT NULL,
-    event_location VARCHAR(240),
-    occurred_at TIMESTAMPTZ NOT NULL,
-    recorded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE payment_transactions
-(
-    payment_transaction_id BIGSERIAL PRIMARY KEY,
-    order_id BIGINT NOT NULL REFERENCES orders(order_id),
-    transaction_reference VARCHAR(120) NOT NULL UNIQUE,
-    payment_provider VARCHAR(100) NOT NULL,
-    payment_method VARCHAR(60) NOT NULL,
-    transaction_status VARCHAR(40) NOT NULL DEFAULT 'initiated',
-    amount NUMERIC(18,4) NOT NULL,
-    currency_code CHAR(3) NOT NULL DEFAULT 'USD',
-    provider_response TEXT,
-    processed_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE INDEX idx_audit_entries_event_time
-    ON audit_entries(event_time);
-
-CREATE INDEX idx_audit_entries_entity
-    ON audit_entries(entity_name, entity_identifier);
-
-CREATE INDEX idx_suppliers_active
-    ON suppliers(active, supplier_name);
-
-CREATE INDEX idx_warehouses_country
-    ON warehouses(country_code, active);
-
-CREATE INDEX idx_customers_last_name
-    ON customers(last_name, first_name);
-
-CREATE INDEX idx_categories_parent
-    ON categories(parent_category_id);
-
-CREATE INDEX idx_product_categories_category
-    ON product_categories(category_id, active);
-
-CREATE INDEX idx_products_supplier
-    ON products(supplier_id, active);
-
-CREATE INDEX idx_products_category
-    ON products(category_id, active);
-
-CREATE INDEX idx_products_name_search
-    ON products(product_name);
-
-CREATE INDEX idx_orders_customer_date
-    ON orders(customer_id, created_at DESC);
-
-CREATE INDEX idx_orders_status_date
-    ON orders(order_status, created_at DESC);
-
-CREATE INDEX idx_order_items_order
-    ON order_items(order_id);
-
-CREATE INDEX idx_order_items_product
-    ON order_items(product_id);
-
-CREATE INDEX idx_shipments_order
-    ON shipments(order_id);
-
-CREATE INDEX idx_shipments_status
-    ON shipments(shipment_status, created_at DESC);
-
-CREATE INDEX idx_shipment_events_shipment_time
-    ON shipment_events(shipment_id, occurred_at DESC);
-
-CREATE INDEX idx_payment_transactions_order
-    ON payment_transactions(order_id, created_at DESC);
-
-CREATE VIEW v_customer_order_summary AS
+CREATE OR REPLACE VIEW droppable_sales_report_view AS
 SELECT
     c.customer_id,
-    c.customer_number,
-    c.first_name,
-    c.last_name,
-    c.email_address,
-    COUNT(o.order_id) AS order_count,
-    COALESCE(SUM(o.total_amount), 0)::NUMERIC(18,4) AS lifetime_order_value,
-    MAX(o.created_at) AS most_recent_order_at
-FROM customers AS c
-LEFT JOIN orders AS o
-    ON o.customer_id = c.customer_id
-GROUP BY
-    c.customer_id,
-    c.customer_number,
-    c.first_name,
-    c.last_name,
-    c.email_address;
+    c.first_name || ' ' || c.last_name AS customer_full_name,
+    c.email AS customer_email,
+    COUNT(DISTINCT o.order_id) AS total_orders,
+    COUNT(oi.order_item_id) AS total_items_purchased,
+    SUM(oi.quantity * oi.unit_price) AS gross_sales_amount,
+    SUM(oi.quantity * oi.discount_amount) AS total_discounts_applied,
+    SUM((oi.quantity * (oi.unit_price - oi.discount_amount)) * oi.tax_rate) AS total_tax_collected,
+    SUM((oi.quantity * (oi.unit_price - oi.discount_amount)) * (1.0000 + oi.tax_rate)) + SUM(DISTINCT o.shipping_cost) AS net_sales_including_shipping,
+    AVG(o.total_amount) AS average_order_value,
+    MAX(o.order_date) AS most_recent_purchase_date
+FROM droppable_customers c
+JOIN droppable_orders o ON c.customer_id = o.customer_id
+JOIN droppable_order_items oi ON o.order_id = oi.order_id
+GROUP BY c.customer_id, c.first_name, c.last_name, c.email;
 
-CREATE VIEW v_inventory_position AS
-SELECT
-    p.product_id,
-    p.product_sku,
-    p.product_name,
-    s.supplier_name,
-    pc.category_label,
-    p.reorder_level,
-    p.active,
-    COALESCE(SUM(oi.quantity), 0)::BIGINT AS units_ordered,
-    COALESCE(SUM(oi.quantity * oi.unit_price), 0)::NUMERIC(18,4) AS ordered_value
-FROM products AS p
-JOIN suppliers AS s
-    ON s.supplier_id = p.supplier_id
-JOIN product_categories AS pc
-    ON pc.product_category_id = p.category_id
-LEFT JOIN order_items AS oi
-    ON oi.product_id = p.product_id
-GROUP BY
-    p.product_id,
-    p.product_sku,
-    p.product_name,
-    s.supplier_name,
-    pc.category_label,
-    p.reorder_level,
-    p.active;
-
-CREATE VIEW v_monthly_revenue AS
-SELECT
-    date_trunc('month', o.created_at)::DATE AS revenue_month,
-    o.currency_code,
-    COUNT(DISTINCT o.order_id) AS order_count,
-    COUNT(oi.order_item_id) AS item_count,
-    COALESCE(SUM(oi.line_total), 0)::NUMERIC(18,4) AS gross_revenue,
-    COALESCE(SUM(oi.discount_amount), 0)::NUMERIC(18,4) AS discounts,
-    COALESCE(SUM(oi.tax_amount), 0)::NUMERIC(18,4) AS tax_collected
-FROM orders AS o
-JOIN order_items AS oi
-    ON oi.order_id = o.order_id
-WHERE o.order_status NOT IN ('cancelled', 'failed')
-GROUP BY
-    date_trunc('month', o.created_at)::DATE,
-    o.currency_code;
-
-REVOKE ALL ON TABLE audit_entries FROM PUBLIC;
-REVOKE ALL ON TABLE suppliers FROM PUBLIC;
-REVOKE ALL ON TABLE warehouses FROM PUBLIC;
-REVOKE ALL ON TABLE customers FROM PUBLIC;
-REVOKE ALL ON TABLE categories FROM PUBLIC;
-REVOKE ALL ON TABLE product_categories FROM PUBLIC;
-REVOKE ALL ON TABLE products FROM PUBLIC;
-REVOKE ALL ON TABLE orders FROM PUBLIC;
-REVOKE ALL ON TABLE order_items FROM PUBLIC;
-REVOKE ALL ON TABLE shipments FROM PUBLIC;
-REVOKE ALL ON TABLE shipment_events FROM PUBLIC;
-REVOKE ALL ON TABLE payment_transactions FROM PUBLIC;
-
-GRANT USAGE ON SCHEMA public TO migration_readonly;
-GRANT USAGE ON SCHEMA public TO migration_operator;
-GRANT USAGE ON SCHEMA public TO migration_reporting;
-
-GRANT SELECT ON TABLE
-    suppliers,
-    warehouses,
-    customers,
-    categories,
-    product_categories,
-    products,
-    orders,
-    order_items,
-    shipments,
-    shipment_events,
-    payment_transactions
-TO migration_readonly;
-
-GRANT SELECT ON TABLE
-    v_customer_order_summary,
-    v_inventory_position,
-    v_monthly_revenue
-TO migration_readonly;
-
-GRANT SELECT, INSERT, UPDATE ON TABLE
-    suppliers,
-    warehouses,
-    customers,
-    categories,
-    product_categories,
-    products,
-    orders,
-    order_items,
-    shipments,
-    shipment_events,
-    payment_transactions,
-    audit_entries
-TO migration_operator;
-
-GRANT SELECT ON TABLE
-    customers,
-    orders,
-    order_items,
-    payment_transactions,
-    v_customer_order_summary,
-    v_inventory_position,
-    v_monthly_revenue
-TO migration_reporting;
-
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO migration_operator;
-GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO migration_readonly;
-GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO migration_reporting;
-
-GRANT SELECT ON TABLE audit_entries TO migration_reporting;
-GRANT INSERT ON TABLE audit_entries TO migration_operator;
+GRANT SELECT ON droppable_sales_report_view TO app_read_user;
+GRANT ALL PRIVILEGES ON droppable_sales_report_view TO app_admin_user;

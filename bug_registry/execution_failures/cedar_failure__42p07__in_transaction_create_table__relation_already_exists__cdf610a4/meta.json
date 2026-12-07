@@ -2,16 +2,80 @@
   "signatureId" : "cedar_failure__42p07__in_transaction_create_table__relation_already_exists__cdf610a4",
   "kind" : "CEDAR_FAILURE",
   "canonical" : "CEDAR_FAILURE|42P07|IN TRANSACTION: CREATE TABLE|relation \"?\" already exists",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "sqlState" : "42P07",
     "statementType" : "IN TRANSACTION: CREATE TABLE",
     "messagePattern" : "relation \"?\" already exists"
   },
-  "firstMigration" : "V20261117_145516__.sql",
-  "firstSeen" : "2026-12-03T20:30:23.698875Z",
-  "lastSeen" : "2026-12-03T20:30:23.698875Z",
-  "hitCount" : 1,
-  "migrations" : [ "V20261117_145516__.sql" ],
-  "details" : "Statement 12 of 202 failed [42P07]: ERROR: relation \"fk_project\" already exists\n  Detail: The error occurred during: CREATE TABLE project_tasks (\n    task_id SERIAL PRIMARY KEY,\n    project_id INTEGER NOT NULL,\n    as...\n  Hinweis: An object with the same name already exists. Use IF NOT EXISTS, or drop the existing object. Docs: https://cedardb.com/docs/references/objects/\nCREATE TABLE project_tasks (\n    task_id SERIAL PRIMARY KEY,\n    project_id INTEGER NOT NULL,\n    assigned_to INTEGER,\n    title VARCHAR(255) NOT NULL,\n    details TEXT,\n    priority INTEGER DEFAULT 1,\n    due_date TIMESTAMP WITH TIME ZONE,\n    is_completed BOOLEAN DEFAULT FALSE,\n    CONSTRAINT fk_project FOREIGN KEY (project_id) REFERENCES projects (project_id),\n    CONSTRAINT fk_assignee FOREIGN KEY (assigned_to) REFERENCES users (user_id)\n)"
+  "firstMigration" : "V20260918_140829__.sql",
+  "firstSeen" : "2026-12-03T22:22:17.954022Z",
+  "lastSeen" : "2026-12-04T09:03:26.267105Z",
+  "hitCount" : 9,
+  "migrations" : [ "V20260918_140829__.sql", "V20261117_145516__.sql", "V20261117_145958__.sql", "V20261117_151439__.sql", "V20261126_123443__.sql", "V20261126_130402__.sql", "V20261126_130820__.sql", "V20261126_141804_2__.sql", "V20261126_143145__.sql" ],
+  "details" : "Statement 14 of 91 failed [42P07]: ERROR: relation \"fk_project\" already exists\n  Detail: The error occurred during: CREATE TABLE project_tasks (\n    task_id SERIAL PRIMARY KEY,\n    project_id INTEGER NOT NULL,\n    as...\n  Hinweis: An object with the same name already exists. Use IF NOT EXISTS, or drop the existing object. Docs: https://cedardb.com/docs/references/objects/\nCREATE TABLE project_tasks (\n    task_id SERIAL PRIMARY KEY,\n    project_id INTEGER NOT NULL,\n    assigned_to INTEGER,\n    title VARCHAR(255) NOT NULL,\n    priority INTEGER DEFAULT 1,\n    progress INTEGER DEFAULT 0,\n    deadline TIMESTAMP WITH TIME ZONE,\n    is_completed BOOLEAN DEFAULT FALSE,\n    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT fk_project FOREIGN KEY (project_id) REFERENCES projects(project_id),\n    CONSTRAINT fk_assigned FOREIGN KEY (assigned_to) REFERENCES application_users(user_id)\n)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 91,
+    "reproducerStatements" : 3,
+    "originalLength" : 4874,
+    "reproducerLength" : 339,
+    "oracleRuns" : 78,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 91 -> 14 statements", "c. round 1: 14 -> 4 statements", "d. statement 1: columns and constraints of CREATE TABLE 9 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 10 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 7 -> 2", "d. statement 3: clauses of column project_id 1 -> 0", "d. statement 4: columns and constraints of CREATE TABLE 11 -> 2", "d. statement 4: clauses of column project_id 1 -> 0", "d. round 1: 1769 -> 404 characters", "c. round 2: 4 -> 3 statements", "d. round 2: 338 -> 338 characters", "c. round 3: 3 -> 3 statements", "d. round 3: 338 -> 338 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 3114,
+    "reducedAt" : "2026-12-03T23:14:16.126387Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 3,
+    "reproducerStatements" : 3,
+    "originalLength" : 339,
+    "reproducerLength" : 165,
+    "oracleRuns" : 47,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 4,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 3 -> 3 statements", "c. round 1: 3 -> 3 statements", "d. round 1: 338 -> 338 characters", "e. call 1: rejected, does not reproduce: postgres failed at statement 2 [42830] there is no unique constraint matching given keys for referenced table \"?\", cedar failed at statement 2 [42830] there is no unique constraint matching given keys for referenced table, signatures []", "c. round 1: 3 -> 3 statements", "d. round 1: 182 -> 182 characters", "e. call 2: new smallest reproducer, 3 -> 3 statements, 338 -> 182 characters", "c. round 1: 3 -> 3 statements", "d. round 1: 179 -> 179 characters", "e. call 3: new smallest reproducer, 3 -> 3 statements, 182 -> 179 characters", "c. round 1: 3 -> 3 statements", "d. round 1: 168 -> 168 characters", "e. call 4: new smallest reproducer, 3 -> 3 statements, 179 -> 168 characters", "e. call 5: rejected, not smaller (173 characters vs. 168)", "c. round 1: 3 -> 3 statements", "d. round 1: 164 -> 164 characters", "e. call 6: new smallest reproducer, 3 -> 3 statements, 168 -> 164 characters", "e. call 7: rejected, not smaller (164 characters vs. 164)", "e. call 8: rejected, not smaller (164 characters vs. 164)", "e. call 9: rejected, not smaller (164 characters vs. 164)", "e. call 10: rejected, not smaller (164 characters vs. 164)", "e. call 11: rejected, not smaller (164 characters vs. 164)", "e. call 12: rejected, not smaller (164 characters vs. 164)", "e. call 13: rejected, not smaller (164 characters vs. 164)", "e. call 14: rejected, not smaller (164 characters vs. 164)", "e. call 15: rejected, not smaller (164 characters vs. 164)", "e. call 16: rejected, not smaller (164 characters vs. 164)", "e. call 17: rejected, not smaller (164 characters vs. 164)", "e. call 18: rejected, not smaller (164 characters vs. 164)", "e. call 19: rejected, not smaller (164 characters vs. 164)", "e. call 20: rejected, not smaller (164 characters vs. 164)", "e. stopped: used all 20 calls, smallest reproducer has 3 statements, 164 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 1912,
+    "refinedAt" : "2026-12-07T10:55:26.846473Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "PostgreSQL only requires foreign key constraint names to be unique within their table, so reusing constraint name f on two different tables is valid. CedarDB rejects it with a 'relation already exists' error, which is a name clash PostgreSQL does not have, and the feature itself is supported.",
+    "title" : "CREATE TABLE fails with 'relation already exists' when a FOREIGN KEY constraint name is reused across tables",
+    "summary" : "Two tables can each have a foreign key constraint named f in PostgreSQL 16, but CedarDB rejects the second CREATE TABLE with error 42P07 'relation \"f\" already exists'. FK constraint names should be scoped to their table, so CedarDB appears to be checking them against the global relation namespace.",
+    "triagedAt" : "2026-12-07T17:47:21.857407Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 6,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/6",
+    "title" : "CREATE TABLE fails with 'relation already exists' when a FOREIGN KEY constraint name is reused across tables",
+    "updatedAt" : "2026-12-07T17:47:27.320859Z"
+  }
 }

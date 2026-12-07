@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__tabledata__value_diff__int4__1fac0257",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|tableData|VALUE_DIFF|int4",
-  "status" : "REGISTERED",
+  "status" : "NOT_REPRODUCED",
   "signature" : {
     "table" : "tableData",
     "diffKind" : "VALUE_DIFF",
@@ -10,8 +10,28 @@
   },
   "firstMigration" : "V20260720_161113__.sql",
   "firstSeen" : "2026-12-03T00:18:03.285301Z",
-  "lastSeen" : "2026-12-03T20:23:21.211032Z",
-  "hitCount" : 36,
-  "migrations" : [ "V20260720_161113__.sql", "V20260720_161509__.sql", "V20260720_162951__.sql", "V20260813_133330__.sql", "V20260820_160436__.sql", "V20260820_161420__.sql", "V20260820_181755__.sql", "V20260918_191736__.sql", "V20260923_085021__.sql", "V20260923_093255__.sql", "V20260929_111133__.sql", "V20260923_093609__.sql", "V20260929_111937__.sql", "V20260929_111328__.sql", "V20260929_113101__.sql", "V20260929_120201__.sql", "V20260929_121541__.sql", "V20260929_122027__.sql", "V20260929_124420__.sql", "V20260929_124319__.sql", "V20260929_131534__.sql", "V20260929_132629__.sql", "V20260929_132854__.sql", "V20260929_133636__.sql", "V20260929_135240__.sql", "V20260929_135458__.sql", "V20260929_141557__.sql", "V20260929_143049__.sql", "V20260929_143732__.sql", "V20260929_144008__.sql", "V20261001_102656__.sql", "V20261001_103155__.sql", "V20261001_104624__.sql", "V20261001_103814__.sql", "V20261117_145003__.sql", "V20261117_145455_3__.sql" ],
-  "details" : "tableData: 0 missing in Cedar, 0 extra in Cedar, 4 with different values\n  ~ [int4] in {table_schema=public, table_name=departmental_financial_summaries, row_key=2, column_name=total_employees, int4=1}\n      int4: postgres=1, cedar=2\n  ~ [int4] in {table_schema=public, table_name=departmental_financial_summaries, row_key=5, column_name=total_employees, int4=2}\n      int4: postgres=2, cedar=1\n  ~ [int4] in {table_schema=public, table_name=departments, row_key=2, column_name=location_id, int4=1}\n      int4: postgres=1, cedar=3\n  ~ [int4] in {table_schema=public, table_name=departments, row_key=4, column_name=location_id, int4=3}\n      int4: postgres=3, cedar=1\n"
+  "lastSeen" : "2026-12-04T08:32:36.120862Z",
+  "hitCount" : 67,
+  "migrations" : [ "V20260720_161113__.sql", "V20260720_161509__.sql", "V20260720_162951__.sql", "V20260813_133330__.sql", "V20260820_160436__.sql", "V20260820_161420__.sql", "V20260820_181755__.sql", "V20260918_191736__.sql", "V20260923_085021__.sql", "V20260923_093255__.sql", "V20260929_111133__.sql", "V20260923_093609__.sql", "V20260929_111937__.sql", "V20260929_111328__.sql", "V20260929_113101__.sql", "V20260929_120201__.sql", "V20260929_121541__.sql", "V20260929_122027__.sql", "V20260929_124420__.sql", "V20260929_124319__.sql", "V20260929_131534__.sql", "V20260929_132629__.sql", "V20260929_132854__.sql", "V20260929_133636__.sql", "V20260929_135240__.sql", "V20260929_135458__.sql", "V20260929_141557__.sql", "V20260929_143049__.sql", "V20260929_143732__.sql", "V20260929_144008__.sql", "V20261001_102656__.sql", "V20261001_103155__.sql", "V20261001_104624__.sql", "V20261001_103814__.sql", "V20261117_145003__.sql", "V20261117_145455_3__.sql", "V20260720_163530__.sql", "V20260720_231621__.sql", "V20260720_164020__.sql", "V20260720_231234__.sql", "V20260918_190958__.sql", "V20260918_194106__.sql", "V20260918_194158__.sql", "V20261117_150032__.sql", "V20261117_151226__.sql", "V20261117_151220_2__.sql", "V20261126_115648__.sql", "V20261126_115742__.sql", "V20261126_120026_2__.sql", "V20261126_120247__.sql", "V20261126_120541__.sql", "V20261126_122411_2__.sql", "V20261126_123349__.sql", "V20261126_123544_2__.sql", "V20261126_124756__.sql", "V20261126_124900_2__.sql", "V20261126_125006_3__.sql", "V20261126_125538__.sql", "V20261126_125716_3__.sql", "V20261126_125922__.sql", "V20261126_130133__.sql", "V20261126_131855__.sql", "V20261126_135343_2__.sql", "V20261126_135710_2__.sql", "V20261126_135935_2__.sql", "V20261126_140049__.sql", "V20261126_141912__.sql" ],
+  "details" : "tableData: 0 missing in Cedar, 0 extra in Cedar, 4 with different values\n  ~ [int4] in {table_schema=public, table_name=departmental_financial_summaries, row_key=2, column_name=total_employees, int4=1}\n      int4: postgres=1, cedar=2\n  ~ [int4] in {table_schema=public, table_name=departmental_financial_summaries, row_key=5, column_name=total_employees, int4=2}\n      int4: postgres=2, cedar=1\n  ~ [int4] in {table_schema=public, table_name=departments, row_key=2, column_name=location_id, int4=1}\n      int4: postgres=1, cedar=3\n  ~ [int4] in {table_schema=public, table_name=departments, row_key=4, column_name=location_id, int4=3}\n      int4: postgres=3, cedar=1\n",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 58,
+    "reproducerStatements" : null,
+    "originalLength" : 14194,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 35 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 44,
+    "reducedAt" : "2026-12-07T10:13:10.737367Z"
+  }
 }

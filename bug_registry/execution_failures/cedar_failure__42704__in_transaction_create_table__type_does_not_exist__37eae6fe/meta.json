@@ -10,9 +10,9 @@
   },
   "firstMigration" : "V20260701_170049__.sql",
   "firstSeen" : "2026-12-02T23:18:11.353795Z",
-  "lastSeen" : "2026-12-02T23:18:11.353795Z",
-  "hitCount" : 1,
-  "migrations" : [ "V20260701_170049__.sql" ],
+  "lastSeen" : "2026-12-03T21:12:05.658476Z",
+  "hitCount" : 2,
+  "migrations" : [ "V20260701_170049__.sql", "V20260820_153135__.sql" ],
   "details" : "Statement 14 of 68 failed [42704]: ERROR: type \"point\" does not exist\n  Detail: at:     geolocation POINT *error* ,\n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nCREATE TABLE app_core.warehouses (\n    warehouse_id BIGSERIAL PRIMARY KEY,\n    tenant_id BIGINT NOT NULL REFERENCES app_core.tenants(tenant_id) ON DELETE CASCADE,\n    warehouse_code VARCHAR(32) NOT NULL,\n    warehouse_name VARCHAR(255) NOT NULL,\n    address_line_1 VARCHAR(255) NOT NULL,\n    address_line_2 VARCHAR(255),\n    city VARCHAR(120) NOT NULL,\n    region VARCHAR(120),\n    postal_code VARCHAR(32),\n    country_code CHAR(2) NOT NULL,\n    is_operational BOOLEAN NOT NULL DEFAULT TRUE,\n    geolocation POINT,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n    CONSTRAINT warehouses_code_unq UNIQUE (tenant_id, warehouse_code)\n)",
   "reduction" : {
     "status" : "REDUCED",
@@ -34,5 +34,16 @@
     "freshCheck" : "reproduced",
     "seconds" : 2222,
     "reducedAt" : "2026-12-02T23:55:17.987948Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "PostgreSQL built-in type \"point\" does not exist in Cedar",
+    "triagedAt" : "2026-12-07T15:04:44.347383Z"
+  },
+  "issue" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "status" : "NOT_FILED",
+    "updatedAt" : "2026-12-07T15:04:44.609293Z"
   }
 }

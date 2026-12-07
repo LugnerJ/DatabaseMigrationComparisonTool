@@ -22,16 +22,16 @@
     "reproducerLength" : null,
     "oracleRuns" : 2,
     "verified" : false,
-    "log" : [ "Original does not reproduce the signature: postgres ok, cedar ok, signatures [STATE_MISMATCH|pg_Sequence|VALUE_DIFF|seqmax]" ],
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 17 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
     "hardResets" : {
-      "cedar" : 0,
-      "postgres" : 0
+      "postgres" : 0,
+      "cedar" : 0
     },
     "restarts" : {
-      "cedar" : 0,
-      "postgres" : 0
+      "postgres" : 0,
+      "cedar" : 0
     },
-    "seconds" : 16,
-    "reducedAt" : "2026-12-02T22:27:05.148688Z"
+    "seconds" : 74,
+    "reducedAt" : "2026-12-07T10:13:33.584803Z"
   }
 }

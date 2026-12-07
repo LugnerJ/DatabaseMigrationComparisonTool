@@ -2,16 +2,53 @@
   "signatureId" : "state_mismatch__secondrun_privilegeenforcement__extra_rows__6566ac0f",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|secondRun:privilegeEnforcement|EXTRA_ROWS|",
-  "status" : "REGISTERED",
+  "status" : "DONE",
   "signature" : {
     "table" : "secondRun:privilegeEnforcement",
     "diffKind" : "EXTRA_ROWS",
     "columns" : [ ]
   },
   "firstMigration" : "V20261117_144921_3__.sql",
-  "firstSeen" : "2026-12-03T19:40:52.400883Z",
-  "lastSeen" : "2026-12-03T19:40:52.400883Z",
+  "firstSeen" : "2026-12-04T00:01:48.370856Z",
+  "lastSeen" : "2026-12-04T00:01:48.370856Z",
   "hitCount" : 1,
   "migrations" : [ "V20261117_144921_3__.sql" ],
-  "details" : "secondRun:privilegeEnforcement: 0 missing in Cedar, 1 extra in Cedar, 0 with different values\n  + only in Cedar:    {role_name=billing_service, table_schema=public, table_name=audit_logs, select=denied, insert=denied, update=denied, delete=denied}\n"
+  "details" : "secondRun:privilegeEnforcement: 0 missing in Cedar, 1 extra in Cedar, 0 with different values\n  + only in Cedar:    {role_name=billing_service, table_schema=public, table_name=audit_logs, select=denied, insert=denied, update=denied, delete=denied}\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 128,
+    "reproducerStatements" : 4,
+    "originalLength" : 13171,
+    "reproducerLength" : 251,
+    "oracleRuns" : 84,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 128 -> 65 statements", "c. round 1: 65 -> 4 statements", "d. statement 2: columns and constraints of CREATE TABLE 5 -> 2", "d. round 1: 363 -> 249 characters", "c. round 2: 4 -> 4 statements", "d. round 2: 249 -> 249 characters", "Verified reproducer with 4 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 1381,
+    "reducedAt" : "2026-12-04T00:24:52.128063Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB supports roles and privileges, yet its privilege-enforcement catalog reports an extra row for billing_service on audit_logs with explicit 'denied' flags, though no grant was ever made. PostgreSQL reports no such row, so this is catalog content that does not match what was created.",
+    "title" : "Privilege catalog lists extra 'denied' row for billing_service on audit_logs with no grants",
+    "summary" : "After CREATE USER billing_service and CREATE TABLE audit_logs, with no GRANT issued, CedarDB's privilege-enforcement catalog shows a row for billing_service on public.audit_logs with select/insert/update/delete all 'denied'. PostgreSQL shows no such row. The extra entry is spurious catalog state for a role that was never granted anything.",
+    "triagedAt" : "2026-12-07T17:47:23.590227Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 27,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/27",
+    "title" : "Privilege catalog lists extra 'denied' row for billing_service on audit_logs with no grants",
+    "updatedAt" : "2026-12-07T17:47:35.245645Z"
+  }
 }

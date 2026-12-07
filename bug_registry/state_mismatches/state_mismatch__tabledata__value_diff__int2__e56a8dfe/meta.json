@@ -1,0 +1,78 @@
+{
+  "signatureId" : "state_mismatch__tabledata__value_diff__int2__e56a8dfe",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|tableData|VALUE_DIFF|int2",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "tableData",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "int2" ]
+  },
+  "firstMigration" : "V20261126_123349__.sql",
+  "firstSeen" : "2026-12-04T03:43:02.865316Z",
+  "lastSeen" : "2026-12-04T03:43:02.865316Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261126_123349__.sql" ],
+  "details" : "tableData: 0 missing in Cedar, 0 extra in Cedar, 2 with different values\n  ~ [int2] in {table_schema=public, table_name=project_tasks, row_key=4, column_name=priority, int2=2}\n      int2: postgres=2, cedar=1\n  ~ [int2] in {table_schema=public, table_name=project_tasks, row_key=5, column_name=priority, int2=1}\n      int2: postgres=1, cedar=2\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 62,
+    "reproducerStatements" : 6,
+    "originalLength" : 5643,
+    "reproducerLength" : 936,
+    "oracleRuns" : 441,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 62 -> 57 statements", "c. round 1: 57 -> 13 statements", "d. statement 1: clauses of column dept_name 1 -> 0", "d. statement 1: clauses of column dept_code 2 -> 0", "d. statement 1: clauses of column created_at 1 -> 0", "d. statement 1: clauses of column is_active 1 -> 0", "d. statement 2: clauses of column username 2 -> 0", "d. statement 2: clauses of column email 2 -> 0", "d. statement 2: clauses of column dept_id 1 -> 0", "d. statement 3: clauses of column project_name 1 -> 0", "d. statement 3: clauses of column department_id 1 -> 0", "d. statement 4: columns and constraints of CREATE TABLE 9 -> 6", "d. statement 4: clauses of column project_id 1 -> 0", "d. statement 4: clauses of column assigned_to 1 -> 0", "d. statement 4: clauses of column task_title 1 -> 0", "d. round 1: 2251 -> 1915 characters", "c. round 2: 13 -> 6 statements", "d. round 2: 932 -> 932 characters", "c. round 3: 6 -> 6 statements", "d. round 3: 932 -> 932 characters", "Verified reproducer with 6 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 2627,
+    "reducedAt" : "2026-12-04T04:26:51.351760Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 6,
+    "reproducerStatements" : 5,
+    "originalLength" : 936,
+    "reproducerLength" : 736,
+    "oracleRuns" : 44,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 0,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 6 -> 5 statements", "c. round 1: 5 -> 5 statements", "d. round 1: 733 -> 733 characters", "e. call 1: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 2: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 3: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 4: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 5: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 6: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 7: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 8: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 9: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 10: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 11: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 12: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 13: rejected, does not reproduce: postgres failed at statement 4 [23505] duplicate key value violates unique constraint \"?\", cedar failed at statement 4 [23505] duplicate key value violates unique constraint \"?\", signatures []", "e. call 14: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 15: rejected, does not reproduce: postgres failed at statement 4 [23505] duplicate key value violates unique constraint \"?\", cedar failed at statement 4 [23505] duplicate key value violates unique constraint \"?\", signatures []", "e. call 16: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 17: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 18: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 19: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 20: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. stopped: used all 20 calls, smallest reproducer has 5 statements, 733 characters", "Verified reproducer with 5 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 1230,
+    "refinedAt" : "2026-12-07T11:06:26.487235Z"
+  },
+  "triage" : {
+    "verdict" : "UNSURE",
+    "source" : "llm",
+    "reason" : "The statement INSERT ... SELECT has no ORDER BY, so PostgreSQL and CedarDB may legally insert the two source rows in either order. Both outputs are valid, and the difference only swaps which SERIAL key receives which priority, so this is most likely a nondeterminism artifact in the comparison rather than a CedarDB bug. It should not be filed as a bug unless the harness is changed to compare by row content instead of serial key.",
+    "title" : "INSERT ... SELECT without ORDER BY yields a different row order than PostgreSQL",
+    "summary" : "The reproducer's final INSERT ... SELECT has no ORDER BY, so the order of inserted rows is unspecified. CedarDB and PostgreSQL produced different valid orders, which swapped the priority values of task_id 3 and 4. Compare the table without relying on SERIAL keys, or add an ORDER BY to the source query, before treating this as a defect.",
+    "triagedAt" : "2026-12-07T17:48:38.630370Z"
+  },
+  "issue" : {
+    "verdict" : "UNSURE",
+    "status" : "NOT_FILED",
+    "updatedAt" : "2026-12-07T17:48:38.693785Z"
+  }
+}

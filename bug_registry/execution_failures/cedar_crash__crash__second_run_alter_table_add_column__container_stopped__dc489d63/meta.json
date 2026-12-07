@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_crash__crash__second_run_alter_table_add_column__container_stopped__dc489d63",
+  "kind" : "CEDAR_CRASH",
+  "canonical" : "CEDAR_CRASH|CRASH|SECOND RUN: ALTER TABLE ADD COLUMN|container stopped",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "CRASH",
+    "statementType" : "SECOND RUN: ALTER TABLE ADD COLUMN",
+    "messagePattern" : "container stopped"
+  },
+  "firstMigration" : "V20261117_145715__.sql",
+  "firstSeen" : "2026-12-04T01:00:47.553265Z",
+  "lastSeen" : "2026-12-04T01:00:47.553265Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261117_145715__.sql" ],
+  "details" : "CedarDB crashed (container stopped) in the second run at Statement 356 of 589 failed [08006]: An I/O error occurred while sending to the backend.\nALTER TABLE users ADD COLUMN user_login_history_log_json TEXT\nexit code 137, killed because it ran out of memory\nLast 30 lines of the container log:\nThe error occurred during: INSERT INTO \"public\".\"projects\" (\"project_id\", \"project_name\", \"start_date\", \"end_date\", \"budget\", \"...\nConstraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/\n2026-12-04 00:59:29.964668886 UTC\tERROR:   duplicate key value violates unique constraint \"projects_pkey\"\nKey (project_id)=(1) already exists.\nThe error occurred during: INSERT INTO \"public\".\"projects\" (\"project_id\", \"project_name\", \"start_date\", \"end_date\", \"budget\", \"...\nConstraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/\n2026-12-04 00:59:30.033559053 UTC\tERROR:   duplicate key value violates unique constraint \"projects_pkey\"\nKey (project_id)=(1) already exists.\nThe error occurred during: INSERT INTO \"public\".\"projects\" (\"project_id\", \"project_name\", \"start_date\", \"end_date\", \"budget\", \"...\nConstraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/\n2026-12-04 00:59:30.125706761 UTC\tERROR:   duplicate key value violates unique constraint \"projects_pkey\"\nKey (project_id)=(1) already exists.\nThe error occurred during: INSERT INTO \"public\".\"projects\" (\"project_id\", \"project_name\", \"start_date\", \"end_date\", \"budget\", \"...\nConstraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/\n2026-12-04 00:59:30.205120511 UTC\tERROR:   duplicate key value violates unique constraint \"task_comments_pkey\"\nKey (comment_id)=(1) already exists.\nThe error occurred during: INSERT INTO \"public\".\"task_comments\" (\"comment_id\", \"task_id\", \"user_id\", \"comment_text\", \"posted_at...\nConstraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/\n2026-12-04 00:59:30.287504803 UTC\tERROR:   duplicate key value violates unique constraint \"tasks_pkey\"\nKey (task_id)=(1) already exists.\nThe error occurred during: INSERT INTO \"public\".\"tasks\" (\"task_id\", \"project_id\", \"task_title\", \"description\", \"priority\", \"due...\nConstraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/\n2026-12-04 00:59:30.313580219 UTC\tERROR:   duplicate key value violates unique constraint \"users_pkey\"\nKey (user_id)=(1) already exists.\nThe error occurred during: INSERT INTO \"public\".\"users\" (\"user_id\", \"username\", \"email\", \"full_name\", \"is_active\", \"created_at\"...\nConstraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/\n2026-12-04 00:59:59.854272386 UTC\tWARNING: fstat: No such file or directory\nfailed for '/var/lib/cedardb/data/database/db.0_1189.sample.281473443090304.temp'\n2026-12-04 01:00:09.836434460 UTC\tWARNING: fstat: No such file or directory\nfailed for '/var/lib/cedardb/data/database/db.0_1279.sample.281473468452736.temp'",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 589,
+    "reproducerStatements" : null,
+    "originalLength" : 42751,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 15 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 85,
+    "reducedAt" : "2026-12-07T10:13:38.465033Z"
+  }
+}

@@ -2,7 +2,7 @@
   "signatureId" : "cedar_crash__crash__alter_table_add_column__server_does_not_respond__b3ad60c6",
   "kind" : "CEDAR_CRASH",
   "canonical" : "CEDAR_CRASH|CRASH|ALTER TABLE ADD COLUMN|server does not respond",
-  "status" : "FLAKY",
+  "status" : "NOT_REPRODUCED",
   "signature" : {
     "sqlState" : "CRASH",
     "statementType" : "ALTER TABLE ADD COLUMN",
@@ -15,24 +15,24 @@
   "migrations" : [ "V20261126_140236__.sql" ],
   "details" : "CedarDB crashed (server does not respond) at Statement 874 of 916 failed [08006]: An I/O error occurred while sending to the backend.\nALTER TABLE employees ADD COLUMN final_headcount_budget_close_date_3 DATE\nSELECT 1 failed: Der Verbindungsversuch schlug fehl.\nLast 27 lines of the container log:\n[INFO] Setting up database directory\n[INFO] Creating superuser: postgres\n[INFO] User postgres did exist. Changing the password.\n[INFO] Checking for database: postgres\n[INFO] Database did exist.\n[INFO] Done setting up database\n\n/usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*\n\n[INFO] CedarDB init process complete.\n2026-12-01 21:04:30.542969130 UTC\tWARNING: open: No such file or directory\n/home/cedardb/.cedardb\n2026-12-01 21:04:30.545265005 UTC\tINFO:    Using 7072 MB memory: up to 7072 MB buffers (at least 1792 MB), up to 5280 MB work memory\n2026-12-01 21:04:30.608461588 UTC\tINFO:    Using 3917 MB swap space\n2026-12-01 21:04:30.723060630 UTC\tWARNING: Your storage device uses write back caching. Write durability might be delayed. See: https://cedardb.com/docs/references/writecache\n2026-12-01 21:04:30.723239130 UTC\tINFO:    You're running CEDARDB ENTERPRISE EDITION.\n2026-12-01 21:04:30.734923088 UTC\tLOG:     creating self-signed SSL config with ssl_key_file=\"/var/lib/cedardb/data/database/server.key\" ssl_cert_file=\"/var/lib/cedardb/data/database/server.crt\"\n2026-12-01 21:04:30.823973797 UTC\tLOG:     Listening on :::5432\n2026-12-01 21:04:33.247028006 UTC\tWARNING: Could not check for the latest CedarDB version.\n2026-12-01 21:04:52.993173626 UTC\tNOTICE:  table \"project_assignments\" does not exist, skipping\n2026-12-01 21:04:52.996680585 UTC\tNOTICE:  table \"tasks\" does not exist, skipping\n2026-12-01 21:04:52.998523668 UTC\tNOTICE:  table \"projects\" does not exist, skipping\n2026-12-01 21:04:52.999520251 UTC\tNOTICE:  table \"employees\" does not exist, skipping\n2026-12-01 21:04:53.001099793 UTC\tNOTICE:  table \"departments\" does not exist, skipping\n2026-12-01 21:04:53.002059501 UTC\tNOTICE:  table \"company_meta\" does not exist, skipping",
   "reduction" : {
-    "status" : "FLAKY",
+    "status" : "NOT_REPRODUCED",
     "originalStatements" : 916,
     "reproducerStatements" : null,
     "originalLength" : 66647,
     "reproducerLength" : null,
     "oracleRuns" : 2,
     "verified" : false,
-    "log" : [ "FLAKY: first run postgres ok, cedar failed at statement 366 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_CRASH|CRASH|ALTER TABLE ADD COLUMN|container stopped], second run postgres ok, cedar failed at statement 357 [08006] An I/O error occurred while sending to the backend., signatures [CEDAR_CRASH|CRASH|ALTER TABLE ADD COLUMN|server does not respond]" ],
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 17 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
     "hardResets" : {
       "postgres" : 0,
-      "cedar" : 1
+      "cedar" : 0
     },
     "restarts" : {
       "postgres" : 0,
-      "cedar" : 1
+      "cedar" : 0
     },
-    "seconds" : 293,
-    "reducedAt" : "2026-12-01T23:36:49.288449Z"
+    "seconds" : 92,
+    "reducedAt" : "2026-12-07T10:13:47.545468Z"
   },
   "issue" : {
     "status" : "GROUPED",

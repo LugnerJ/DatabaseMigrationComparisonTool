@@ -1,197 +1,156 @@
-DROP VIEW IF EXISTS product_sales_summary;
-DROP TABLE IF EXISTS user_logs;
-DROP TABLE IF EXISTS inventory;
-DROP TABLE IF EXISTS order_items;
-DROP TABLE IF EXISTS orders;
-DROP TABLE IF EXISTS products;
-DROP TABLE IF EXISTS categories;
-DROP TABLE IF EXISTS customers;
+DROP TABLE IF EXISTS employee_projects;
+DROP TABLE IF EXISTS audit_logs;
+DROP TABLE IF EXISTS financial_records;
+DROP TABLE IF EXISTS employees;
+DROP TABLE IF EXISTS projects;
+DROP TABLE IF EXISTS departments;
 
-DROP SCHEMA IF EXISTS public;
-CREATE SCHEMA public;
+DROP USER IF EXISTS app_writer_user;
+DROP USER IF EXISTS app_reader_user;
 
-DROP USER IF EXISTS migration_app_user;
-DROP USER IF EXISTS migration_read_user;
+CREATE USER app_writer_user WITH PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE USER app_reader_user WITH PASSWORD 'iAmAHighlySecure!Password!1';
 
-CREATE USER migration_app_user WITH PASSWORD 'iAmAHighlySecure!Password!1';
-CREATE USER migration_read_user WITH PASSWORD 'iAmAHighlySecure!Password!1';
-
-CREATE TABLE categories (
-    category_id SERIAL PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    description TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE departments (
+    department_id SERIAL PRIMARY KEY,
+    name VARCHAR(150) NOT NULL UNIQUE,
+    budget NUMERIC(15, 2) NOT NULL DEFAULT 100000.00,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE products (
-    product_id SERIAL PRIMARY KEY,
-    category_id INT REFERENCES categories(category_id),
-    sku VARCHAR(50) UNIQUE NOT NULL,
-    name VARCHAR(150) NOT NULL,
-    description TEXT,
-    price NUMERIC(12, 2) NOT NULL CHECK (price >= 0),
-    discount NUMERIC(5, 2) DEFAULT 0.00 CHECK (discount >= 0 AND discount <= 100),
-    is_active BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE customers (
-    customer_id SERIAL PRIMARY KEY,
+CREATE TABLE employees (
+    employee_id SERIAL PRIMARY KEY,
+    department_id INTEGER NOT NULL REFERENCES departments(department_id),
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
-    email VARCHAR(255) UNIQUE NOT NULL,
-    phone VARCHAR(50),
-    metadata JSONB,
-    loyalty_points INT DEFAULT 0,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    email VARCHAR(255) NOT NULL UNIQUE,
+    hire_date DATE NOT NULL,
+    salary NUMERIC(12, 2) NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE
 );
 
-CREATE TABLE orders (
-    order_id SERIAL PRIMARY KEY,
-    customer_id INT REFERENCES customers(customer_id),
-    order_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    status VARCHAR(50) DEFAULT 'Pending',
-    total_amount NUMERIC(12, 2) DEFAULT 0.00,
-    shipping_address TEXT NOT NULL
+CREATE TABLE projects (
+    project_id SERIAL PRIMARY KEY,
+    name VARCHAR(200) NOT NULL,
+    code VARCHAR(50) NOT NULL UNIQUE,
+    start_date DATE NOT NULL,
+    end_date DATE,
+    budget NUMERIC(15, 2) DEFAULT 0.00
 );
 
-CREATE TABLE order_items (
-    order_item_id SERIAL PRIMARY KEY,
-    order_id INT REFERENCES orders(order_id),
-    product_id INT REFERENCES products(product_id),
-    quantity INT NOT NULL CHECK (quantity > 0),
-    unit_price NUMERIC(12, 2) NOT NULL,
-    discount_applied NUMERIC(12, 2) DEFAULT 0.00
+CREATE TABLE employee_projects (
+    employee_id INTEGER NOT NULL REFERENCES employees(employee_id),
+    project_id INTEGER NOT NULL REFERENCES projects(project_id),
+    role VARCHAR(100) NOT NULL,
+    hours_allocated NUMERIC(5, 2) DEFAULT 0.00,
+    PRIMARY KEY (employee_id, project_id)
 );
 
-CREATE TABLE inventory (
-    inventory_id SERIAL PRIMARY KEY,
-    product_id INT REFERENCES products(product_id) UNIQUE,
-    quantity_in_stock INT NOT NULL DEFAULT 0 CHECK (quantity_in_stock >= 0),
-    reorder_level INT DEFAULT 10,
-    last_stocked TIMESTAMP WITH TIME ZONE
+CREATE TABLE financial_records (
+    record_id SERIAL PRIMARY KEY,
+    department_id INTEGER NOT NULL REFERENCES departments(department_id),
+    amount NUMERIC(15, 2) NOT NULL,
+    transaction_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    description TEXT,
+    balance_impact VARCHAR(20) NOT NULL
 );
 
-CREATE TABLE user_logs (
-    log_id BIGSERIAL PRIMARY KEY,
-    log_level VARCHAR(10) DEFAULT 'INFO',
-    message TEXT,
-    context JSONB,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE audit_logs (
+    log_id SERIAL PRIMARY KEY,
+    table_name VARCHAR(100) NOT NULL,
+    action VARCHAR(50) NOT NULL,
+    executed_by VARCHAR(100) NOT NULL DEFAULT CURRENT_USER,
+    executed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    payload VARCHAR(2000)
 );
+COMMIT;
 
-ALTER TABLE customers ADD COLUMN middle_name VARCHAR(100) DEFAULT NULL;
-ALTER TABLE products ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE employees ADD COLUMN middle_name VARCHAR(100) DEFAULT NULL;
+ALTER TABLE employees ADD COLUMN termination_date DATE DEFAULT NULL;
+ALTER TABLE projects ADD COLUMN priority_level VARCHAR(20) DEFAULT 'MEDIUM';
 
-INSERT INTO categories (name, description) VALUES
-('Electronics', 'Devices, gadgets, and general electronic appliances'),
-('Books', 'Physical books, e-books, and audiobooks across various genres'),
-('Apparel', 'Clothing, footwear, and accessories for all ages'),
-('Home & Garden', 'Furniture, decor, and outdoor gardening tools');
+INSERT INTO departments (name, budget) VALUES
+('Engineering Support Services', (1250000.00 + (15000.00 * 3.5))),
+('Research and Development Division', (3400000.00 - (50000.00 / 2.0))),
+('Global Sales and Marketing', ((500000.00 * 2.2) + (12000.00 * 1.5))),
+('Human Resources and Talent Acquisition', 450000.00),
+('Executive Leadership and Operations', (850000.00 + 45000.50));
 
-INSERT INTO products (category_id, sku, name, description, price, discount, is_active)
-SELECT
-    c.category_id,
-    'SKU-' || UPPER(SUBSTRING(c.name FROM 1 FOR 3)) || '-' || LPAD(CAST(s.i AS VARCHAR), 4, '0') AS sku,
-    c.name || ' Product No ' || CAST(s.i AS VARCHAR) AS name,
-    'Detailed description for ' || LOWER(c.name) || ' item ' || CAST(s.i AS VARCHAR) || ' featuring advanced specifications and reliable warranty structures.' AS description,
-    ROUND(CAST((15.50 * s.i + 4.99) AS NUMERIC), 2) AS price,
-    CASE
-        WHEN s.i % 3 = 0 THEN ROUND(CAST((s.i * 1.5) AS NUMERIC), 2)
-        ELSE 0.00
-    END AS discount,
-    CASE
-        WHEN s.i % 10 = 0 THEN FALSE
-        ELSE TRUE
-    END AS is_active
-FROM categories c
-CROSS JOIN (SELECT generate_series(1, 15) AS i) s;
+INSERT INTO employees (department_id, first_name, last_name, email, hire_date, salary, is_active)
+SELECT 
+    d.department_id,
+    'EmpFirst_' || d.department_id || '_A',
+    'EmpLast_' || d.department_id || '_B',
+    LOWER('emp_' || d.department_id || '_a.development@corporation.com'),
+    CURRENT_DATE - (INTERVAL '1 day' * (d.department_id * 120))::interval,
+    CASE 
+        WHEN d.budget > 2000000 THEN (120000.00 + (d.department_id * 1500.00))
+        WHEN d.budget > 1000000 THEN (85000.00 + (d.department_id * 1200.00))
+        ELSE (55000.00 + (d.department_id * 800.00))
+    END,
+    TRUE
+FROM departments d;
 
-INSERT INTO customers (first_name, last_name, email, phone, metadata, loyalty_points)
-SELECT
-    'User' || s.i AS first_name,
-    'Smith' || s.i AS last_name,
-    'user' || s.i || '@example-migration-domain.com' AS email,
-    '+1-555-' || LPAD(CAST(s.i AS VARCHAR), 4, '0') AS phone,
-    ('{"registration_source": "web_portal", "preferences": {"newsletter": ' || CASE WHEN s.i % 2 = 0 THEN 'true' ELSE 'false' END || ', "theme": "dark"}}')::jsonb AS metadata,
-    (s.i * 12) + 50 AS loyalty_points
-FROM (SELECT generate_series(1, 30) AS i) s;
+INSERT INTO projects (name, code, start_date, end_date, budget, priority_level) VALUES
+('Project Alpha Core Architecture', 'PROJ-ALPHA-101', CURRENT_DATE - INTERVAL '6 months', CURRENT_DATE + INTERVAL '12 months', 750000.00, 'HIGH'),
+('Project Beta Analytics Engine', 'PROJ-BETA-202', CURRENT_DATE - INTERVAL '2 months', CURRENT_DATE + INTERVAL '6 months', 450000.00, 'MEDIUM'),
+('Project Gamma Security Firewall', 'PROJ-GAMMA-303', CURRENT_DATE - INTERVAL '1 month', CURRENT_DATE + INTERVAL '18 months', 1200000.00, 'CRITICAL'),
+('Project Delta Resource Planning', 'PROJ-DELTA-404', CURRENT_DATE, CURRENT_DATE + INTERVAL '3 months', 150000.00, 'LOW');
 
-INSERT INTO orders (customer_id, order_date, status, total_amount, shipping_address)
-SELECT
-    c.customer_id,
-    CURRENT_TIMESTAMP - (s.i || ' days')::INTERVAL AS order_date,
-    CASE
-        WHEN s.i % 4 = 0 THEN 'Delivered'
-        WHEN s.i % 4 = 1 THEN 'Shipped'
-        WHEN s.i % 4 = 2 THEN 'Processing'
-        ELSE 'Pending'
-    END AS status,
-    0.00 AS total_amount,
-    s.i || ' Main Street, Suite ' || (s.i * 2) || ', Metropolis, NY 10001' AS shipping_address
-FROM customers c
-CROSS JOIN (SELECT generate_series(1, 2) AS i) s
-WHERE c.customer_id % 3 = 0;
+INSERT INTO employee_projects (employee_id, project_id, role, hours_allocated)
+SELECT 
+    e.employee_id,
+    p.project_id,
+    CASE 
+        WHEN e.salary > 100000 THEN 'Lead Enterprise Architect & Solution Coordinator'
+        WHEN e.salary > 80000 THEN 'Senior Principal Software Engineer & Deliverable Owner'
+        ELSE 'Junior Database associate & Developer support tier'
+    END,
+    CASE 
+        WHEN p.priority_level = 'CRITICAL' THEN 38.50
+        WHEN p.priority_level = 'HIGH' THEN 30.00
+        WHEN p.priority_level = 'MEDIUM' THEN 20.00
+        ELSE 10.00
+    END
+FROM employees e
+CROSS JOIN projects p
+WHERE e.is_active = TRUE AND (e.employee_id + p.project_id) % 2 = 0;
 
-INSERT INTO order_items (order_id, product_id, quantity, unit_price, discount_applied)
-SELECT
-    o.order_id,
-    p.product_id,
-    (o.order_id % 3) + 1 AS quantity,
-    p.price AS unit_price,
-    ROUND(CAST((p.price * (p.discount / 100.00)) AS NUMERIC), 2) AS discount_applied
-FROM orders o
-CROSS JOIN LATERAL (
-    SELECT product_id, price, discount
-    FROM products
-    WHERE products.is_active = TRUE
-    ORDER BY products.product_id ASC
-    LIMIT 3
-) p;
+INSERT INTO financial_records (department_id, amount, transaction_date, description, balance_impact)
+SELECT 
+    d.department_id,
+    (d.budget * (0.05 + (0.01 * d.department_id))),
+    CURRENT_TIMESTAMP - (INTERVAL '1 hour' * (d.department_id * 4)),
+    'Annual allocated operational and tooling overhead expense cycle code: ' || d.name,
+    CASE 
+        WHEN d.department_id % 2 = 0 THEN 'CREDIT_ALLOCATION'
+        ELSE 'DEBIT_EXPENDITURE'
+    END
+FROM departments d;
+COMMIT;
+INSERT INTO audit_logs (table_name, action, executed_by, executed_at, payload)
+VALUES 
+('departments', 'INITIAL_MIGRATION_INSERT', CURRENT_USER, CURRENT_TIMESTAMP, 'Executed bulk insertion inside the initial schema table definition scripts'),
+('employees', 'INITIAL_MIGRATION_INSERT', CURRENT_USER, CURRENT_TIMESTAMP, 'Successfully processed default employee profiles structured on organizational roles'),
+('projects', 'INITIAL_MIGRATION_INSERT', CURRENT_USER, CURRENT_TIMESTAMP, 'Configured software development lifecycles with strict constraint policies');
 
-UPDATE orders o
-SET total_amount = COALESCE((
-    SELECT SUM((oi.unit_price - oi.discount_applied) * oi.quantity)
-    FROM order_items oi
-    WHERE oi.order_id = o.order_id
-), 0.00);
+GRANT USAGE ON SCHEMA public TO app_writer_user;
+GRANT USAGE ON SCHEMA public TO app_reader_user;
 
-INSERT INTO inventory (product_id, quantity_in_stock, reorder_level, last_stocked)
-SELECT
-    p.product_id,
-    100 - (p.product_id % 7) * 10 AS quantity_in_stock,
-    15 AS reorder_level,
-    CURRENT_TIMESTAMP - INTERVAL '5 days' AS last_stocked
-FROM products p;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_writer_user;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO app_reader_user;
 
-INSERT INTO user_logs (log_level, message, context)
-SELECT
-    CASE
-        WHEN s.i % 5 = 0 THEN 'ERROR'
-        WHEN s.i % 3 = 0 THEN 'WARN'
-        ELSE 'INFO'
-    END AS log_level,
-    'System migration log entry number ' || s.i || ' for action context verification.' AS message,
-    ('{"triggered_by": "migration_script", "event_id": ' || (10000 + s.i) || ', "payload": {"status": "success", "duration_ms": ' || (s.i * 45) || '}}')::jsonb AS context
-FROM (SELECT generate_series(1, 20) AS i) s;
+GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO app_writer_user;
+GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO app_reader_user;
 
-CREATE VIEW product_sales_summary AS
-SELECT
-    c.name AS category_name,
-    p.name AS product_name,
-    p.sku,
-    COALESCE(SUM(oi.quantity), 0) AS total_units_sold,
-    COALESCE(SUM((oi.unit_price - oi.discount_applied) * oi.quantity), 0.00) AS total_revenue,
-    AVG(oi.unit_price) AS average_selling_price
-FROM products p
-LEFT JOIN categories c ON p.category_id = c.category_id
-LEFT JOIN order_items oi ON p.product_id = oi.product_id
-GROUP BY c.name, p.name, p.sku;
-
-GRANT USAGE ON SCHEMA public TO migration_app_user;
-GRANT USAGE ON SCHEMA public TO migration_read_user;
-
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO migration_read_user;
-
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO migration_app_user;
-GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO migration_app_user;
+UPDATE departments 
+SET budget = budget - (
+    SELECT COALESCE(SUM(fr.amount), 0.00) 
+    FROM financial_records fr 
+    WHERE fr.department_id = departments.department_id AND fr.balance_impact = 'DEBIT_EXPENDITURE'
+)
+WHERE EXISTS (
+    SELECT 1 
+    FROM financial_records fr 
+    WHERE fr.department_id = departments.department_id
+);

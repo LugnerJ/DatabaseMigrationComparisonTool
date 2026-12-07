@@ -2,7 +2,7 @@
   "signatureId" : "cedar_failure__42601__in_transaction_insert__subqueries_are_not_supported_in_the_curr__0377c20f",
   "kind" : "CEDAR_FAILURE",
   "canonical" : "CEDAR_FAILURE|42601|IN TRANSACTION: INSERT|subqueries are not supported in the current context",
-  "status" : "REGISTERED",
+  "status" : "NOT_REPRODUCED",
   "signature" : {
     "sqlState" : "42601",
     "statementType" : "IN TRANSACTION: INSERT",
@@ -10,8 +10,28 @@
   },
   "firstMigration" : "V20260625_172401__.sql",
   "firstSeen" : "2026-12-02T22:59:30.360553Z",
-  "lastSeen" : "2026-12-03T20:14:11.753145Z",
-  "hitCount" : 30,
-  "migrations" : [ "V20260625_172401__.sql", "V20260918_191151__.sql", "V20260918_191711__.sql", "V20260918_195445__.sql", "V20260923_084409__.sql", "V20260923_091825__.sql", "V20260923_092949__.sql", "V20260929_112426__.sql", "V20260929_113404__.sql", "V20260929_113208__.sql", "V20260929_114241__.sql", "V20260929_120059__.sql", "V20260929_121327__.sql", "V20260929_122124__.sql", "V20260929_122733__.sql", "V20260929_130722__.sql", "V20260929_125426__.sql", "V20260929_134231__.sql", "V20260929_135104__.sql", "V20260929_143005__.sql", "V20261001_095256__.sql", "V20261001_100902__.sql", "V20261001_102441__.sql", "V20261001_102933__.sql", "V20261001_110424__.sql", "V20261001_103530__.sql", "V20261112_154242__.sql", "V20261112_154740__.sql", "V20261112_153631__.sql", "V20261117_145240_2__.sql" ],
-  "details" : "Statement 33 of 33 failed [42601]: ERROR: subqueries are not supported in the current context\n  Detail: at:     ((SELECT user_id FROM auth.users WHERE username='alice') *error* ,(SELECT role_id FROM auth.roles WHERE role_name='admin')),\nINSERT INTO auth.user_roles (user_id, role_id) VALUES\n    ((SELECT user_id FROM auth.users WHERE username='alice'),(SELECT role_id FROM auth.roles WHERE role_name='admin')),\n    ((SELECT user_id FROM auth.users WHERE username='bob'),(SELECT role_id FROM auth.roles WHERE role_name='writer')),\n    ((SELECT user_id FROM auth.users WHERE username='carol'),(SELECT role_id FROM auth.roles WHERE role_name='reader'))"
+  "lastSeen" : "2026-12-04T09:27:30.741959Z",
+  "hitCount" : 43,
+  "migrations" : [ "V20260625_172401__.sql", "V20260918_191151__.sql", "V20260918_191711__.sql", "V20260918_195445__.sql", "V20260923_084409__.sql", "V20260923_091825__.sql", "V20260923_092949__.sql", "V20260929_112426__.sql", "V20260929_113404__.sql", "V20260929_113208__.sql", "V20260929_114241__.sql", "V20260929_120059__.sql", "V20260929_121327__.sql", "V20260929_122124__.sql", "V20260929_122733__.sql", "V20260929_130722__.sql", "V20260929_125426__.sql", "V20260929_134231__.sql", "V20260929_135104__.sql", "V20260929_143005__.sql", "V20261001_095256__.sql", "V20261001_100902__.sql", "V20261001_102441__.sql", "V20261001_102933__.sql", "V20261001_110424__.sql", "V20261001_103530__.sql", "V20261112_154242__.sql", "V20261112_154740__.sql", "V20261112_153631__.sql", "V20261117_145240_2__.sql", "V20261112_153412__.sql", "V20261112_153835__.sql", "V20261117_150712__.sql", "V20261117_153008__.sql", "V20261126_120155__.sql", "V20261126_124246_2__.sql", "V20261126_125325__.sql", "V20261126_130547__.sql", "V20261126_132855_2__.sql", "V20261126_134034__.sql", "V20261126_141708__.sql", "V20261126_141745__.sql", "V20261126_144152_2__.sql" ],
+  "details" : "Statement 33 of 33 failed [42601]: ERROR: subqueries are not supported in the current context\n  Detail: at:     ((SELECT user_id FROM auth.users WHERE username='alice') *error* ,(SELECT role_id FROM auth.roles WHERE role_name='admin')),\nINSERT INTO auth.user_roles (user_id, role_id) VALUES\n    ((SELECT user_id FROM auth.users WHERE username='alice'),(SELECT role_id FROM auth.roles WHERE role_name='admin')),\n    ((SELECT user_id FROM auth.users WHERE username='bob'),(SELECT role_id FROM auth.roles WHERE role_name='writer')),\n    ((SELECT user_id FROM auth.users WHERE username='carol'),(SELECT role_id FROM auth.roles WHERE role_name='reader'))",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 33,
+    "reproducerStatements" : null,
+    "originalLength" : 3936,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 21 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 40,
+    "reducedAt" : "2026-12-07T10:11:59.363457Z"
+  }
 }

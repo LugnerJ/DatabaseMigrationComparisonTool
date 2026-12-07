@@ -1,209 +1,244 @@
-DROP VIEW IF EXISTS employee_comprehensive_report;
-DROP TABLE IF EXISTS audit_logs;
-DROP TABLE IF EXISTS salary_history;
-DROP TABLE IF EXISTS employee_projects;
-DROP TABLE IF EXISTS employees;
-DROP TABLE IF EXISTS projects;
-DROP TABLE IF EXISTS departments;
+DROP TABLE IF EXISTS customer_reviews;
+DROP TABLE IF EXISTS payment_transactions;
+DROP TABLE IF EXISTS inventory_logs;
+DROP TABLE IF EXISTS shipments;
+DROP TABLE IF EXISTS order_items;
+DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS products;
+DROP TABLE IF EXISTS categories;
+DROP TABLE IF EXISTS customers;
 
-DROP USER IF EXISTS migration_admin_user;
-DROP USER IF EXISTS migration_read_user;
-DROP USER IF EXISTS analytics_reporter;
+DROP USER IF EXISTS app_reader;
+DROP USER IF EXISTS app_writer;
 
-CREATE USER migration_admin_user WITH PASSWORD 'iAmAHighlySecure!Password!1';
-CREATE USER migration_read_user WITH PASSWORD 'iAmAHighlySecure!Password!1';
-CREATE USER analytics_reporter WITH PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE USER app_reader WITH PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE USER app_writer WITH PASSWORD 'iAmAHighlySecure!Password!1';
 
-CREATE TABLE departments (
-    department_id SERIAL PRIMARY KEY,
-    dept_name VARCHAR(150) NOT NULL UNIQUE,
-    cost_center VARCHAR(100) NOT NULL,
-    manager_id INT,
+CREATE TABLE categories (
+    category_id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
     description TEXT,
-    metadata JSONB DEFAULT '{}'::jsonb,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT chk_cost_center CHECK (char_length(cost_center) >= 4 AND cost_center LIKE 'CC-%')
+    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
-CREATE TABLE employees (
-    employee_id SERIAL PRIMARY KEY,
-    first_name VARCHAR(100) NOT NULL,
-    last_name VARCHAR(100) NOT NULL,
-    email VARCHAR(255) UNIQUE NOT NULL,
-    phone VARCHAR(50),
-    hire_date DATE NOT NULL DEFAULT CURRENT_DATE,
-    job_title VARCHAR(100) NOT NULL,
-    salary NUMERIC(15, 2) NOT NULL,
-    bonus_percentage NUMERIC(5, 2) DEFAULT 0.00,
-    department_id INT REFERENCES departments(department_id),
-    is_active BOOLEAN DEFAULT TRUE,
-    employee_metadata JSONB,
-    CONSTRAINT chk_salary CHECK (salary > 0),
-    CONSTRAINT chk_bonus CHECK (bonus_percentage >= 0 AND bonus_percentage <= 100),
-    CONSTRAINT chk_email_format CHECK (email LIKE '%@%.%')
+CREATE TABLE customers (
+    customer_id SERIAL PRIMARY KEY,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    age INT,
+    country VARCHAR(50) NOT NULL,
+    registered_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    active BOOLEAN DEFAULT TRUE NOT NULL
 );
 
-CREATE TABLE projects (
-    project_id SERIAL PRIMARY KEY,
-    project_name VARCHAR(200) NOT NULL,
-    budget NUMERIC(20, 2) NOT NULL,
-    spent_amount NUMERIC(20, 2) DEFAULT 0.00,
-    start_date DATE NOT NULL,
-    end_date DATE,
-    status VARCHAR(50) DEFAULT 'PLANNING',
-    project_details JSONB,
-    CONSTRAINT chk_budget CHECK (budget >= 0),
-    CONSTRAINT chk_dates CHECK (end_date IS NULL OR end_date >= start_date),
-    CONSTRAINT chk_status CHECK (status IN ('PLANNING', 'ACTIVE', 'ON_HOLD', 'COMPLETED', 'CANCELLED'))
+CREATE TABLE products (
+    product_id SERIAL PRIMARY KEY,
+    category_id INT NOT NULL,
+    name VARCHAR(150) NOT NULL,
+    price NUMERIC(12, 2) NOT NULL,
+    stock INT NOT NULL DEFAULT 0,
+    sku VARCHAR(50) UNIQUE NOT NULL,
+    details JSONB,
+    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
-CREATE TABLE employee_projects (
-    employee_id INT REFERENCES employees(employee_id),
-    project_id INT REFERENCES projects(project_id),
-    role_assigned VARCHAR(100) NOT NULL,
-    allocation_percentage NUMERIC(5, 2) DEFAULT 100.00,
-    assigned_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (employee_id, project_id),
-    CONSTRAINT chk_allocation CHECK (allocation_percentage > 0 AND allocation_percentage <= 100.00)
+CREATE TABLE orders (
+    order_id SERIAL PRIMARY KEY,
+    customer_id INT NOT NULL,
+    order_date TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    total_amount NUMERIC(12, 2) NOT NULL,
+    status VARCHAR(30) DEFAULT 'Pending' NOT NULL
 );
 
-CREATE TABLE salary_history (
-    history_id SERIAL PRIMARY KEY,
-    employee_id INT REFERENCES employees(employee_id),
-    previous_salary NUMERIC(15, 2) NOT NULL,
-    new_salary NUMERIC(15, 2) NOT NULL,
-    change_reason TEXT,
-    approved_by INT REFERENCES employees(employee_id),
-    effective_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT chk_salary_diff CHECK (new_salary <> previous_salary)
+CREATE TABLE order_items (
+    order_item_id SERIAL PRIMARY KEY,
+    order_id INT NOT NULL,
+    product_id INT NOT NULL,
+    quantity INT NOT NULL,
+    unit_price NUMERIC(12, 2) NOT NULL
 );
 
-CREATE TABLE audit_logs (
-    log_id BIGSERIAL PRIMARY KEY,
-    table_name VARCHAR(100) NOT NULL,
-    action_type VARCHAR(50) NOT NULL,
-    record_id INT NOT NULL,
-    performed_by VARCHAR(100) DEFAULT CURRENT_USER,
-    old_data JSONB,
-    new_data JSONB,
-    executed_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE shipments (
+    shipment_id SERIAL PRIMARY KEY,
+    order_id INT NOT NULL,
+    carrier VARCHAR(50) NOT NULL,
+    tracking_number VARCHAR(100) UNIQUE NOT NULL,
+    status VARCHAR(30) NOT NULL,
+    shipped_at TIMESTAMP WITHOUT TIME ZONE
 );
 
-CREATE VIEW employee_comprehensive_report AS
-WITH project_summary AS (
-    SELECT
-        ep.employee_id,
-        COUNT(ep.project_id) AS total_projects,
-        SUM(p.budget * (ep.allocation_percentage / 100.0)) AS total_allocated_budget,
-        ARRAY_TO_STRING(ARRAY_AGG(p.project_name), ', ') AS assigned_projects
-    FROM employee_projects ep
-    JOIN projects p ON ep.project_id = p.project_id
-    GROUP BY ep.employee_id
-),
-salary_progression AS (
-    SELECT
-        employee_id,
-        COUNT(history_id) AS salary_changes_count,
-        AVG(new_salary - previous_salary) AS average_raise,
-        MAX(new_salary) - MIN(previous_salary) AS total_lifetime_raise
-    FROM salary_history
-    GROUP BY employee_id
-)
-SELECT
-    e.employee_id,
-    e.first_name,
-    e.last_name,
-    e.first_name || ' ' || e.last_name AS full_name,
-    e.email,
-    e.job_title,
-    e.salary,
-    e.bonus_percentage,
-    (e.salary * (1 + (e.bonus_percentage / 100.0))) AS total_compensation,
-    d.dept_name AS department_name,
-    d.cost_center AS department_cost_center,
-    COALESCE(ps.total_projects, 0) AS total_projects_assigned,
-    COALESCE(ps.total_allocated_budget, 0.00) AS total_allocated_budget,
-    COALESCE(ps.assigned_projects, 'None') AS assigned_projects,
-    COALESCE(sp.salary_changes_count, 0) AS salary_changes_count,
-    COALESCE(sp.average_raise, 0.00) AS average_raise,
-    COALESCE(sp.total_lifetime_raise, 0.00) AS total_lifetime_raise,
-    CASE
-        WHEN e.salary > 120000 THEN 'Tier 1 (High)'
-        WHEN e.salary > 80000 THEN 'Tier 2 (Mid-High)'
-        WHEN e.salary > 50000 THEN 'Tier 3 (Mid)'
-        ELSE 'Tier 4 (Entry)'
-    END AS salary_tier,
-    CASE
-        WHEN COALESCE(ps.total_projects, 0) >= 3 THEN 'Over-allocated'
-        WHEN COALESCE(ps.total_projects, 0) = 0 THEN 'Under-allocated'
-        ELSE 'Optimal'
-    END AS allocation_status,
-    e.employee_metadata->>'skills' AS recorded_skills,
-    e.employee_metadata->'emergency_contact'->>'name' AS emergency_contact_name
-FROM employees e
-LEFT JOIN departments d ON e.department_id = d.department_id
-LEFT JOIN project_summary ps ON e.employee_id = ps.employee_id
-LEFT JOIN salary_progression sp ON e.employee_id = sp.employee_id;
+CREATE TABLE inventory_logs (
+    log_id SERIAL PRIMARY KEY,
+    product_id INT NOT NULL,
+    change_amount INT NOT NULL,
+    reason VARCHAR(255) NOT NULL,
+    logged_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
 
-INSERT INTO departments (dept_name, cost_center, description, metadata) VALUES
-('Executive Office', 'CC-1000', 'Top level executive management', '{"tier": "Tier-1", "level": "Corporate"}'::jsonb),
-('Software Engineering', 'CC-2000', 'Core product design and development', '{"tier": "Tier-2", "level": "Operational"}'::jsonb),
-('Data & Analytics', 'CC-2100', 'Business intelligence, data science, and analytics infrastructure', '{"tier": "Tier-2", "level": "Operational"}'::jsonb),
-('Human Resources', 'CC-3000', 'Talent acquisition, retention, and employee relations', '{"tier": "Tier-3", "level": "Support"}'::jsonb),
-('Marketing', 'CC-4000', 'Brand awareness, growth, and digital advertising campaigns', '{"tier": "Tier-3", "level": "Support"}'::jsonb);
+CREATE TABLE payment_transactions (
+    transaction_id SERIAL PRIMARY KEY,
+    order_id INT NOT NULL,
+    amount NUMERIC(12, 2) NOT NULL,
+    payment_method VARCHAR(50) NOT NULL,
+    status VARCHAR(30) NOT NULL,
+    transaction_date TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
 
-INSERT INTO employees (first_name, last_name, email, phone, hire_date, job_title, salary, bonus_percentage, department_id, employee_metadata) VALUES
-('Alice', 'Smith', 'alice.smith@corporate.com', '555-0101', '2019-03-15', 'Chief Executive Officer', 245000.00, 15.00, 1, '{"skills": ["Leadership", "Strategy", "Public Relations"], "emergency_contact": {"name": "Bob Smith", "relation": "Spouse"}}'::jsonb),
-('Charlie', 'Brown', 'charlie.brown@corporate.com', '555-0102', '2020-06-10', 'VP of Engineering', 185000.00, 12.50, 2, '{"skills": ["System Design", "Agile", "Resource Allocation"], "emergency_contact": {"name": "Lucy Brown", "relation": "Spouse"}}'::jsonb),
-('David', 'Miller', 'david.miller@corporate.com', '555-0103', '2021-01-15', 'Principal Data Scientist', 155000.00, 10.00, 3, '{"skills": ["Python", "SQL", "Machine Learning"], "emergency_contact": {"name": "Sarah Miller", "relation": "Sibling"}}'::jsonb),
-('Emma', 'Wilson', 'emma.wilson@corporate.com', '555-0104', '2021-11-01', 'HR Director', 110000.00, 5.00, 4, '{"skills": ["Conflict Resolution", "HRIS", "Compensation Analysis"], "emergency_contact": {"name": "John Wilson", "relation": "Parent"}}'::jsonb),
-('Fiona', 'Gallagher', 'fiona.gallagher@corporate.com', '555-0105', '2022-04-12', 'Senior Marketing Specialist', 92000.00, 8.00, 5, '{"skills": ["SEO", "Google Analytics", "Content Strategy"], "emergency_contact": {"name": "Liam Gallagher", "relation": "Brother"}}'::jsonb),
-('George', 'Clooney', 'george.clooney@corporate.com', '555-0106', '2022-09-01', 'Senior Developer', 135000.00, 10.00, 2, '{"skills": ["PostgreSQL", "Go", "Kubernetes"], "emergency_contact": {"name": "Amal Clooney", "relation": "Spouse"}}'::jsonb),
-('Hannah', 'Abbott', 'hannah.abbott@corporate.com', '555-0107', '2023-01-10', 'Data Engineer', 105000.00, 7.50, 3, '{"skills": ["SQL", "dbt", "Airflow", "Snowflake"], "emergency_contact": {"name": "Neville Abbott", "relation": "Spouse"}}'::jsonb);
+CREATE TABLE customer_reviews (
+    review_id SERIAL PRIMARY KEY,
+    customer_id INT NOT NULL,
+    product_id INT NOT NULL,
+    rating INT NOT NULL,
+    review_text TEXT,
+    submitted_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+commit;
+ALTER TABLE products ADD CONSTRAINT fk_products_categories FOREIGN KEY (category_id) REFERENCES categories (category_id);
+ALTER TABLE orders ADD CONSTRAINT fk_orders_customers FOREIGN KEY (customer_id) REFERENCES customers (customer_id);
+ALTER TABLE order_items ADD CONSTRAINT fk_order_items_orders FOREIGN KEY (order_id) REFERENCES orders (order_id);
+ALTER TABLE order_items ADD CONSTRAINT fk_order_items_products FOREIGN KEY (product_id) REFERENCES products (product_id);
+ALTER TABLE shipments ADD CONSTRAINT fk_shipments_orders FOREIGN KEY (order_id) REFERENCES orders (order_id);
+ALTER TABLE inventory_logs ADD CONSTRAINT fk_inventory_logs_products FOREIGN KEY (product_id) REFERENCES products (product_id);
+ALTER TABLE payment_transactions ADD CONSTRAINT fk_payment_transactions_orders FOREIGN KEY (order_id) REFERENCES orders (order_id);
+ALTER TABLE customer_reviews ADD CONSTRAINT fk_customer_reviews_customers FOREIGN KEY (customer_id) REFERENCES customers (customer_id);
+ALTER TABLE customer_reviews ADD CONSTRAINT fk_customer_reviews_products FOREIGN KEY (product_id) REFERENCES products (product_id);
 
-UPDATE departments SET manager_id = 1 WHERE department_id = 1;
-UPDATE departments SET manager_id = 2 WHERE department_id = 2;
-UPDATE departments SET manager_id = 3 WHERE department_id = 3;
-UPDATE departments SET manager_id = 4 WHERE department_id = 4;
-UPDATE departments SET manager_id = 5 WHERE department_id = 5;
+GRANT SELECT ON categories TO app_reader;
+GRANT SELECT ON customers TO app_reader;
+GRANT SELECT ON products TO app_reader;
+GRANT SELECT ON orders TO app_reader;
+GRANT SELECT ON order_items TO app_reader;
+GRANT SELECT ON shipments TO app_reader;
+GRANT SELECT ON inventory_logs TO app_reader;
+GRANT SELECT ON payment_transactions TO app_reader;
+GRANT SELECT ON customer_reviews TO app_reader;
 
-INSERT INTO projects (project_name, budget, spent_amount, start_date, end_date, status, project_details) VALUES
-('Data Warehouse Modernization', 350000.00, 120000.00, '2023-02-01', '2024-06-30', 'ACTIVE', '{"vendor": "Snowflake Inc", "infrastructure": "AWS"}'::jsonb),
-('Core API Rewrite', 180000.00, 45000.00, '2023-08-15', '2024-04-15', 'ACTIVE', '{"language": "Go", "architecture": "Microservices"}'::jsonb),
-('HR Portal Integration', 75000.00, 75000.00, '2022-10-01', '2023-05-30', 'COMPLETED', '{"software": "Workday", "consultant": "Deloitte"}'::jsonb),
-('Global Branding Campaign 2024', 500000.00, 0.00, '2024-01-10', '2024-12-31', 'PLANNING', '{"agencies": ["Ogilvy", "WPP"], "channels": ["Digital", "Out-of-Home"]}'::jsonb);
+GRANT SELECT, INSERT, UPDATE, DELETE ON categories TO app_writer;
+GRANT SELECT, INSERT, UPDATE, DELETE ON customers TO app_writer;
+GRANT SELECT, INSERT, UPDATE, DELETE ON products TO app_writer;
+GRANT SELECT, INSERT, UPDATE, DELETE ON orders TO app_writer;
+GRANT SELECT, INSERT, UPDATE, DELETE ON order_items TO app_writer;
+GRANT SELECT, INSERT, UPDATE, DELETE ON shipments TO app_writer;
+GRANT SELECT, INSERT, UPDATE, DELETE ON inventory_logs TO app_writer;
+GRANT SELECT, INSERT, UPDATE, DELETE ON payment_transactions TO app_writer;
+GRANT SELECT, INSERT, UPDATE, DELETE ON customer_reviews TO app_writer;
 
-INSERT INTO employee_projects (employee_id, project_id, role_assigned, allocation_percentage) VALUES
-(3, 1, 'Project Lead / Lead Architect', 60.00),
-(7, 1, 'Data Engineer / Pipeline Developer', 100.00),
-(6, 2, 'Senior Backend Engineer', 80.00),
-(2, 2, 'Executive Sponsor / Technical Oversight', 20.00),
-(4, 3, 'Business Sponsor / Coordinator', 30.00),
-(5, 4, 'Marketing Lead / Coordinator', 100.00);
+INSERT INTO categories (name, description)
+SELECT 
+    'Category_' || i AS name,
+    'This is a long descriptive column details for category number ' || i || ' generated dynamically via SQL routines.' AS description
+FROM generate_series(1, 15) i;
 
-INSERT INTO salary_history (employee_id, previous_salary, new_salary, change_reason, approved_by) VALUES
-(1, 220000.00, 245000.00, 'Annual Performance Review & Equity Adjustment', 1),
-(2, 170000.00, 185000.00, 'Market Adjustment & Scope Increase', 1),
-(3, 140000.00, 155000.00, 'Promotion to Principal Data Scientist', 2),
-(6, 125000.00, 135000.00, 'Annual Raise', 2);
+INSERT INTO customers (first_name, last_name, email, age, country, active)
+SELECT 
+    'First_' || i AS first_name,
+    'Last_' || i AS last_name,
+    'user_' || i || '@complex-migration-domain.org' AS email,
+    (20 + (i * 7) % 55) AS age,
+    CASE 
+        WHEN i % 5 = 0 THEN 'Germany'
+        WHEN i % 5 = 1 THEN 'United States'
+        WHEN i % 5 = 2 THEN 'Canada'
+        WHEN i % 5 = 3 THEN 'United Kingdom'
+        ELSE 'France'
+    END AS country,
+    CASE WHEN i % 13 = 0 THEN FALSE ELSE TRUE END AS active
+FROM generate_series(1, 100) i;
 
-INSERT INTO audit_logs (table_name, action_type, record_id, performed_by, old_data, new_data) VALUES
-('employees', 'INSERT', 1, 'migration_admin_user', NULL, '{"first_name": "Alice", "last_name": "Smith", "salary": 245000.00}'::jsonb),
-('employees', 'INSERT', 2, 'migration_admin_user', NULL, '{"first_name": "Charlie", "last_name": "Brown", "salary": 185000.00}'::jsonb),
-('salary_history', 'INSERT', 1, 'migration_admin_user', NULL, '{"employee_id": 1, "previous_salary": 220000.00, "new_salary": 245000.00}'::jsonb);
+INSERT INTO products (category_id, name, price, stock, sku, details)
+SELECT 
+    ((i % 15) + 1) AS category_id,
+    'Product_Name_' || i AS name,
+    ROUND((10.50 + (i * 12.34) - (i * 2.50))::numeric % 1500.00 + 5.00, 2) AS price,
+    (5 + (i * 13) % 250) AS stock,
+    'SKU-' || UPPER(SUBSTRING(MD5(i::text) FROM 1 FOR 8)) || '-' || i AS sku,
+    ('{"weight_grams": ' || (100 + (i * 45) % 5000) || ', "dimensions": {"width": ' || (5 + (i * 2) % 30) || ', "height": ' || (10 + (i * 3) % 40) || '}, "batch_id": ' || i || '}')::jsonb AS details
+FROM generate_series(1, 150) i;
 
-REVOKE ALL ON SCHEMA public FROM PUBLIC;
-GRANT USAGE ON SCHEMA public TO PUBLIC;
+INSERT INTO orders (customer_id, order_date, total_amount, status)
+SELECT 
+    ((i * 7) % 100) + 1 AS customer_id,
+    CURRENT_TIMESTAMP - (i || ' hours')::INTERVAL AS order_date,
+    0.00 AS total_amount,
+    CASE 
+        WHEN i % 7 = 0 THEN 'Pending'
+        WHEN i % 7 = 1 THEN 'Processing'
+        WHEN i % 7 = 2 THEN 'Shipped'
+        WHEN i % 7 = 3 THEN 'Delivered'
+        WHEN i % 7 = 4 THEN 'Cancelled'
+        ELSE 'Completed'
+    END AS status
+FROM generate_series(1, 120) i;
+commit;
+INSERT INTO order_items (order_id, product_id, quantity, unit_price)
+SELECT 
+    o.order_id,
+    p.product_id,
+    ((o.order_id * p.product_id) % 5) + 1 AS quantity,
+    p.price AS unit_price
+FROM orders o
+JOIN products p ON p.product_id = (((o.order_id * 17) % 150) + 1)
+LIMIT 200;
 
-GRANT ALL PRIVILEGES ON SCHEMA public TO migration_admin_user;
-GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO migration_admin_user;
-GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO migration_admin_user;
+UPDATE orders o
+SET total_amount = COALESCE((
+    SELECT SUM(oi.quantity * oi.unit_price) 
+    FROM order_items oi 
+    WHERE oi.order_id = o.order_id
+), 0.00);
 
-GRANT USAGE ON SCHEMA public TO migration_read_user;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO migration_read_user;
+INSERT INTO shipments (order_id, carrier, tracking_number, status, shipped_at)
+SELECT 
+    order_id,
+    CASE 
+        WHEN order_id % 3 = 0 THEN 'DHL Express'
+        WHEN order_id % 3 = 1 THEN 'FedEx Global'
+        ELSE 'UPS Overnight'
+    END AS carrier,
+    'TRK-' || UPPER(SUBSTRING(MD5((order_id * 99)::text) FROM 1 FOR 12)) AS tracking_number,
+    'In-Transit' AS status,
+    order_date + (12 || ' hours')::INTERVAL AS shipped_at
+FROM orders
+WHERE status IN ('Shipped', 'Delivered', 'Completed');
 
-GRANT USAGE ON SCHEMA public TO analytics_reporter;
-GRANT SELECT ON TABLE employee_comprehensive_report TO analytics_reporter;
-GRANT SELECT ON TABLE projects TO analytics_reporter;
-GRANT SELECT ON TABLE employee_projects TO analytics_reporter;
+INSERT INTO inventory_logs (product_id, change_amount, reason)
+SELECT 
+    product_id,
+    -5 AS change_amount,
+    'Deduction due to complex migration test scenario for product ID ' || product_id AS reason
+FROM products
+WHERE stock > 10
+LIMIT 50;
+
+INSERT INTO payment_transactions (order_id, amount, payment_method, status)
+SELECT 
+    order_id,
+    total_amount,
+    CASE 
+        WHEN order_id % 4 = 0 THEN 'Credit Card'
+        WHEN order_id % 4 = 1 THEN 'PayPal'
+        WHEN order_id % 4 = 2 THEN 'Bank Transfer'
+        ELSE 'Apple Pay'
+    END AS payment_method,
+    CASE 
+        WHEN status = 'Cancelled' THEN 'Refunded'
+        WHEN status = 'Pending' THEN 'Authorized'
+        ELSE 'Captured'
+    END AS status
+FROM orders;
+commit;
+INSERT INTO customer_reviews (customer_id, product_id, rating, review_text)
+SELECT 
+    customer_id,
+    ((order_id * 3) % 150) + 1 AS product_id,
+    ((order_id % 5) + 1) AS rating,
+    'The product was corresponding to quality score ' || ((order_id % 5) + 1) || '. Dynamic review details included.' AS review_text
+FROM orders
+WHERE status = 'Completed' OR status = 'Delivered';
+
+SELECT 
+    'Migration Completed Successfully!' AS status,
+    (SELECT COUNT(*) FROM customers) AS customer_count,
+    (SELECT COUNT(*) FROM products) AS product_count,
+    (SELECT COUNT(*) FROM orders) AS order_count;

@@ -9,10 +9,10 @@
     "messagePattern" : "cannot add column to table \"?\" because other objects depend on it"
   },
   "firstMigration" : "V20260820_182531__.sql",
-  "firstSeen" : "2026-12-03T14:55:30.013829Z",
-  "lastSeen" : "2026-12-03T20:15:02.397348Z",
-  "hitCount" : 7,
-  "migrations" : [ "V20260820_182531__.sql", "V20260923_093135__.sql", "V20260929_120549__.sql", "V20260929_130303__.sql", "V20260929_134932__.sql", "V20260929_140431__.sql", "V20261117_145314__.sql" ],
+  "firstSeen" : "2026-12-03T21:29:23.281058Z",
+  "lastSeen" : "2026-12-04T09:03:16.740682Z",
+  "hitCount" : 13,
+  "migrations" : [ "V20260820_182531__.sql", "V20260923_093135__.sql", "V20260929_120549__.sql", "V20260929_130303__.sql", "V20260929_134932__.sql", "V20260929_140431__.sql", "V20261117_145314__.sql", "V20261117_153033__.sql", "V20261126_115948_2__.sql", "V20261126_123740__.sql", "V20261126_125414_2__.sql", "V20261126_142955_2__.sql", "V20261126_143135__.sql" ],
   "details" : "Statement 59 of 81 failed [2BP01]: ERROR: cannot add column to table \"employees\" because other objects depend on it\n  Detail: active_employee_overview depends on it\nhigh_salary_employees depends on it\nThe error occurred during: ALTER TABLE employees ADD COLUMN workspace_desk_number VARCHAR(20);\n  Hinweis: Use DROP ... CASCADE to drop the dependent objects too.\nALTER TABLE employees ADD COLUMN workspace_desk_number VARCHAR(20)",
   "reduction" : {
     "status" : "REDUCED",
@@ -24,15 +24,58 @@
     "verified" : true,
     "log" : [ "b. cut after bug statement: 81 -> 59 statements", "c. round 1: 59 -> 4 statements", "d. statement 1: columns and constraints of CREATE TABLE 8 -> 4", "d. statement 1: clauses of column department_name 1 -> 0", "d. statement 1: clauses of column is_active 1 -> 0", "d. statement 2: columns and constraints of CREATE TABLE 13 -> 7", "d. statement 2: clauses of column employee_id 1 -> 0", "d. statement 2: clauses of column department_id 1 -> 0", "d. statement 2: clauses of column first_name 1 -> 0", "d. statement 2: clauses of column last_name 1 -> 0", "d. statement 2: clauses of column email 2 -> 0", "d. statement 2: clauses of column salary 1 -> 0", "d. statement 2: clauses of column job_title 1 -> 0", "d. round 1: 1298 -> 738 characters", "c. round 2: 4 -> 4 statements", "d. statement 1: clauses of column department_id 1 -> 0", "d. round 2: 738 -> 726 characters", "c. round 3: 4 -> 4 statements", "d. round 3: 726 -> 726 characters", "Verified reproducer with 4 statements" ],
     "hardResets" : {
-      "postgres" : 0,
-      "cedar" : 11
+      "cedar" : 8,
+      "postgres" : 0
     },
     "restarts" : {
-      "postgres" : 0,
-      "cedar" : 0
+      "cedar" : 0,
+      "postgres" : 0
     },
     "freshCheck" : "reproduced",
-    "seconds" : 6545,
-    "reducedAt" : "2026-12-03T16:44:38.689595Z"
+    "seconds" : 7683,
+    "reducedAt" : "2026-12-03T23:37:31.982084Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 4,
+    "reproducerStatements" : 3,
+    "originalLength" : 728,
+    "reproducerLength" : 73,
+    "oracleRuns" : 36,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 2,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 4 -> 4 statements", "c. round 1: 4 -> 4 statements", "d. round 1: 726 -> 726 characters", "c. round 1: 3 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 1 -> 0", "d. round 1: 86 -> 81 characters", "c. round 2: 3 -> 3 statements", "d. round 2: 81 -> 81 characters", "e. call 1: new smallest reproducer, 4 -> 3 statements, 726 -> 81 characters", "e. call 2: rejected, not smaller (81 characters vs. 81)", "c. round 1: 3 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 1 -> 0", "d. round 1: 77 -> 72 characters", "c. round 2: 3 -> 3 statements", "d. round 2: 72 -> 72 characters", "e. call 3: new smallest reproducer, 3 -> 3 statements, 81 -> 72 characters", "e. call 4: rejected, not smaller (72 characters vs. 72)", "e. call 5: rejected, not smaller (72 characters vs. 72)", "e. call 6: rejected, not smaller (72 characters vs. 72)", "e. call 7: rejected, not smaller (72 characters vs. 72)", "e. call 8: rejected, not smaller (72 characters vs. 72)", "e. call 9: rejected, not smaller (72 characters vs. 72)", "e. call 10: rejected, not smaller (72 characters vs. 72)", "e. call 11: rejected, not smaller (72 characters vs. 72)", "e. call 12: rejected, not smaller (72 characters vs. 72)", "e. call 13: rejected, not smaller (72 characters vs. 72)", "e. call 14: rejected, not smaller (72 characters vs. 72)", "e. call 15: rejected, not smaller (72 characters vs. 72)", "e. call 16: rejected, not smaller (72 characters vs. 72)", "e. call 17: rejected, not smaller (72 characters vs. 72)", "e. call 18: rejected, not smaller (72 characters vs. 72)", "e. call 19: rejected, not smaller (72 characters vs. 72)", "e. call 20: rejected, not smaller (72 characters vs. 72)", "e. stopped: used all 20 calls, smallest reproducer has 3 statements, 72 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 1319,
+    "refinedAt" : "2026-12-07T10:40:21.168543Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "PostgreSQL allows ADD COLUMN on a table that a view depends on, since adding a column does not break existing views. CedarDB raises a dependency error (2BP01) for a feature it supports, so this is a spurious dependency check rather than a deliberate limitation.",
+    "title" : "ALTER TABLE ADD COLUMN fails with 2BP01 when a view depends on the table",
+    "summary" : "Adding a column to a table that a view selects from is rejected with 'cannot add column ... because other objects depend on it', but PostgreSQL 16 accepts the statement. Adding a column does not invalidate an existing view, so the dependency check should not fire here.",
+    "triagedAt" : "2026-12-07T17:47:30.153035Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 3,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/3",
+    "title" : "ALTER TABLE ADD COLUMN fails with 2BP01 when a view depends on the table",
+    "updatedAt" : "2026-12-07T17:49:16.770038Z"
   }
 }

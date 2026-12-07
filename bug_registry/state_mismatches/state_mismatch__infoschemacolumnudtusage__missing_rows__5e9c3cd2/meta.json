@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__infoschemacolumnudtusage__missing_rows__5e9c3cd2",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|infoSchemaColumnUdtUsage|MISSING_ROWS|",
-  "status" : "FLAKY",
+  "status" : "NOT_REPRODUCED",
   "signature" : {
     "table" : "infoSchemaColumnUdtUsage",
     "diffKind" : "MISSING_ROWS",
@@ -15,14 +15,14 @@
   "migrations" : [ "V20261126_133032_2__.sql", "V20261126_134136__.sql", "V20261126_141602__.sql", "V20261126_142442__.sql" ],
   "details" : "infoSchemaColumnUdtUsage: 56 missing in Cedar, 0 extra in Cedar, 0 with different values\n  - only in Postgres: {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_accessibility_engineering_management_planning_science_off}\n  - only in Postgres: {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_artificial_intelligence_engineering_management_planning_s}\n  - only in Postgres: {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_circular_economy_science_management_planning_science_offi}\n  - only in Postgres: {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_compatibility_engineering_management_planning_science_off}\n  - only in Postgres: {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_compliance_engineering_management_planning_science_office}\n  - only in Postgres: {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_configurability_engineering_management_planning_science_o}\n  - only in Postgres: {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_corporate_communications_strategy_management_planning_sci}\n  - only in Postgres: {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_customer_experience_research_management_planning_science_}\n  - only in Postgres: {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_customer_insights_strategy_management_planning_science_of}\n  - only in Postgres: {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_data_privacy_engineering_management_planning_science_offi}\n  - only in Postgres: ... 46 more\n",
   "reduction" : {
-    "status" : "FLAKY",
+    "status" : "NOT_REPRODUCED",
     "originalStatements" : 795,
     "reproducerStatements" : null,
     "originalLength" : 62521,
     "reproducerLength" : null,
     "oracleRuns" : 2,
     "verified" : false,
-    "log" : [ "FLAKY: first run postgres ok, cedar failed at statement 518 [57014] canceled, signatures [CEDAR_FAILURE|57014|ALTER TABLE ADD COLUMN|canceled], second run postgres ok, cedar failed at statement 423 [57014] canceled, signatures [CEDAR_FAILURE|57014|ALTER TABLE ADD COLUMN|canceled]" ],
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 15 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
     "hardResets" : {
       "postgres" : 0,
       "cedar" : 0
@@ -31,8 +31,8 @@
       "postgres" : 0,
       "cedar" : 0
     },
-    "seconds" : 354,
-    "reducedAt" : "2026-12-01T23:38:06.976339Z"
+    "seconds" : 61,
+    "reducedAt" : "2026-12-07T10:12:22.684575Z"
   },
   "issue" : {
     "status" : "GROUPED",

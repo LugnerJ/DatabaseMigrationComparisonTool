@@ -872,11 +872,12 @@ class MigrationCompatibilityTest {
             }
         }
         BugEvidence evidence = related.isEmpty() ? own : own.withDiff(Stream.concat(Stream.of(own), related.stream())
-                .map(each -> "[" + each.canonical() + "]\n" + each.diff().strip())
+                .map(each -> "[" + each.canonical() + "]\n" + describeDifference(each))
                 .collect(Collectors.joining("\n\n")));
 
         Triage triage = BUG_REGISTRY.triage(directory);
-        if (triage == null || (!triage.isManual() && Boolean.getBoolean("bugRegistry.retriage"))) {
+        if (triage == null || triage.isLlmFailure()
+                || (!triage.isManual() && Boolean.getBoolean("bugRegistry.retriage"))) {
             triage = newTriage().triage(evidence);
             BUG_REGISTRY.storeTriage(directory, triage);
         }
@@ -1099,6 +1100,15 @@ class MigrationCompatibilityTest {
     }
 
     /** Rules plus the configured LLM, unless {@code -DbugRegistry.triageLlm=false} or the LLM can't be created. */
+    /** The catalog diff of a state mismatch, or the error and statement of a failure (which has no diff). */
+    private static String describeDifference(BugEvidence evidence) {
+        if (evidence.diff() != null) {
+            return evidence.diff().strip();
+        }
+        String error = "[" + evidence.sqlState() + "] " + evidence.errorFirstLine();
+        return evidence.failedStatement() == null ? error : error + "\nin: " + evidence.failedStatement().strip();
+    }
+
     private static BugTriage newTriage() {
         if ("false".equalsIgnoreCase(System.getProperty("bugRegistry.triageLlm"))) {
             return new BugTriage(KNOWN_LIMITATIONS, null, null);

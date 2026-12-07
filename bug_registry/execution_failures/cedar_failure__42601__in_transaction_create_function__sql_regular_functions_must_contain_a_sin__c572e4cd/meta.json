@@ -9,10 +9,10 @@
     "messagePattern" : "SQL regular functions must contain a single scalar select expression"
   },
   "firstMigration" : "V20260820_152052__.sql",
-  "firstSeen" : "2026-12-03T14:26:01.948444Z",
-  "lastSeen" : "2026-12-03T14:26:01.948444Z",
-  "hitCount" : 1,
-  "migrations" : [ "V20260820_152052__.sql" ],
+  "firstSeen" : "2026-12-03T21:11:53.830541Z",
+  "lastSeen" : "2026-12-04T07:58:50.499750Z",
+  "hitCount" : 4,
+  "migrations" : [ "V20260820_152052__.sql", "V20260820_153605__.sql", "V20261112_153949__.sql", "V20261126_140544_2__.sql" ],
   "details" : "Statement 47 of 100 failed [42601]: ERROR: SQL regular functions must contain a single scalar select expression\n  Detail: The error occurred during: CREATE OR REPLACE FUNCTION calculate_order_total(input_order_id bigint)\nRETURNS numeric\nLANGUAGE SQL...\nCREATE OR REPLACE FUNCTION calculate_order_total(input_order_id bigint)\nRETURNS numeric\nLANGUAGE SQL\nSTABLE\nRETURNS NULL ON NULL INPUT\nAS $function$\n    SELECT COALESCE(\n        SUM(\n            (\n                (oi.quantity::numeric * oi.unit_price)\n                - oi.discount_amount\n                + oi.tax_amount\n            )\n        ),\n        0.00\n    )::numeric(16,2)\n    FROM order_items AS oi\n    WHERE oi.order_id = input_order_id\n$function$",
   "reduction" : {
     "status" : "REDUCED",
@@ -24,15 +24,55 @@
     "verified" : true,
     "log" : [ "b. cut after bug statement: 100 -> 47 statements", "c. round 1: 47 -> 11 statements", "d. statement 2: columns and constraints of CREATE TABLE 8 -> 2", "d. statement 2: clauses of column status_id 2 -> 0", "d. statement 4: columns and constraints of CREATE TABLE 15 -> 2", "d. statement 4: clauses of column customer_id 2 -> 0", "d. statement 6: columns and constraints of CREATE TABLE 15 -> 2", "d. statement 6: clauses of column product_id 2 -> 0", "d. statement 8: columns and constraints of CREATE TABLE 24 -> 2", "d. statement 8: clauses of column order_id 2 -> 0", "d. statement 10: columns and constraints of CREATE TABLE 19 -> 5", "d. statement 10: clauses of column order_id 1 -> 0", "d. statement 10: clauses of column quantity 1 -> 0", "d. statement 10: clauses of column unit_price 1 -> 0", "d. statement 10: clauses of column discount_amount 2 -> 0", "d. statement 10: clauses of column tax_amount 2 -> 0", "d. round 1: 6055 -> 1723 characters", "c. round 2: 11 -> 2 statements", "d. round 2: 623 -> 623 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 623 -> 623 characters", "Verified reproducer with 2 statements" ],
     "hardResets" : {
-      "postgres" : 0,
-      "cedar" : 4
+      "cedar" : 0,
+      "postgres" : 0
     },
     "restarts" : {
-      "postgres" : 0,
-      "cedar" : 0
+      "cedar" : 0,
+      "postgres" : 0
     },
     "freshCheck" : "reproduced",
-    "seconds" : 9194,
-    "reducedAt" : "2026-12-03T16:59:16.945449Z"
+    "seconds" : 8120,
+    "reducedAt" : "2026-12-03T23:27:16.327639Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 2,
+    "reproducerStatements" : 2,
+    "originalLength" : 623,
+    "reproducerLength" : 119,
+    "oracleRuns" : 24,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 1,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 2 -> 2 statements", "c. round 1: 2 -> 2 statements", "d. round 1: 623 -> 623 characters", "e. call 1: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] parameters are only allowed in prepared statements, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|parameters are only allowed in prepared statements, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|parameters are only allowed in prepared statements]", "c. round 1: 2 -> 2 statements", "d. round 1: 119 -> 119 characters", "e. call 2: new smallest reproducer, 2 -> 2 statements, 623 -> 119 characters", "e. call 3: rejected, not smaller (126 characters vs. 119)", "e. call 4: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|only one statement is allowed in SQL functions]", "e. call 5: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|only one statement is allowed in SQL functions] (already tested)", "e. call 6: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|only one statement is allowed in SQL functions]", "e. call 7: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|only one statement is allowed in SQL functions]", "e. call 8: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|only one statement is allowed in SQL functions] (already tested)", "e. call 9: rejected, not smaller (137 characters vs. 119)", "e. call 10: rejected, not smaller (137 characters vs. 119)", "e. call 11: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|only one statement is allowed in SQL functions]", "e. call 12: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|only one statement is allowed in SQL functions]", "e. call 13: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|only one statement is allowed in SQL functions] (already tested)", "e. call 14: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|only one statement is allowed in SQL functions] (already tested)", "e. call 15: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|only one statement is allowed in SQL functions] (already tested)", "e. call 16: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|only one statement is allowed in SQL functions] (already tested)", "e. call 17: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|only one statement is allowed in SQL functions] (already tested)", "e. call 18: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|only one statement is allowed in SQL functions] (already tested)", "e. call 19: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|only one statement is allowed in SQL functions]", "e. call 20: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42601] only one statement is allowed in SQL functions, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|only one statement is allowed in SQL functions, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|only one statement is allowed in SQL functions] (already tested)", "e. stopped: used all 20 calls, smallest reproducer has 2 statements, 119 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 880,
+    "refinedAt" : "2026-12-07T10:32:58.650006Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "llm",
+    "reason" : "CedarDB rejects SQL-language functions whose body is not a single scalar SELECT expression, and the error text states that restriction as a rule. The reproducer's body is a FROM-clause aggregate query, which falls outside that restriction, so this is a deliberate limitation rather than a wrong result or internal error.",
+    "title" : "SQL function with aggregate SELECT over a table rejected: must be single scalar expression",
+    "summary" : "CREATE FUNCTION ... LANGUAGE SQL with body SELECT SUM(x) FROM t fails with 'SQL regular functions must contain a single scalar select expression', while PostgreSQL 16 accepts it. This is a documented restriction, not a bug.",
+    "triagedAt" : "2026-12-07T17:47:13.097163Z"
+  },
+  "issue" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "status" : "NOT_FILED",
+    "updatedAt" : "2026-12-07T17:47:13.140932Z"
   }
 }

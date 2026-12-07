@@ -34,5 +34,47 @@
     "freshCheck" : "reproduced",
     "seconds" : 3964,
     "reducedAt" : "2026-12-03T00:06:18.993443Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 5,
+    "reproducerStatements" : 5,
+    "originalLength" : 354,
+    "reproducerLength" : 354,
+    "oracleRuns" : 28,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 0,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 5 -> 5 statements", "c. round 1: 5 -> 5 statements", "d. round 1: 351 -> 351 characters", "e. call 1: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 2: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 3: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 4: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 5: rejected, does not reproduce: postgres ok, cedar failed at statement 3 [0A000] privileges on specific columns not implemented yet, signatures []", "e. call 6: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 7: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 8: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 9: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 10: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 11: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 12: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 13: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 14: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 15: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 16: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 17: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 18: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 19: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 20: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. stopped: used all 20 calls, smallest reproducer has 5 statements, 351 characters", "Verified reproducer with 5 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "outcome" : "NOT_SMALLER",
+    "seconds" : 924,
+    "refinedAt" : "2026-12-07T11:01:20.130011Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "The reproducer runs `GRANT INSERT, UPDATE ON ingestion.jobs TO ingestion_service`, and PostgreSQL reports UPDATE as allowed. CedarDB reports it as denied, even though INSERT in the same grant is reported correctly. GRANT is a supported feature, so this is wrong catalog content, not a known limitation.",
+    "title" : "UPDATE privilege granted to role reported as denied in privilege catalog",
+    "summary" : "After `GRANT INSERT, UPDATE ON ingestion.jobs TO ingestion_service`, the privilege catalog shows INSERT as allowed but UPDATE as denied for that role. PostgreSQL shows both as allowed, so the UPDATE grant is either not recorded or not reflected in the catalog view.",
+    "triagedAt" : "2026-12-07T17:48:35.946339Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 29,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/29",
+    "title" : "UPDATE privilege granted to role reported as denied in privilege catalog",
+    "updatedAt" : "2026-12-07T17:48:55.203025Z"
   }
 }

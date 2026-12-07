@@ -50,5 +50,32 @@
     "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/10",
     "title" : "Incomplete system catalog entries for function returns and view numeric columns",
     "updatedAt" : "2026-12-01T23:44:27.415022Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 5,
+    "reproducerStatements" : 1,
+    "originalLength" : 2640,
+    "reproducerLength" : 118,
+    "oracleRuns" : 67,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 5,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 5 -> 5 statements", "c. round 1: 5 -> 5 statements", "d. round 1: 2637 -> 2637 characters", "c. round 1: 3 -> 3 statements", "d. round 1: 170 -> 170 characters", "e. call 1: new smallest reproducer, 5 -> 3 statements, 2637 -> 170 characters", "c. round 1: 3 -> 3 statements", "d. round 1: 166 -> 166 characters", "e. call 2: new smallest reproducer, 3 -> 3 statements, 170 -> 166 characters", "c. round 1: 3 -> 3 statements", "d. round 1: 163 -> 163 characters", "e. call 3: new smallest reproducer, 3 -> 3 statements, 166 -> 163 characters", "c. round 1: 2 -> 2 statements", "d. round 1: 130 -> 130 characters", "e. call 4: new smallest reproducer, 3 -> 2 statements, 163 -> 130 characters", "c. round 1: 1 -> 1 statements", "d. round 1: 119 -> 119 characters", "e. call 5: new smallest reproducer, 2 -> 1 statements, 130 -> 119 characters", "e. call 6: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 7: rejected, not smaller (128 characters vs. 119)", "e. call 8: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function]", "e. call 9: rejected, not smaller (128 characters vs. 119)", "e. call 10: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. call 11: rejected, not smaller (128 characters vs. 119)", "e. call 12: rejected, not smaller (128 characters vs. 119)", "e. call 13: rejected, not smaller (128 characters vs. 119)", "e. call 14: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. call 15: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. call 16: rejected, not smaller (128 characters vs. 119)", "e. call 17: rejected, not smaller (126 characters vs. 119)", "e. call 18: rejected, not smaller (121 characters vs. 119)", "e. call 19: rejected, not smaller (121 characters vs. 119)", "e. call 20: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42601] mismatching attributes \"?\" and \"?\" in SQL table function, signatures [CEDAR_FAILURE|42601|CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function, CEDAR_FAILURE|42601|IN TRANSACTION: CREATE FUNCTION|mismatching attributes \"?\" and \"?\" in SQL table function] (already tested)", "e. stopped: used all 20 calls, smallest reproducer has 1 statements, 119 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 1538,
+    "refinedAt" : "2026-12-07T10:44:11.172589Z"
   }
 }

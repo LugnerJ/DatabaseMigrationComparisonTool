@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__privilegeenforcement__value_diff__select__632cefcf",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|privilegeEnforcement|VALUE_DIFF|select",
-  "status" : "REGISTERED",
+  "status" : "NOT_REPRODUCED",
   "signature" : {
     "table" : "privilegeEnforcement",
     "diffKind" : "VALUE_DIFF",
@@ -13,5 +13,25 @@
   "lastSeen" : "2026-12-02T22:56:41.487417Z",
   "hitCount" : 1,
   "migrations" : [ "V20260625_122254__.sql" ],
-  "details" : "privilegeEnforcement: 0 missing in Cedar, 0 extra in Cedar, 2 with different values\n  ~ [select] in {role_name=app_reader, table_schema=app, table_name=user_post_counts, select=allowed}\n      select: postgres=allowed, cedar=denied\n  ~ [select] in {role_name=app_user, table_schema=app, table_name=user_post_counts, select=allowed}\n      select: postgres=allowed, cedar=denied\n"
+  "details" : "privilegeEnforcement: 0 missing in Cedar, 0 extra in Cedar, 2 with different values\n  ~ [select] in {role_name=app_reader, table_schema=app, table_name=user_post_counts, select=allowed}\n      select: postgres=allowed, cedar=denied\n  ~ [select] in {role_name=app_user, table_schema=app, table_name=user_post_counts, select=allowed}\n      select: postgres=allowed, cedar=denied\n",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 24,
+    "reproducerStatements" : null,
+    "originalLength" : 2357,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 15 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 31,
+    "reducedAt" : "2026-12-07T10:11:51.562842Z"
+  }
 }

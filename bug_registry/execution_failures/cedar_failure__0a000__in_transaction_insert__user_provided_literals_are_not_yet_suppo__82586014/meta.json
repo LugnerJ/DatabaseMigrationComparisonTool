@@ -2,7 +2,7 @@
   "signatureId" : "cedar_failure__0a000__in_transaction_insert__user_provided_literals_are_not_yet_suppo__82586014",
   "kind" : "CEDAR_FAILURE",
   "canonical" : "CEDAR_FAILURE|0A000|IN TRANSACTION: INSERT|User provided literals are not yet supported: YYYY-MM-DD*error*\"?\"HH24:MI:SSOF",
-  "status" : "REGISTERED",
+  "status" : "NOT_REPRODUCED",
   "signature" : {
     "sqlState" : "0A000",
     "statementType" : "IN TRANSACTION: INSERT",
@@ -13,5 +13,25 @@
   "lastSeen" : "2026-12-02T23:19:52.085023Z",
   "hitCount" : 1,
   "migrations" : [ "V20260702_151625__.sql" ],
-  "details" : "Statement 68 of 77 failed [0A000]: ERROR: User provided literals are not yet supported: YYYY-MM-DD*error*\"T\"HH24:MI:SSOF\n  Detail: The error occurred during: INSERT INTO app_core.audit_log (tenant_id, actor_user_id, event_category, event_name, entity_name, e...\nINSERT INTO app_core.audit_log (tenant_id, actor_user_id, event_category, event_name, entity_name, entity_key, event_payload, source_ip)\nSELECT\n    t.tenant_id,\n    u.app_user_id,\n    'bootstrap',\n    'migration_seed_completed',\n    'tenant',\n    t.tenant_id::TEXT,\n    CONCAT(\n        'Migration bootstrap completed for tenant ',\n        t.tenant_code,\n        ' with seeded users, roles, customers, products, projects, orders, invoices, payments, queue records, and settings at ',\n        TO_CHAR(NOW(), 'YYYY-MM-DD\"T\"HH24:MI:SSOF')\n    ),\n    '10.20.30.40'\nFROM app_core.tenants t\nJOIN app_core.app_users u ON u.tenant_id = t.tenant_id"
+  "details" : "Statement 68 of 77 failed [0A000]: ERROR: User provided literals are not yet supported: YYYY-MM-DD*error*\"T\"HH24:MI:SSOF\n  Detail: The error occurred during: INSERT INTO app_core.audit_log (tenant_id, actor_user_id, event_category, event_name, entity_name, e...\nINSERT INTO app_core.audit_log (tenant_id, actor_user_id, event_category, event_name, entity_name, entity_key, event_payload, source_ip)\nSELECT\n    t.tenant_id,\n    u.app_user_id,\n    'bootstrap',\n    'migration_seed_completed',\n    'tenant',\n    t.tenant_id::TEXT,\n    CONCAT(\n        'Migration bootstrap completed for tenant ',\n        t.tenant_code,\n        ' with seeded users, roles, customers, products, projects, orders, invoices, payments, queue records, and settings at ',\n        TO_CHAR(NOW(), 'YYYY-MM-DD\"T\"HH24:MI:SSOF')\n    ),\n    '10.20.30.40'\nFROM app_core.tenants t\nJOIN app_core.app_users u ON u.tenant_id = t.tenant_id",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 77,
+    "reproducerStatements" : null,
+    "originalLength" : 21818,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 15 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 78,
+    "reducedAt" : "2026-12-07T10:13:31.074612Z"
+  }
 }

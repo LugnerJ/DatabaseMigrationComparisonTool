@@ -9,8 +9,8 @@
     "columns" : [ ]
   },
   "firstMigration" : "V20260821_114330__.sql",
-  "firstSeen" : "2026-12-03T14:57:12.563036Z",
-  "lastSeen" : "2026-12-03T14:57:12.563036Z",
+  "firstSeen" : "2026-12-03T21:30:55.707974Z",
+  "lastSeen" : "2026-12-03T21:30:55.707974Z",
   "hitCount" : 1,
   "migrations" : [ "V20260821_114330__.sql" ],
   "details" : "secondRun:privilegeEnforcement: 1 missing in Cedar, 0 extra in Cedar, 0 with different values\n  - only in Postgres: {role_name=app_writer, table_schema=corp, table_name=audit_log, select=denied, insert=denied, update=denied, delete=denied}\n",
@@ -24,15 +24,58 @@
     "verified" : true,
     "log" : [ "b. cut after bug statement: 79 -> 76 statements", "c. round 1: 76 -> 11 statements", "d. statement 3: columns and constraints of CREATE TABLE 7 -> 2", "d. statement 3: clauses of column audit_id 1 -> 0", "d. round 1: 1330 -> 1166 characters", "c. round 2: 11 -> 11 statements", "d. round 2: 1166 -> 1166 characters", "Verified reproducer with 11 statements" ],
     "hardResets" : {
-      "postgres" : 0,
-      "cedar" : 5
+      "cedar" : 0,
+      "postgres" : 0
     },
     "restarts" : {
-      "postgres" : 0,
-      "cedar" : 0
+      "cedar" : 0,
+      "postgres" : 0
     },
     "freshCheck" : "reproduced",
-    "seconds" : 7094,
-    "reducedAt" : "2026-12-03T16:55:29.640765Z"
+    "seconds" : 7481,
+    "reducedAt" : "2026-12-03T23:35:38.203223Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 11,
+    "reproducerStatements" : 9,
+    "originalLength" : 662,
+    "reproducerLength" : 582,
+    "oracleRuns" : 38,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 0,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 11 -> 9 statements", "c. round 1: 9 -> 9 statements", "d. round 1: 575 -> 575 characters", "e. call 1: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 2: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 3: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 4: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 5: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 6: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 7: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 8: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 9: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 10: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 11: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 12: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 13: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 14: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 15: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 16: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 17: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 18: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 19: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 20: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. stopped: used all 20 calls, smallest reproducer has 9 statements, 575 characters", "Verified reproducer with 9 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 1162,
+    "refinedAt" : "2026-12-07T11:05:20.008067Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "GRANT is a feature CedarDB supports and accepts without error, yet the privilege probe returns no row at all for app_admin on corp.audit_log, while PostgreSQL returns one. Missing privilege state for a granted table is a wrong result, not a documented restriction. The probe's all-'denied' values in PostgreSQL look odd, so the exact expected values are not fully clear.",
+    "title" : "Table privileges granted to a role are missing from catalog after GRANT INSERT",
+    "summary" : "After CREATE SCHEMA, CREATE TABLE, and GRANT INSERT ON corp.audit_log TO app_admin, PostgreSQL reports a privilege-enforcement row for app_admin on corp.audit_log, but CedarDB reports no row for that role and table. CedarDB should expose or track the table privileges it accepts through GRANT.",
+    "triagedAt" : "2026-12-07T17:47:26.253651Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 31,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/31",
+    "title" : "Table privileges granted to a role are missing from catalog after GRANT INSERT",
+    "updatedAt" : "2026-12-07T17:49:10.669445Z"
   }
 }

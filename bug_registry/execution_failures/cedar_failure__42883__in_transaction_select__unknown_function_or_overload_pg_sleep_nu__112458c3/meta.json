@@ -9,8 +9,8 @@
     "messagePattern" : "unknown function or overload pg_sleep(numeric(?,?))"
   },
   "firstMigration" : "V20261117_144937__.sql",
-  "firstSeen" : "2026-12-03T19:46:35.308361Z",
-  "lastSeen" : "2026-12-03T19:46:35.308361Z",
+  "firstSeen" : "2026-12-04T00:26:20.284648Z",
+  "lastSeen" : "2026-12-04T00:26:20.284648Z",
   "hitCount" : 1,
   "migrations" : [ "V20261117_144937__.sql" ],
   "details" : "Statement 58 of 107 failed [42883]: ERROR: unknown function or overload pg_sleep(numeric(3,2))\n  Detail: at: SELECT pg_sleep(0.01) *error* \n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nSELECT pg_sleep(0.01)",
@@ -24,15 +24,26 @@
     "verified" : true,
     "log" : [ "b. cut after bug statement: 107 -> 58 statements", "c. round 1: 58 -> 1 statements", "d. round 1: 22 -> 22 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 22 -> 22 characters", "Verified reproducer with 1 statements" ],
     "hardResets" : {
-      "postgres" : 0,
-      "cedar" : 0
+      "cedar" : 0,
+      "postgres" : 0
     },
     "restarts" : {
-      "postgres" : 0,
-      "cedar" : 0
+      "cedar" : 0,
+      "postgres" : 0
     },
     "freshCheck" : "reproduced",
-    "seconds" : 364,
-    "reducedAt" : "2026-12-03T19:52:41.930549Z"
+    "seconds" : 418,
+    "reducedAt" : "2026-12-04T00:33:19.964743Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "error matches /\\bunknown function or overload\\b/",
+    "triagedAt" : "2026-12-07T15:05:17.296064Z"
+  },
+  "issue" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "status" : "NOT_FILED",
+    "updatedAt" : "2026-12-07T15:05:17.330025Z"
   }
 }

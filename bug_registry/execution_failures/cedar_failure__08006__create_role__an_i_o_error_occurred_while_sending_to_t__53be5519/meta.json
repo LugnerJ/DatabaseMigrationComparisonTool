@@ -2,7 +2,7 @@
   "signatureId" : "cedar_failure__08006__create_role__an_i_o_error_occurred_while_sending_to_t__53be5519",
   "kind" : "CEDAR_FAILURE",
   "canonical" : "CEDAR_FAILURE|08006|CREATE ROLE|An I/O error occurred while sending to the backend.",
-  "status" : "NOT_VERIFIED",
+  "status" : "NOT_REPRODUCED",
   "signature" : {
     "sqlState" : "08006",
     "statementType" : "CREATE ROLE",
@@ -15,23 +15,23 @@
   "migrations" : [ "V20260625_120152__.sql", "V20260625_120444__.sql", "V20260625_172146__.sql", "V20260820_180707__.sql" ],
   "details" : "Statement 1 of 22 failed [08006]: An I/O error occurred while sending to the backend.\nCREATE ROLE app_admin",
   "reduction" : {
-    "status" : "REDUCED",
+    "status" : "NOT_REPRODUCED",
     "originalStatements" : 22,
-    "reproducerStatements" : 1,
+    "reproducerStatements" : null,
     "originalLength" : 2076,
-    "reproducerLength" : 21,
-    "oracleRuns" : 5,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
     "verified" : false,
-    "log" : [ "b. cut after bug statement: 22 -> 1 statements", "c. round 1: 1 -> 1 statements", "d. round 1: 22 -> 22 characters", "NOT verified reproducer with 1 statements" ],
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 5 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
     "hardResets" : {
-      "cedar" : 0,
-      "postgres" : 0
+      "postgres" : 0,
+      "cedar" : 0
     },
     "restarts" : {
-      "cedar" : 0,
-      "postgres" : 0
+      "postgres" : 0,
+      "cedar" : 0
     },
-    "seconds" : 1471,
-    "reducedAt" : "2026-12-02T22:45:01.002066Z"
+    "seconds" : 62,
+    "reducedAt" : "2026-12-07T10:13:18.161169Z"
   }
 }

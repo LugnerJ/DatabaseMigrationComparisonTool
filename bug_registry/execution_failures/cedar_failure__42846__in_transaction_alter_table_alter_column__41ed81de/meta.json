@@ -1,0 +1,54 @@
+{
+  "signatureId" : "cedar_failure__42846__in_transaction_alter_table_alter_column__41ed81de",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42846|IN TRANSACTION: ALTER TABLE ALTER COLUMN TYPE|column \"?\" cannot be cast automatically to type varchar(?)",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42846",
+    "statementType" : "IN TRANSACTION: ALTER TABLE ALTER COLUMN TYPE",
+    "messagePattern" : "column \"?\" cannot be cast automatically to type varchar(?)"
+  },
+  "firstMigration" : "V20261126_122357__.sql",
+  "firstSeen" : "2026-12-04T03:36:08.796717Z",
+  "lastSeen" : "2026-12-04T07:12:34.399273Z",
+  "hitCount" : 2,
+  "migrations" : [ "V20261126_122357__.sql", "V20261126_134724__.sql" ],
+  "details" : "Statement 69 of 82 failed [42846]: ERROR: column \"priority\" cannot be cast automatically to type varchar(20)\nALTER TABLE tasks ALTER COLUMN priority TYPE VARCHAR(20)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 82,
+    "reproducerStatements" : 2,
+    "originalLength" : 7037,
+    "reproducerLength" : 101,
+    "oracleRuns" : 48,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 82 -> 69 statements", "c. round 1: 69 -> 4 statements", "d. statement 1: columns and constraints of CREATE TABLE 12 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 14 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 13 -> 1", "d. round 1: 1336 -> 209 characters", "c. round 2: 4 -> 2 statements", "d. round 2: 101 -> 101 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 101 -> 101 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 585,
+    "reducedAt" : "2026-12-04T03:45:54.978460Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "ALTER TABLE ... ALTER COLUMN TYPE is a feature CedarDB supports, and converting INTEGER to VARCHAR(n) is a standard assignment cast that PostgreSQL accepts. The rejection is not a deliberate unsupported-feature error, so it is a wrong rejection of a valid statement.",
+    "title" : "ALTER COLUMN TYPE rejects INTEGER to VARCHAR(n) conversion that PostgreSQL accepts",
+    "summary" : "CREATE TABLE tasks (priority INTEGER); followed by ALTER TABLE tasks ALTER COLUMN priority TYPE VARCHAR(20); fails with SQLSTATE 42846 'cannot be cast automatically', but PostgreSQL 16 converts the column successfully. CedarDB should allow the integer-to-varchar assignment conversion here, as PostgreSQL does.",
+    "triagedAt" : "2026-12-07T17:47:24.606029Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 5,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/5",
+    "title" : "ALTER COLUMN TYPE rejects INTEGER to VARCHAR(n) conversion that PostgreSQL accepts",
+    "updatedAt" : "2026-12-07T17:49:18.193487Z"
+  }
+}

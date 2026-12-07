@@ -2,36 +2,79 @@
   "signatureId" : "state_mismatch__infoschemaviewcolumnusage__missing_rows__74871083",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|infoSchemaViewColumnUsage|MISSING_ROWS|",
-  "status" : "FLAKY",
+  "status" : "DONE",
   "signature" : {
     "table" : "infoSchemaViewColumnUsage",
     "diffKind" : "MISSING_ROWS",
     "columns" : [ ]
   },
-  "firstMigration" : "V20260820_173518__.sql",
-  "firstSeen" : "2026-12-03T14:42:52.741469Z",
-  "lastSeen" : "2026-12-03T19:23:05.703562Z",
-  "hitCount" : 14,
-  "migrations" : [ "V20260820_173518__.sql", "V20260820_174605__.sql", "V20260923_081745__.sql", "V20260923_090722__.sql", "V20260929_122620__.sql", "V20260929_133254__.sql", "V20260929_135023__.sql", "V20260929_135605__.sql", "V20260929_135701__.sql", "V20260929_141954__.sql", "V20260929_144358__.sql", "V20261001_102025__.sql", "V20261001_102656__.sql", "V20261001_104853__.sql" ],
-  "details" : "infoSchemaViewColumnUsage: 1 missing in Cedar, 0 extra in Cedar, 0 with different values\n  - only in Postgres: {view_schema=public, view_name=v_monthly_revenue, table_schema=public, table_name=order_items, column_name=order_item_id}\n",
+  "firstMigration" : "V20260720_231621__.sql",
+  "firstSeen" : "2026-12-03T20:48:57.980597Z",
+  "lastSeen" : "2026-12-03T23:49:34.263379Z",
+  "hitCount" : 16,
+  "migrations" : [ "V20260720_231621__.sql", "V20260720_163443__.sql", "V20260820_173518__.sql", "V20260820_174605__.sql", "V20260923_081745__.sql", "V20260923_090722__.sql", "V20260929_122620__.sql", "V20260929_133254__.sql", "V20260929_135023__.sql", "V20260929_135701__.sql", "V20260929_135605__.sql", "V20260929_141954__.sql", "V20260929_144358__.sql", "V20261001_102025__.sql", "V20261001_102656__.sql", "V20261001_104853__.sql" ],
+  "details" : "infoSchemaViewColumnUsage: 1 missing in Cedar, 0 extra in Cedar, 0 with different values\n  - only in Postgres: {view_schema=public, view_name=droppable_sales_report_view, table_schema=public, table_name=droppable_order_items, column_name=order_item_id}\n",
   "reduction" : {
-    "status" : "FLAKY",
-    "originalStatements" : 78,
-    "reproducerStatements" : null,
-    "originalLength" : 12215,
-    "reproducerLength" : null,
-    "oracleRuns" : 2,
-    "verified" : false,
-    "log" : [ "FLAKY: first run postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaSequences|VALUE_DIFF|maximum_value, STATE_MISMATCH|infoSchemaViewColumnUsage|MISSING_ROWS|, STATE_MISMATCH|pg_Sequence|VALUE_DIFF|seqmax, STATE_MISMATCH|privilegeEnforcement|QUERY_FAILED|cedar: Connection is closed], second run postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaSequences|VALUE_DIFF|maximum_value, STATE_MISMATCH|infoSchemaViewColumnUsage|MISSING_ROWS|, STATE_MISMATCH|pg_Sequence|VALUE_DIFF|seqmax]" ],
+    "status" : "REDUCED",
+    "originalStatements" : 44,
+    "reproducerStatements" : 4,
+    "originalLength" : 11588,
+    "reproducerLength" : 1490,
+    "oracleRuns" : 277,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 44 -> 42 statements", "c. round 1: 42 -> 6 statements", "d. statement 1: columns and constraints of CREATE TABLE 5 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 11 -> 4", "d. statement 2: clauses of column first_name 1 -> 0", "d. statement 2: clauses of column last_name 1 -> 0", "d. statement 2: clauses of column email 2 -> 0", "d. statement 3: columns and constraints of CREATE TABLE 11 -> 1", "d. statement 4: columns and constraints of CREATE TABLE 11 -> 5", "d. statement 4: clauses of column customer_id 1 -> 0", "d. statement 4: clauses of column order_date 1 -> 0", "d. statement 4: clauses of column shipping_cost 1 -> 0", "d. statement 4: clauses of column total_amount 1 -> 0", "d. statement 5: columns and constraints of CREATE TABLE 8 -> 6", "d. statement 5: clauses of column order_item_id 1 -> 0", "d. statement 5: clauses of column order_id 1 -> 0", "d. statement 5: clauses of column quantity 2 -> 0", "d. statement 5: clauses of column unit_price 1 -> 0", "d. statement 5: clauses of column discount_amount 1 -> 0", "d. statement 5: clauses of column tax_rate 1 -> 0", "d. round 1: 3352 -> 1655 characters", "c. round 2: 6 -> 4 statements", "d. statement 1: clauses of column customer_id 1 -> 0", "d. statement 2: clauses of column order_id 1 -> 0", "d. round 2: 1512 -> 1488 characters", "c. round 3: 4 -> 4 statements", "d. round 3: 1488 -> 1488 characters", "Verified reproducer with 4 statements" ],
     "hardResets" : {
-      "postgres" : 0,
-      "cedar" : 2
+      "cedar" : 0,
+      "postgres" : 0
     },
     "restarts" : {
-      "postgres" : 0,
-      "cedar" : 0
+      "cedar" : 0,
+      "postgres" : 0
     },
-    "seconds" : 390,
-    "reducedAt" : "2026-12-03T14:49:23.596758Z"
+    "freshCheck" : "reproduced",
+    "seconds" : 7946,
+    "reducedAt" : "2026-12-03T23:01:26.683982Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 4,
+    "reproducerStatements" : 4,
+    "originalLength" : 1490,
+    "reproducerLength" : 1490,
+    "oracleRuns" : 54,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 0,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 4 -> 4 statements", "c. round 1: 4 -> 4 statements", "d. round 1: 1488 -> 1488 characters", "e. call 1: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 2: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 3: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 4: rejected, does not reproduce: postgres failed at statement 3 [42703] column oi.order_id does not exist, cedar failed at statement 3 [42703] column oi.order_id does not exist, signatures []", "e. call 5: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 6: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 7: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 8: rejected, does not reproduce: postgres failed at statement 3 [42703] column oi.order_id does not exist, cedar failed at statement 3 [42703] column oi.order_id does not exist, signatures []", "e. call 9: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 10: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 11: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 12: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 13: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 14: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 15: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 16: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 17: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 18: rejected, does not reproduce: postgres ok, cedar ok, signatures [] (already tested)", "e. call 19: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. call 20: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "e. stopped: used all 20 calls, smallest reproducer has 4 statements, 1488 characters", "Verified reproducer with 4 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "outcome" : "NOT_SMALLER",
+    "seconds" : 2082,
+    "refinedAt" : "2026-12-07T10:58:15.446646Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB does populate information_schema.view_column_usage for this view, but omits one column, order_item_id, that the view references inside COUNT(oi.order_item_id). This is a partial, wrong catalog result for a supported feature, not an unsupported one.",
+    "title" : "information_schema.view_column_usage omits order_item_id referenced in COUNT() in view",
+    "summary" : "After creating droppable_sales_report_view, which uses COUNT(oi.order_item_id), CedarDB's information_schema.view_column_usage lacks the row (public, droppable_sales_report_view, public, droppable_order_items, order_item_id) that PostgreSQL 16 reports. The other referenced columns are listed correctly, so the column dependency tracking appears to skip columns used only as COUNT() arguments.",
+    "triagedAt" : "2026-12-07T17:49:19.312343Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 34,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/34",
+    "title" : "information_schema.view_column_usage omits order_item_id referenced in COUNT() in view",
+    "updatedAt" : "2026-12-07T17:49:32.734131Z"
   }
 }

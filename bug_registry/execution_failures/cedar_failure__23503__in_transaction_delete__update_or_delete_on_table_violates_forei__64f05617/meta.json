@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__23503__in_transaction_delete__update_or_delete_on_table_violates_forei__64f05617",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|23503|IN TRANSACTION: DELETE|update or delete on table \"?\" violates foreign key constraint \"?\" on table \"?\"",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "23503",
+    "statementType" : "IN TRANSACTION: DELETE",
+    "messagePattern" : "update or delete on table \"?\" violates foreign key constraint \"?\" on table \"?\""
+  },
+  "firstMigration" : "V20260813_133725__.sql",
+  "firstSeen" : "2026-12-03T21:09:19.945165Z",
+  "lastSeen" : "2026-12-03T21:09:19.945165Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260813_133725__.sql" ],
+  "details" : "Statement 92 of 98 failed [23503]: ERROR: update or delete on table \"users_profiles\" violates foreign key constraint \"task_assignments_user_id_fkey\" on table \"task_assignments\"\n  Detail: The error occurred during: DELETE FROM users_profiles WHERE username = 'audit_bot';\n  Hinweis: Constraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/\nDELETE FROM users_profiles WHERE username = 'audit_bot'",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 98,
+    "reproducerStatements" : null,
+    "originalLength" : 7677,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 30 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 14,
+    "reducedAt" : "2026-12-07T10:11:05.632172Z"
+  }
+}
