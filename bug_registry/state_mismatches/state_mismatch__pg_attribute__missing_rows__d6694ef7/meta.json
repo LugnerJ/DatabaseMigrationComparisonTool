@@ -34,5 +34,14 @@
     "freshCheck" : "reproduced",
     "seconds" : 1513,
     "reducedAt" : "2026-11-23T18:40:00.208756Z"
+  },
+  "issue" : {
+    "status" : "GROUPED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 7,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/7",
+    "title" : "Auto-generated UNIQUE constraint name not truncated to 63 bytes like PostgreSQL",
+    "groupedWith" : "state_mismatch__getpgindexes__missing_rows__d36fbbf5",
+    "updatedAt" : "2026-11-26T09:51:06.253134Z"
   }
 }

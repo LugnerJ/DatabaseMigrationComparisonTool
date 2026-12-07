@@ -1,0 +1,54 @@
+{
+  "signatureId" : "state_mismatch__getpgattrdef__value_diff__default_expression__e57653a3",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|getPgAttrDef|VALUE_DIFF|default_expression",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "getPgAttrDef",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "default_expression" ]
+  },
+  "firstMigration" : "V20260702_192643__.sql",
+  "firstSeen" : "2026-12-02T23:27:08.373950Z",
+  "lastSeen" : "2026-12-04T09:19:13.676698Z",
+  "hitCount" : 19,
+  "migrations" : [ "V20260702_192643__.sql", "V20260712_155230__.sql", "V20260711_152031__.sql", "V20260720_110104__.sql", "V20260720_161629__.sql", "V20260918_133223__.sql", "V20260918_145346__.sql", "V20260929_111226__.sql", "V20260929_112842__.sql", "V20260929_115836__.sql", "V20260720_164020__.sql", "V20261117_145248_2__.sql", "V20261126_115335__.sql", "V20261126_130013_2__.sql", "V20261126_140103__.sql", "V20261126_140644__.sql", "V20261126_141420__.sql", "V20261126_141726__.sql", "V20261126_143846__.sql" ],
+  "details" : "getPgAttrDef: 0 missing in Cedar, 0 extra in Cedar, 2 with different values\n  ~ [default_expression] in {nspname=public, relname=invoices, attname=due_date, default_expression=now + '30 days'}\n      default_expression: postgres=now + '30 days', cedar=now + interval '30 days'\n  ~ [default_expression] in {nspname=public, relname=promotions, attname=end_date, default_expression=now + '30 days'}\n      default_expression: postgres=now + '30 days', cedar=now + interval '30 days'\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 45,
+    "reproducerStatements" : 1,
+    "originalLength" : 8594,
+    "reproducerLength" : 89,
+    "oracleRuns" : 21,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 45 -> 15 statements", "c. round 1: 15 -> 1 statements", "d. statement 1: columns and constraints of CREATE TABLE 16 -> 1", "d. statement 1: clauses of column end_date 2 -> 1", "d. round 1: 773 -> 90 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 90 -> 90 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 1867,
+    "reducedAt" : "2026-12-02T23:58:25.609339Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB stores the default correctly, but its pg_attrdef text for the same definition differs from PostgreSQL's deparse (`now + interval '30 days'` vs `now + '30 days'`). The two expressions are semantically equivalent, so this is a low-severity catalog rendering mismatch rather than a functional error.",
+    "title" : "pg_attrdef renders TIMESTAMPTZ default now() + INTERVAL '30 days' differently than PostgreSQL",
+    "summary" : "For `end_date TIMESTAMPTZ DEFAULT (now() + INTERVAL '30 days')`, PostgreSQL 16 reports the default expression as `now + '30 days'` in pg_attrdef, while CedarDB reports `now + interval '30 days'`. The default behaves identically, so this is cosmetic, but tools comparing catalog text will flag it. Low priority: align the deparse of interval literals with PostgreSQL's format.",
+    "triagedAt" : "2026-12-07T17:47:24.900017Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 28,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/28",
+    "title" : "pg_attrdef renders TIMESTAMPTZ default now() + INTERVAL '30 days' differently than PostgreSQL",
+    "updatedAt" : "2026-12-07T17:48:42.864730Z"
+  }
+}

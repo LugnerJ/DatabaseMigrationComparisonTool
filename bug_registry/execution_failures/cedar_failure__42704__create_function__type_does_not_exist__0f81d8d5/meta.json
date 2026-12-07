@@ -10,9 +10,9 @@
   },
   "firstMigration" : "V20261117_145214__.sql",
   "firstSeen" : "2026-11-24T20:49:24.476364Z",
-  "lastSeen" : "2026-11-24T21:37:29.182040Z",
-  "hitCount" : 2,
-  "migrations" : [ "V20261117_145214__.sql", "V20261117_151647__.sql" ],
+  "lastSeen" : "2026-11-27T00:31:21.364158Z",
+  "hitCount" : 3,
+  "migrations" : [ "V20261117_145214__.sql", "V20261117_151647__.sql", "V20261126_134613__.sql" ],
   "details" : "Statement 37 of 67 failed [42704]: ERROR: type \"trigger\" does not exist\n  Detail: at: CREATE OR REPLACE FUNCTION update_timestamp() RETURNS TRIGGER *error*  AS $$ BEGIN NEW.created_at = CURRENT_TIMESTAMP; RETURN NEW; END; $$ LANGUAGE plpgsql\n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nCREATE OR REPLACE FUNCTION update_timestamp() RETURNS TRIGGER AS $$ BEGIN NEW.created_at = CURRENT_TIMESTAMP; RETURN NEW; END; $$ LANGUAGE plpgsql",
   "reduction" : {
     "status" : "REDUCED",

@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__0a000__in_transaction_insert__not_yet_supported_format_pattern_yyyymmd__ea942824",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0A000|IN TRANSACTION: INSERT|Not yet supported format pattern: YYYYMMDDHH24MISS*error: US*",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "0A000",
+    "statementType" : "IN TRANSACTION: INSERT",
+    "messagePattern" : "Not yet supported format pattern: YYYYMMDDHH24MISS*error: US*"
+  },
+  "firstMigration" : "V20260702_153600__.sql",
+  "firstSeen" : "2026-12-02T23:21:47.094161Z",
+  "lastSeen" : "2026-12-02T23:21:47.094161Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260702_153600__.sql" ],
+  "details" : "Statement 61 of 88 failed [0A000]: ERROR: Not yet supported format pattern: YYYYMMDDHH24MISS*error: US*\n  Detail: The error occurred during: INSERT INTO app_core.organization (\n    external_key,\n    name,\n    slug,\n    status,\n    billing_em...\nINSERT INTO app_core.organization (\n    external_key,\n    name,\n    slug,\n    status,\n    billing_email,\n    created_at,\n    updated_at\n)\nSELECT\n    md5('Acme Corporation' || ':' || to_char(clock_timestamp(), 'YYYYMMDDHH24MISSUS')),\n    'Acme Corporation',\n    regexp_replace(lower(trim('Acme Corporation')), '[^a-z0-9]+', '-', 'g'),\n    'active',\n    'billing@acme.example',\n    now() - interval '4 days',\n    now() - interval '1 day'",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 88,
+    "reproducerStatements" : null,
+    "originalLength" : 17397,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 15 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 76,
+    "reducedAt" : "2026-12-07T10:13:32.551717Z"
+  }
+}

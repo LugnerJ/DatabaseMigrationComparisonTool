@@ -10,9 +10,9 @@
   },
   "firstMigration" : "V20260918_164700__.sql",
   "firstSeen" : "2026-11-16T12:46:14.010656868Z",
-  "lastSeen" : "2026-11-16T20:08:48.727214179Z",
-  "hitCount" : 32,
-  "migrations" : [ "V20260918_164700__.sql", "V20260820_160614__.sql", "V20260918_192056__.sql", "V20260918_154951__.sql", "V20260918_192850__.sql", "V20260918_155156__.sql", "V20260918_190510__.sql", "V20260918_195040__.sql", "test.sql", "V20260918_155127__.sql", "V20260923_083850__.sql", "V20260918_145319__.sql", "V20260702_152120__.sql", "V20260918_150107__.sql", "V20260918_190455__.sql", "V20260820_174336__.sql", "V20260918_191618__.sql", "V20260820_171608__.sql", "V20260820_161513__.sql", "V20260720_135908__.sql", "V20260720_134337__.sql", "V20260918_192745__.sql", "V20260820_160628__.sql", "V20260820_160821__.sql", "V20260918_194301__.sql", "V20260702_150059__.sql", "V20260820_170821__.sql", "V20260918_170435__.sql", "V20260918_192901__.sql", "V20260918_190523__.sql", "V20260918_191352__.sql", "V20260918_194424__.sql" ],
+  "lastSeen" : "2026-11-27T00:22:38.229865Z",
+  "hitCount" : 33,
+  "migrations" : [ "V20260918_164700__.sql", "V20260820_160614__.sql", "V20260918_192056__.sql", "V20260918_154951__.sql", "V20260918_192850__.sql", "V20260918_155156__.sql", "V20260918_190510__.sql", "V20260918_195040__.sql", "test.sql", "V20260918_155127__.sql", "V20260923_083850__.sql", "V20260918_145319__.sql", "V20260702_152120__.sql", "V20260918_150107__.sql", "V20260918_190455__.sql", "V20260820_174336__.sql", "V20260918_191618__.sql", "V20260820_171608__.sql", "V20260820_161513__.sql", "V20260720_135908__.sql", "V20260720_134337__.sql", "V20260918_192745__.sql", "V20260820_160628__.sql", "V20260820_160821__.sql", "V20260918_194301__.sql", "V20260702_150059__.sql", "V20260820_170821__.sql", "V20260918_170435__.sql", "V20260918_192901__.sql", "V20260918_190523__.sql", "V20260918_191352__.sql", "V20260918_194424__.sql", "V20261126_134136__.sql" ],
   "details" : "pg_attribute: 0 missing in Cedar, 4 extra in Cedar, 0 with different values\n  + only in Cedar:    {nspname=public, relname=customer_addresses_customer_id_address_type_address_line_one_postal_code_key, attnum=1, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n  + only in Cedar:    {nspname=public, relname=customer_addresses_customer_id_address_type_address_line_one_postal_code_key, attnum=2, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n  + only in Cedar:    {nspname=public, relname=customer_addresses_customer_id_address_type_address_line_one_postal_code_key, attnum=3, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n  + only in Cedar:    {nspname=public, relname=customer_addresses_customer_id_address_type_address_line_one_postal_code_key, attnum=4, attnotnull=false, atthasdef=false, attidentity=, attgenerated=, attisdropped=false}\n",
   "reduction" : {
     "status" : "REDUCED",
@@ -34,5 +34,14 @@
     "freshCheck" : "reproduced",
     "seconds" : 1515,
     "reducedAt" : "2026-11-23T18:40:02.206336Z"
+  },
+  "issue" : {
+    "status" : "GROUPED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 7,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/7",
+    "title" : "Auto-generated UNIQUE constraint name not truncated to 63 bytes like PostgreSQL",
+    "groupedWith" : "state_mismatch__getpgindexes__missing_rows__d36fbbf5",
+    "updatedAt" : "2026-11-26T09:51:06.254878Z"
   }
 }

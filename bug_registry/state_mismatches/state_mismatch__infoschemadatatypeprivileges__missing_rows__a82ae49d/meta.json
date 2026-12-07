@@ -60,5 +60,21 @@
     "outcome" : "NOT_SMALLER",
     "seconds" : 482,
     "refinedAt" : "2026-11-23T19:43:11.348253Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB supports both views and RETURNS TABLE functions, so the catalog should describe them correctly. It omits the function's OUT columns from information_schema.parameters and data_type_privileges, and it reports a scale of 6 for an unconstrained numeric view column that PostgreSQL reports as NULL.",
+    "title" : "information_schema omits RETURNS TABLE columns and gives view numeric column scale 6",
+    "summary" : "For the function get_customer_order_summary declared with RETURNS TABLE, information_schema.parameters and information_schema.data_type_privileges are missing the OUT-parameter rows that PostgreSQL reports. Separately, the view column v_order_summary.net_value_percentage is an unconstrained numeric (a CASE over 0::numeric and ROUND(...)), but CedarDB reports numeric_scale=6 where PostgreSQL reports NULL.",
+    "triagedAt" : "2026-11-26T10:33:29.319081Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 10,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/10",
+    "title" : "information_schema omits RETURNS TABLE columns and gives view numeric column scale 6",
+    "updatedAt" : "2026-11-26T10:34:15.884662Z"
   }
 }

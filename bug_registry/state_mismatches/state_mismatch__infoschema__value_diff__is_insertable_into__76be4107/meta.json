@@ -10,9 +10,9 @@
   },
   "firstMigration" : "V20260929_123751__.sql",
   "firstSeen" : "2026-11-16T12:44:41.044854975Z",
-  "lastSeen" : "2026-11-24T22:00:45.253403Z",
-  "hitCount" : 12,
-  "migrations" : [ "V20260929_123751__.sql", "V20260625_120248__.sql", "V20260820_152249__.sql", "V20261112_153546__.sql", "V20260813_135025__.sql", "V20260929_112213__.sql", "V20260918_165133__.sql", "V20260929_135605__.sql", "V20260820_152023__.sql", "V20260625_160055__.sql", "V20261117_144947_2__.sql", "V20261117_152700__.sql" ],
+  "lastSeen" : "2026-11-27T02:33:06.458593Z",
+  "hitCount" : 22,
+  "migrations" : [ "V20260929_123751__.sql", "V20260625_120248__.sql", "V20260820_152249__.sql", "V20261112_153546__.sql", "V20260813_135025__.sql", "V20260929_112213__.sql", "V20260918_165133__.sql", "V20260929_135605__.sql", "V20260820_152023__.sql", "V20260625_160055__.sql", "V20261117_144947_2__.sql", "V20261117_152700__.sql", "V20261126_115622_2__.sql", "V20261126_120348__.sql", "V20261126_120857__.sql", "V20261126_121558__.sql", "V20261126_121948__.sql", "V20261126_123601__.sql", "V20261126_130230__.sql", "V20261126_130503__.sql", "V20261126_132818__.sql", "V20261126_144205__.sql" ],
   "details" : "infoSchema: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [is_insertable_into] in {table_catalog=postgres, table_schema=public, table_name=employee_public_info, table_type=VIEW, self_referencing_column_name=null, reference_generation=null, user_defined_type_catalog=null, user_defined_type_schema=null, user_defined_type_name=null, is_insertable_into=YES, is_typed=NO, commit_action=null}\n      is_insertable_into: postgres=YES, cedar=NO\n",
   "reduction" : {
     "status" : "REDUCED",
@@ -57,5 +57,22 @@
     "outcome" : "IMPROVED",
     "seconds" : 388,
     "refinedAt" : "2026-11-23T19:34:53.705607Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB supports views and reports is_insertable_into=NO and is_updatable=NO for a simple single-table SELECT * view, where PostgreSQL correctly reports YES. This is a concrete wrong value in the catalog, not a missing or NULL column, and the reproducer does not involve an unsupported feature.",
+    "title" : "information_schema reports simple single-table views as not insertable or updatable",
+    "summary" : "For `CREATE VIEW v AS SELECT * FROM t` over a single base table, information_schema.views/tables reports is_insertable_into = NO and columns report is_updatable = NO, while PostgreSQL reports YES for both. Simple views are auto-updatable under the SQL standard, so these flags should be YES unless the view is not simple.",
+    "triagedAt" : "2026-11-26T10:33:34.719568Z"
+  },
+  "issue" : {
+    "status" : "GROUPED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 13,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/13",
+    "title" : "information_schema marks simple single-table view as not updatable or insertable",
+    "groupedWith" : "state_mismatch__infoschemacolumns__value_diff__is_updatable__3cf512df",
+    "updatedAt" : "2026-11-26T10:34:27.894625Z"
   }
 }

@@ -1,0 +1,54 @@
+{
+  "signatureId" : "state_mismatch__infoschemacolumnudtusage__extra_rows__891446fe",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|infoSchemaColumnUdtUsage|EXTRA_ROWS|",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "infoSchemaColumnUdtUsage",
+    "diffKind" : "EXTRA_ROWS",
+    "columns" : [ ]
+  },
+  "firstMigration" : "V20261126_133032_2__.sql",
+  "firstSeen" : "2026-11-26T23:57:49.074295Z",
+  "lastSeen" : "2026-11-27T02:01:43.889348Z",
+  "hitCount" : 4,
+  "migrations" : [ "V20261126_133032_2__.sql", "V20261126_134136__.sql", "V20261126_141602__.sql", "V20261126_142442__.sql" ],
+  "details" : "infoSchemaColumnUdtUsage: 0 missing in Cedar, 56 extra in Cedar, 0 with different values\n  + only in Cedar:    {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_accessibility_engineering_management_planning_science_officer}\n  + only in Cedar:    {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_artificial_intelligence_engineering_management_planning_science_officer}\n  + only in Cedar:    {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_circular_economy_science_management_planning_science_officer}\n  + only in Cedar:    {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_compatibility_engineering_management_planning_science_officer}\n  + only in Cedar:    {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_compliance_engineering_management_planning_science_officer}\n  + only in Cedar:    {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_configurability_engineering_management_planning_science_officer}\n  + only in Cedar:    {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_corporate_communications_strategy_management_planning_science_officer}\n  + only in Cedar:    {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_customer_experience_research_management_planning_science_officer}\n  + only in Cedar:    {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_customer_insights_strategy_management_planning_science_officer}\n  + only in Cedar:    {udt_catalog=postgres, udt_schema=pg_catalog, udt_name=bool, table_catalog=postgres, table_schema=public, table_name=employees, column_name=chief_data_privacy_engineering_management_planning_science_officer}\n  + only in Cedar:    ... 46 more\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 795,
+    "reproducerStatements" : 3,
+    "originalLength" : 62521,
+    "reproducerLength" : 230,
+    "oracleRuns" : 71,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 795 -> 615 statements", "c. round 1: 615 -> 4 statements", "d. statement 1: columns and constraints of CREATE TABLE 4 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 6 -> 0", "d. round 1: 546 -> 284 characters", "c. round 2: 4 -> 3 statements", "d. round 2: 229 -> 229 characters", "c. round 3: 3 -> 3 statements", "d. round 3: 229 -> 229 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 4
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 4
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 2522,
+    "reducedAt" : "2026-11-27T00:44:19.967426Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "ADD COLUMN is supported, so this is not a missing feature. PostgreSQL truncates identifiers longer than 63 bytes (NAMEDATALEN-1), but CedarDB stores the full 64-character column name, which changes the catalog contents (pg_attribute, information_schema.columns, and the udt usage view). The mismatch is consistent with the one name difference: PostgreSQL stores ...science_office and CedarDB stores ...science_officer.",
+    "title" : "ALTER TABLE ADD COLUMN keeps 64-char column name; PostgreSQL truncates to 63 bytes",
+    "summary" : "For a column name of 64 characters, PostgreSQL 16 truncates the name to 63 bytes and stores ...science_office, while CedarDB keeps the full ...science_officer name. This makes pg_attribute and information_schema.columns/column_udt_usage differ. CedarDB should apply PostgreSQL's identifier truncation to 63 bytes (or at least report it the same way).",
+    "triagedAt" : "2026-11-27T00:44:57.324267Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 16,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/16",
+    "title" : "ALTER TABLE ADD COLUMN keeps 64-char column name; PostgreSQL truncates to 63 bytes",
+    "updatedAt" : "2026-11-27T00:45:13.332970Z"
+  }
+}

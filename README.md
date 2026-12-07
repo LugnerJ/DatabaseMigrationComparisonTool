@@ -29,7 +29,25 @@ The application runner calls the generator `migration.generation-runs` times (30
 - PostgreSQL 16 Alpine;
 - CedarDB from the private image `cedardb/cedardb`.
 
-For each migration, the test captures selected PostgreSQL system-catalog and `information_schema` results before and after execution. It calculates the delta for each query and asserts that CedarDB produces the same delta as PostgreSQL.
+For each migration, the test captures selected PostgreSQL system-catalog and `information_schema` results, the rows of the user tables and the results of some probes (see below) before and after execution. It calculates the delta for each query and asserts that CedarDB produces the same delta as PostgreSQL.
+
+Each migration runs in three phases, each compared on its own (`Detection`):
+
+1. **Rollback** (`-Dcompare.rollback=false` turns it off): the whole migration inside `BEGIN ... ROLLBACK`. Afterwards both databases must be exactly as before, and Cedar must accept every statement inside the transaction that PostgreSQL accepts. Migration tools like Flyway and Liquibase run each migration in a transaction. Migrations with their own transaction control (`BEGIN`, `COMMIT`, `SAVEPOINT`, ...) or with statements that can't run in a transaction block (`CREATE/DROP DATABASE`, `VACUUM`, `... CONCURRENTLY`, `CALL`, `DO`, ...) skip this phase; if PostgreSQL still refuses a statement in a transaction (SQLSTATE 25001), only the state is compared. If Cedar is not back in its old state, the other phases don't run, they would start on a dirty database.
+2. **Migration**: every statement in autocommit mode, as `psql` does.
+3. **Second run** (`-Dcompare.secondRun=false` turns it off): if the first run showed no difference, the same migration once more. Both must fail at the same statement (e.g. `already exists`) or both succeed (e.g. with `IF NOT EXISTS`) and change the state in the same way.
+
+Postgres and Cedar run each phase and each snapshot at the same time.
+
+**Table data and probes** (`DataSnapshot`):
+
+- `tableData`: every cell of every user table (at most 1000 rows per table, `-Dcompare.maxRowsPerTable`; a larger table is compared by its row count), keyed by schema, table, primary key and column. Floats are compared by value, JSON by content. The value is stored under the name of its type, so a different value gives a signature like `tableData / VALUE_DIFF / [numeric]`. Times of `now()` and random UUIDs differ between the databases by nature: times (`timestamp`, `timestamptz`, `time`, `timetz`) at most 15 minutes apart and two non-null UUIDs count as the same, and such columns are not part of the row key.
+- `constraintEnforcement`: for every table with rows, in a transaction that is rolled back, one of its rows is inserted again (`duplicate_row`, a primary key or unique constraint must reject it) and copies with NULL in one column (`null_value`). All values are copied, also of identity columns (`OVERRIDING SYSTEM VALUE`), so no sequence advances. A NULL that only Cedar rejects is no difference (Cedar may guarantee NOT NULL where PostgreSQL can't).
+- `privilegeEnforcement`: for every role that is no superuser and every user table and view, `SET ROLE`, a real `SELECT count(*)`, and an `INSERT`, `UPDATE` and `DELETE` that touch no row (`WHERE false`): `allowed`, `denied` or `unclear` (another error, e.g. Cedar checks NOT NULL before the privilege; no difference). The `SELECT` has to read: Cedar checks no privilege for a query that reads nothing. Only with `MY_LICENSE_KEY` (CedarDB Community Edition neither grants nor checks privileges); `-Dcompare.privileges=true|false` decides explicitly.
+
+`-Dcompare.data=false` and `-Dcompare.probes=false` turn these off.
+
+**Every test gets fresh containers.** Each test starts its own pair of containers and stops it afterwards, so nothing an earlier migration left behind (e.g. Cedar's memory) can affect it. For faster runs, `-Dcontainers.reuse=25` lets a test thread keep its pair for 25 tests. Between two tests, `DatabaseResetter` brings both databases back to their clean state and verifies that with a full snapshot (catalog and data); the verified state is the "before" state of the next migration. A pair whose reset fails, whose database died, or whose test crashed Cedar or broke off with an error is replaced. A Cedar crash on reused containers counts only if the migration crashes Cedar on freshly started containers too. The snapshots use a small connection pool per database; every migration run gets a new connection of its own, so what it does to its session (`SET ROLE`, `SET search_path`, an open transaction) never reaches the snapshots or the next migration.
 
 The tests also check database stability after execution, including invalid indexes, broken public views, and hanging `idle in transaction` sessions. There is also a sequential-migration test that executes the migration corpus without restarting the databases and compares the final accumulated state. A smaller set of migrations is tested in fresh, separately created containers as well.
 
@@ -60,6 +78,30 @@ A migration without an entry is untested. `-Dmigrations.select` chooses which mi
 
 `SystemCatalogQuery` defines the state queries used by the comparison. Queries can be enabled or disabled individually where PostgreSQL and CedarDB expose different representations or where the result is not currently comparable.
 
+`pg_attribute` compares every column that is not an id, except the physical storage of Cedar's own engine (`attlen`, `attbyval`, `attalign`, `attstorage`), `attoptions` (PostgreSQL's internal `pg_attver` entry) and PostgreSQL's fast default (`atthasmissing`, `attmissingval`). Cedar may guarantee NOT NULL where PostgreSQL can't (e.g. for the columns of `CREATE TABLE ... AS SELECT`): in `pg_attribute.attnotnull` and `information_schema.columns.is_nullable`, NOT NULL only in Cedar is no difference, NOT NULL only in PostgreSQL still is (`SystemCatalogQuery.stricterInCedarFor`).
+
+The other queries select every column that both databases have and that is comparable. Left out on purpose, because they say nothing about the migration or differ by design:
+
+| Left out | Reason |
+| --- | --- |
+| ids (`oid`, `regclass`, `regproc`, ... columns, `information_schema.*.specific_name`) | differ per database; objects are identified by schema and name instead |
+| `relpages`, `reltuples`, `relallvisible`, `procost`, `prorows`, `proparallel` | statistics and planner estimates |
+| `relhasrules`, `relhastriggers`, `pg_tables.hastriggers` | PostgreSQL implements views with rules and foreign keys with internal triggers |
+| `attlen`, `attbyval`, `attalign`, `attstorage`, `typlen`, `typbyval`, `typalign`, `typstorage` | physical storage of Cedar's own engine |
+| `conbin`, `adbin`, `indexprs`, `indpred`, `proargdefaults`, `prosqlbody`, `typdefaultbin`, `relpartbound` | internal node trees |
+| `pg_views.definition`, `information_schema.views.view_definition`, `information_schema.columns.column_default`, `information_schema.check_constraints` | Cedar formats expressions differently; the views are compared by the tables and columns they use (`view_table_usage`, `view_column_usage`), defaults and CHECK expressions normalized (see below) |
+| `connoinherit` | Cedar has no table inheritance and reports every CHECK as NO INHERIT |
+| `information_schema.columns.character_octet_length` | storage limit of `text` (1 GB in PostgreSQL, 2 GB in Cedar) |
+| array types and row types of views in `pg_type` | PostgreSQL creates them for every table and view, Cedar doesn't |
+
+Privileges (`relacl`, `attacl`, `proacl`, `typacl`, `nspacl`) are compared as sorted entries like `app_reader=U/postgres`: Cedar writes the same entries, sometimes in another order. `typacl` is left out for the row type of a table, to which Cedar copies the table's privileges. Password hashes (`rolpassword`, `pg_shadow.passwd`) are left out, they contain a random salt.
+
+`pg_indexes.indexdef` is compared without the schema `public.` in front of the table and without double quotes: Cedar leaves out both (e.g. `timestamp` instead of `"timestamp"`).
+
+DEFAULT expressions (`pg_get_expr` of `pg_attrdef`) and CHECK constraints (`pg_get_constraintdef`) are compared after `ExpressionNormalizer`: without casts, parentheses, double quotes and the qualifiers `pg_catalog.` and `public.`, in lower case, with `~~` as `LIKE`, `= ANY (ARRAY[...])` as `IN`, `BETWEEN` as two comparisons and `CURRENT_TIMESTAMP` as `now()`. PostgreSQL prints `'abc'::character varying` and `CHECK (((a > (0)::numeric)))`, Cedar `'abc'::varchar` and `CHECK (a > 0)`. The normalization is lossy on purpose: every formatting difference has to go, a different literal, column, operator or function remains.
+
+Also compared: comments with the object they belong to (`pg_description`, `pg_shdescription`), role memberships (`pg_auth_members`), default privileges (`pg_default_acl`), databases (`pg_database`: owner, `datallowconn`, `datconnlimit`, `datistemplate`, sorted `datacl`), settings of `ALTER DATABASE/ROLE ... SET` (`pg_db_role_setting`) and the current value of every sequence (`pg_sequences.last_value`).
+
 ### Bug signatures and the bug registry
 
 Every divergence between PostgreSQL and CedarDB is reduced to a `BugSignature` that decides what counts as "the same bug":
@@ -69,6 +111,10 @@ Every divergence between PostgreSQL and CedarDB is reduced to a `BugSignature` t
 | `CEDAR_FAILURE` (Cedar fails, Postgres succeeds) | SQLSTATE + first line of the error with quoted names, literals and numbers replaced by `?` + statement type (`CREATE INDEX`, `ALTER TABLE ADD COLUMN`, ...) |
 | `POSTGRES_ONLY_FAILURE` (Postgres fails, Cedar succeeds) | same fields, taken from the PostgreSQL error |
 | `STATE_MISMATCH` (both succeed, catalog delta differs) | system table + diff kind (`MISSING_ROWS`, `EXTRA_ROWS`, `VALUE_DIFF`, `QUERY_FAILED`) + for value diffs one differing column, e.g. `pg_attribute / VALUE_DIFF / [attnotnull]`; for `QUERY_FAILED` the database and the normalized error, e.g. `infoSchemaColumns / QUERY_FAILED / [cedar: invalid number format for integer: no digits found in "?"]` |
+
+**Phases.** A divergence in the rollback phase or the second run gets the phase in its signature: the statement type of a failure or crash starts with `IN TRANSACTION: ` or `SECOND RUN: `, the table of a state mismatch with `rollback:` or `secondRun:` (e.g. `CEDAR_FAILURE|XX000|IN TRANSACTION: CREATE INDEX|...`, `rollback:pg_class / EXTRA_ROWS`). The reproducer, the oracle and the issue run the reproducer in that phase; the issue says how (inside `BEGIN ... ROLLBACK`, or twice in a row).
+
+**Crashes.** After the migration, and again after the catalog snapshot, both databases must still be alive: the container runs and answers `SELECT 1` within 20 seconds. If Cedar is not, the only signature is a `CEDAR_CRASH`: how it died (`container stopped` or `server does not respond`) + the type of the statement it died at (or `after the migration`). The exit code (with "killed because it ran out of memory" if Docker's OOM killer stopped it) and the last 30 lines of the container log are kept as evidence, without the lines that name the license holder or show the license key. A crash is always triaged as `BUG` without the LLM, and its issue gets the labels `cedar-crash` and `critical`. A Cedar that only closes the connection but stays alive is an ordinary `CEDAR_FAILURE`; a dead PostgreSQL is a problem of the test setup (`ERROR`). Every Cedar container has a memory limit of 2 GB without swap (`-Dcedar.memory=3g` changes it): Cedar sizes its buffers by it, and a Cedar that needs more is killed on its own instead of the shared Docker memory running out and the OOM killer hitting a container of another test. If a database can't even be reached when the migration starts, the result is an `ERROR` that says how it died (e.g. `container stopped, exit code 137, killed because it ran out of memory`). The Cedar connections have a socket timeout of 3 minutes, longer than the statement timeout, so a hanging server ends as `server does not respond` instead of blocking the test.
 
 A Cedar error saying a feature is not implemented (`... not implemented yet`, `... not yet implemented`, `... has not been implemented`) is a known gap, not a bug: it gets no signature, is not registered or reduced, the outcome is `KNOWN_LIMITATION`, and the test is skipped instead of failing.
 
@@ -95,7 +141,7 @@ Each folder holds `meta.json` (signature, hit counter, all migrations that hit i
 3. Remove halves, then quarters, and so on, of the remaining statements (delta debugging). The bug statement is kept.
 4. Inside statements, remove CREATE TABLE columns and constraints, column clauses (`NOT NULL`, `DEFAULT`, `REFERENCES`, ...) and ALTER TABLE actions.
 
-Steps 3 and 4 repeat until nothing more can be removed, and the result is verified on two more runs. Every candidate starts on a clean database: `DatabaseResetter` drops everything a migration can add (including new databases, with `DROP DATABASE ... WITH (FORCE)`), then checks the reset by comparing a full catalog snapshot with the snapshot taken on the fresh container; a new database that is still there counts as a difference, because the snapshot does not compare `pg_database`. If the snapshots differ, it recreates `public` (restoring the baseline's comment on it, which Cedar does not have) and checks again. If they still differ, for example because Cedar cannot run `DROP OWNED BY` and a role with privileges on `public` stays behind, the container is replaced by a freshly started one, which becomes the new baseline; a candidate is never judged on a dirty database. Hard resets and restarts are counted under `reduction` in `meta.json`. The final check in fresh containers has no restart and fails instead. The outcome (status, statement counts, oracle runs, log) is stored under `reduction` in `meta.json`.
+Steps 3 and 4 repeat until nothing more can be removed, and the result is verified on two more runs. Every candidate starts on a clean database: `DatabaseResetter` drops everything a migration can add (including new databases, with `DROP DATABASE ... WITH (FORCE)`), then checks the reset by comparing a full catalog snapshot with the snapshot taken on the fresh container; a new database that is still there counts as a difference. If the snapshots differ, it resets the settings of `ALTER DATABASE/ROLE ... SET`, recreates `public` (restoring the baseline's comment on it, which Cedar does not have) and checks again. If they still differ, for example because Cedar cannot run `DROP OWNED BY` and a role with privileges on `public` stays behind, the container is replaced by a freshly started one, which becomes the new baseline; a candidate is never judged on a dirty database. Hard resets and restarts are counted under `reduction` in `meta.json`. The final check in fresh containers has no restart and fails instead. The outcome (status, statement counts, oracle runs, log) is stored under `reduction` in `meta.json`.
 
 **Automatic reduction.** When the compatibility test registers a *new* signature, it reduces that bug right away on the same containers, after the test's own checks. The baseline for the reset is taken before the migration runs. A failed reduction is logged and stored in `meta.json`, but does not change the test's result. Turn it off with `-DbugRegistry.autoReduce=false`. Add `-DbugRegistry.llm=true` to include the LLM loop.
 
@@ -132,11 +178,11 @@ Before triage, the reproducer runs again on fresh containers. The issue therefor
 
 **One issue per bug, not per signature.** One Cedar bug often changes several catalog tables at once (e.g. `pg_constraint`, `key_column_usage` and `constraint_column_usage`, each with missing and extra rows: six signatures that always occur together), and the same cause can show up with different statements or messages (`GRANT ALL` and `REVOKE ALL` on a sequence). Before an issue is created:
 
-1. **Grouping:** every registered signature that the reproducer produces as well goes into the same issue (all differences in the body, all signatures in the details). Their `meta.json` get the same issue with `status: GROUPED` and `groupedWith`.
-2. **Existing issue:** if the bug or a bug of its group already has an issue (in `meta.json`, or on GitHub by its hidden marker `<!-- bug-signature: <id> -->` in the body or a comment), it is linked to it (`EXISTING`, or `LINKED` with a comment that adds the new signature).
-3. **LLM duplicate check** (`DuplicateCheck`): the LLM compares the new report with the open issues of this tool and answers with the number of an issue with the same root cause or none. On a duplicate, the reproducer and error are added as a comment to that issue (`DUPLICATE`, with the reason in `meta.json`) instead of opening a new one. When in doubt it answers "no duplicate", and an answer that names no open issue of this tool is ignored. Turn it off with `-DbugRegistry.duplicateCheck=false`.
+1. **Grouping:** every registered signature that the reproducer produces as well, and whose own reproducer produces this bug too, goes into the same issue (all differences in the body, all signatures in the details). Their `meta.json` get the same issue with `status: GROUPED` and `groupedWith`.
+2. **Existing issue:** if the bug or a bug of its group already has an issue (in `meta.json`, or on GitHub by its hidden marker `<!-- bug-signature: <id> -->` in the body or a comment), it is linked to it in `meta.json` (`EXISTING`, or `LINKED` for a bug of its group). Both directions are required because a reproducer often still produces bugs with other causes (e.g. a `NUMERIC` column in the reproducer of a `RETURNS TABLE` bug); a bug without reproducer can't be checked and is not grouped. To link to an existing issue the shared signature must also be specific: missing or extra rows without a column (e.g. `pg_constraint / MISSING_ROWS`) are produced by bugs with different causes, so for those the duplicate check decides.
+3. **LLM duplicate check** (`DuplicateCheck`): the LLM compares the new report with the open issues of this tool and answers with the number of an issue with the same root cause or none. On a duplicate, the bug is linked to that issue in `meta.json` (`DUPLICATE`, with the reason) instead of opening a new one. When in doubt it answers "no duplicate", and an answer that names no open issue of this tool is ignored. Turn it off with `-DbugRegistry.duplicateCheck=false`.
 
-Filing is serialized within the test JVM, so two bugs of one group that run in parallel never both create an issue. Issues are found by listing the repository's issues, which is up to date immediately; only markers in comments rely on the search, which can lag about a minute behind.
+The tool never comments on existing issues: linking a bug to an issue only changes `meta.json`. Filing is serialized within the test JVM, so two bugs of one group that run in parallel never both create an issue. Issues are found by listing the repository's issues, which is up to date immediately; only markers in comments rely on the search, which can lag about a minute behind.
 
 ```shell
 GITHUB_TOKEN=... mvn test -Dtest='MigrationCompatibilityTest#createGithubIssue' -DbugRegistry.issues=true
@@ -204,7 +250,7 @@ Configure the OpenRouter API key and model in `src/main/resources/application.ya
 ./mvnw test
 ```
 
-Test execution is configured for concurrent JUnit execution and Maven Surefire retries failing tests up to three times.
+Test execution is configured for concurrent JUnit execution. Maven Surefire does not rerun failing tests (a `BUG` is a deterministic failure, and a rerun of a parameterized test runs the whole selection again); `-Dsurefire.rerunFailingTestsCount=1` turns reruns on.
 
 To compile/package without executing tests:
 

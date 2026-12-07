@@ -1,0 +1,54 @@
+{
+  "signatureId" : "cedar_failure__3f000__in_transaction_drop_function__schema_does_not_exist__57cea12b",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|3F000|IN TRANSACTION: DROP FUNCTION|schema \"?\" does not exist",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "3F000",
+    "statementType" : "IN TRANSACTION: DROP FUNCTION",
+    "messagePattern" : "schema \"?\" does not exist"
+  },
+  "firstMigration" : "V20261112_150531__.sql",
+  "firstSeen" : "2026-12-03T23:50:40.844665Z",
+  "lastSeen" : "2026-12-03T23:50:40.844665Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261112_150531__.sql" ],
+  "details" : "Statement 4 of 97 failed [3F000]: ERROR: schema \"app_migration\" does not exist\n  Detail: at: DROP FUNCTION IF EXISTS app_migration.fn_order_total(bigint) *error* \n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nDROP FUNCTION IF EXISTS app_migration.fn_order_total(bigint)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 97,
+    "reproducerStatements" : 1,
+    "originalLength" : 15045,
+    "reproducerLength" : 60,
+    "oracleRuns" : 7,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 97 -> 4 statements", "c. round 1: 4 -> 1 statements", "d. round 1: 61 -> 61 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 61 -> 61 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 204,
+    "reducedAt" : "2026-12-03T23:54:14.048578Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "DROP FUNCTION IF EXISTS is required to succeed when the target does not exist, and PostgreSQL 16 skips it with a NOTICE when the schema is missing. CedarDB raises a 3F000 error instead, so this is an IF EXISTS failure rather than a deliberately unsupported feature.",
+    "title" : "DROP FUNCTION IF EXISTS fails with 'schema does not exist' instead of skipping",
+    "summary" : "With a schema-qualified name whose schema does not exist, DROP FUNCTION IF EXISTS app_migration.fn_order_total(bigint) raises ERROR 3F000 'schema \"app_migration\" does not exist'. PostgreSQL 16 succeeds and only emits a NOTICE that the schema is being skipped. IF EXISTS should suppress this error.",
+    "triagedAt" : "2026-12-07T17:47:33.777787Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 4,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/4",
+    "title" : "DROP FUNCTION IF EXISTS fails with 'schema does not exist' instead of skipping",
+    "updatedAt" : "2026-12-07T17:49:02.771918Z"
+  }
+}

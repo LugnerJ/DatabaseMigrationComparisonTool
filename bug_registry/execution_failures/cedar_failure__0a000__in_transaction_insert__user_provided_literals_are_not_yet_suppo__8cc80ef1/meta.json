@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__0a000__in_transaction_insert__user_provided_literals_are_not_yet_suppo__8cc80ef1",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0A000|IN TRANSACTION: INSERT|User provided literals are not yet supported: YYYY*error*_MM_DD_HH24_MI_SS_MS",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "0A000",
+    "statementType" : "IN TRANSACTION: INSERT",
+    "messagePattern" : "User provided literals are not yet supported: YYYY*error*_MM_DD_HH24_MI_SS_MS"
+  },
+  "firstMigration" : "V20260702_155302__.sql",
+  "firstSeen" : "2026-12-02T23:25:18.996799Z",
+  "lastSeen" : "2026-12-02T23:25:18.996799Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260702_155302__.sql" ],
+  "details" : "Statement 44 of 72 failed [0A000]: ERROR: User provided literals are not yet supported: YYYY*error*_MM_DD_HH24_MI_SS_MS\n  Detail: The error occurred during: INSERT INTO enterprise.tenant (\n    tenant_code,\n    tenant_name,\n    slug,\n    billing_email,\n    s...\nINSERT INTO enterprise.tenant (\n    tenant_code,\n    tenant_name,\n    slug,\n    billing_email,\n    status\n) VALUES\n(\n    'NA_MAIN',\n    'North America Main Holdings',\n    LOWER(REGEXP_REPLACE('North America Main Holdings' || '_' || TO_CHAR(CLOCK_TIMESTAMP(), 'YYYY_MM_DD_HH24_MI_SS_MS'), '[^a-zA-Z0-9]+', '_', 'g')),\n    'billing-na-main@example.com',\n    'active'\n),\n(\n    'EU_MAIN',\n    'Europe Main Operations',\n    LOWER(REGEXP_REPLACE('Europe Main Operations' || '_' || TO_CHAR(CLOCK_TIMESTAMP(), 'YYYY_MM_DD_HH24_MI_SS_MS'), '[^a-zA-Z0-9]+', '_', 'g')),\n    'billing-eu-main@example.com',\n    'active'\n)",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 72,
+    "reproducerStatements" : null,
+    "originalLength" : 15796,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 12 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 80,
+    "reducedAt" : "2026-12-07T10:13:33.543969Z"
+  }
+}

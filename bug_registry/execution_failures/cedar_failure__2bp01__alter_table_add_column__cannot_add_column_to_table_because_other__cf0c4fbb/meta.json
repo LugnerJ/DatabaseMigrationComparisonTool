@@ -10,9 +10,9 @@
   },
   "firstMigration" : "V20260929_115420__.sql",
   "firstSeen" : "2026-11-16T12:44:03.364766765Z",
-  "lastSeen" : "2026-11-24T22:07:27.146381Z",
-  "hitCount" : 21,
-  "migrations" : [ "V20260929_115420__.sql", "V20260813_133832__.sql", "V20260820_182531__.sql", "V20260929_120549__.sql", "V20261001_110048__.sql", "V20260702_191219__.sql", "V20260923_093518__.sql", "V20260923_093135__.sql", "V20261001_101849__.sql", "V20260929_115459__.sql", "V20260929_130303__.sql", "V20260929_134125__.sql", "V20261001_102737__.sql", "V20260929_121932__.sql", "V20260929_140431__.sql", "V20260929_111651__.sql", "V20260720_162514__.sql", "V20260929_134932__.sql", "V20261117_145314__.sql", "V20261117_151300__.sql", "V20261117_153033__.sql" ],
+  "lastSeen" : "2026-11-27T02:13:04.238317Z",
+  "hitCount" : 26,
+  "migrations" : [ "V20260929_115420__.sql", "V20260813_133832__.sql", "V20260820_182531__.sql", "V20260929_120549__.sql", "V20261001_110048__.sql", "V20260702_191219__.sql", "V20260923_093518__.sql", "V20260923_093135__.sql", "V20261001_101849__.sql", "V20260929_115459__.sql", "V20260929_130303__.sql", "V20260929_134125__.sql", "V20261001_102737__.sql", "V20260929_121932__.sql", "V20260929_140431__.sql", "V20260929_111651__.sql", "V20260720_162514__.sql", "V20260929_134932__.sql", "V20261117_145314__.sql", "V20261117_151300__.sql", "V20261117_153033__.sql", "V20261126_115948_2__.sql", "V20261126_123740__.sql", "V20261126_125414_2__.sql", "V20261126_142955_2__.sql", "V20261126_143135__.sql" ],
   "details" : "Statement 59 of 62 failed [2BP01]: ERROR: cannot add column to table \"products\" because other objects depend on it\n  Detail: warehouse_inventory_status_view depends on it\ncustomer_sales_analytics_view depends on it\nThe error occurred during: ALTER TABLE products ADD COLUMN is_discontinued BOOLEAN DEFAULT FALSE;\n  Hint: Use DROP ... CASCADE to drop the dependent objects too.\nALTER TABLE products ADD COLUMN is_discontinued BOOLEAN DEFAULT FALSE",
   "reduction" : {
     "status" : "REDUCED",
@@ -57,5 +57,21 @@
     "outcome" : "IMPROVED",
     "seconds" : 569,
     "refinedAt" : "2026-11-23T19:32:38.396051Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB supports CREATE VIEW and ALTER TABLE ADD COLUMN, and PostgreSQL 16 allows adding a column to a table that a view depends on since the view's SELECT * is expanded at creation time and adding a column does not invalidate it. CedarDB wrongly blocks the statement with a dependency error that should not trigger.",
+    "title" : "ALTER TABLE ADD COLUMN wrongly rejected when a view depends on the table",
+    "summary" : "ALTER TABLE products ADD COLUMN x BOOLEAN fails with 2BP01 'cannot add column ... because other objects depend on it' when a view v (SELECT * FROM products) exists, while PostgreSQL 16 succeeds. Adding a column does not break an existing view, so this dependency check should not trigger for ADD COLUMN.",
+    "triagedAt" : "2026-11-26T09:48:10.881876Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 3,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/3",
+    "title" : "ALTER TABLE ADD COLUMN wrongly rejected when a view depends on the table",
+    "updatedAt" : "2026-11-26T09:48:25.032681Z"
   }
 }

@@ -23,6 +23,26 @@ class IssueReportTest {
             "pg_attribute: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  attnotnull: postgres=false, cedar=true",
             null, 1);
 
+    private static final BugEvidence CRASH = new BugEvidence("cedar_crash__abc", BugSignature.Kind.CEDAR_CRASH,
+            "CEDAR_CRASH|CRASH|ALTER TABLE ADD COLUMN|container stopped",
+            List.of("CREATE TABLE t (a int)", "ALTER TABLE t ADD COLUMN b int"), "08006",
+            "CedarDB crashed (container stopped) at Statement 2 of 2 failed [08006]: An I/O error occurred\nexit code 139",
+            "ALTER TABLE t ADD COLUMN b int", null, null, 2);
+
+    @Test
+    void crashIsCriticalAndShowsHowCedarDied() {
+        IssueReport report = IssueReport.of(CRASH, new Triage(Triage.Verdict.BUG, Triage.SOURCE_RULE, "CedarDB crashed",
+                null, null));
+
+        assertThat(report.title()).isEqualTo("CedarDB crashes on ALTER TABLE ADD COLUMN (container stopped)");
+        assertThat(report.body()).contains("**CedarDB crashes on this script**", "## Crash (CedarDB)", "exit code 139",
+                "PostgreSQL 16: all 2 statements succeed.");
+        assertThat(IssueReport.labels(List.of("cedardb-bug"), BugSignature.Kind.CEDAR_CRASH))
+                .containsExactly("cedardb-bug", "cedar-crash", IssueReport.CRITICAL);
+        assertThat(IssueReport.labels(List.of("cedardb-bug"), BugSignature.Kind.CEDAR_FAILURE))
+                .doesNotContain(IssueReport.CRITICAL);
+    }
+
     @Test
     void bodyHasReproducerErrorAndMarker() {
         IssueReport report = IssueReport.of(FAILURE, new Triage(Triage.Verdict.BUG, Triage.SOURCE_LLM,
@@ -67,14 +87,6 @@ class IssueReportTest {
                 .contains("`STATE_MISMATCH|pg_constraint|MISSING_ROWS|` (`state_mismatch__pg_constraint__y`, 4 migration(s))")
                 .contains(IssueReport.marker("state_mismatch__pg_attribute__x"))
                 .contains(IssueReport.marker("state_mismatch__pg_constraint__y"));
-    }
-
-    @Test
-    void commentCarriesMarkersOfTheAddedBugs() {
-        String comment = IssueReport.comment(FAILURE, List.of(), "Same cause.");
-
-        assertThat(comment).contains("Same cause.").contains("```sql\nDROP FUNCTION IF EXISTS app_core.f(bigint);")
-                .contains("[3F000]").endsWith(IssueReport.marker("cedar_failure__3f000__abc") + "\n");
     }
 
     @Test

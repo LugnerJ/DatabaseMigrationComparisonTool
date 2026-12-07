@@ -57,5 +57,22 @@
     "outcome" : "IMPROVED",
     "seconds" : 263,
     "refinedAt" : "2026-11-23T19:59:09.546779Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "EXTRACT is a supported feature, and PostgreSQL 14+ returns numeric for it, but CedarDB reports int4 in information_schema.columns. Also, querying information_schema.columns fails outright with a parse error on the INTERVAL column, which is an error for a query that must succeed.",
+    "title" : "EXTRACT on INTERVAL: view column typed int4 not numeric; information_schema.columns query fails",
+    "summary" : "For CREATE TABLE t(c INTERVAL) and a view selecting EXTRACT(DAY FROM c), information_schema.columns reports udt_name int4 where PostgreSQL reports numeric. Separately, selecting from information_schema.columns fails with 'invalid number format for integer: no digits found in \"INTERVAL\"', so the catalog query cannot run in this state.",
+    "triagedAt" : "2026-11-26T10:33:26.311771Z"
+  },
+  "issue" : {
+    "status" : "GROUPED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 10,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/10",
+    "title" : "ROUND(integer) view column typed int4 instead of float8 as in PostgreSQL",
+    "groupedWith" : "state_mismatch__infoschemacolumns__value_diff__udt_name__64f102d8",
+    "updatedAt" : "2026-11-26T10:33:52.633451Z"
   }
 }

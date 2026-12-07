@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__08006__create_user__an_i_o_error_occurred_while_sending_to_t__273c41c3",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|08006|CREATE USER|An I/O error occurred while sending to the backend.",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "08006",
+    "statementType" : "CREATE USER",
+    "messagePattern" : "An I/O error occurred while sending to the backend."
+  },
+  "firstMigration" : "V20260625_120357__.sql",
+  "firstSeen" : "2026-12-02T22:21:30.806257Z",
+  "lastSeen" : "2026-12-02T22:21:30.806257Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260625_120357__.sql" ],
+  "details" : "Statement 1 of 15 failed [08006]: An I/O error occurred while sending to the backend.\nCREATE USER admin_user WITH LOGIN PASSWORD 'iAmAHighlySecure!Password!1'",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 15,
+    "reproducerStatements" : null,
+    "originalLength" : 1610,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 10 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 76,
+    "reducedAt" : "2026-12-07T10:13:33.717825Z"
+  }
+}

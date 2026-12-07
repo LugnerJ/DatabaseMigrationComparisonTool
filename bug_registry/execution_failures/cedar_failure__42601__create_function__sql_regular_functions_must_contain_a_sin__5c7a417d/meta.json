@@ -10,9 +10,9 @@
   },
   "firstMigration" : "V20260820_152052__.sql",
   "firstSeen" : "2026-11-16T12:47:40.167441851Z",
-  "lastSeen" : "2026-11-16T14:07:52.044662462Z",
-  "hitCount" : 4,
-  "migrations" : [ "V20260820_152052__.sql", "V20261112_153949__.sql", "V20260820_172423__.sql", "V20260820_153605__.sql" ],
+  "lastSeen" : "2026-11-27T01:23:04.806059Z",
+  "hitCount" : 5,
+  "migrations" : [ "V20260820_152052__.sql", "V20261112_153949__.sql", "V20260820_172423__.sql", "V20260820_153605__.sql", "V20261126_140544_2__.sql" ],
   "details" : "Statement 47 of 100 failed [42601]: ERROR: SQL regular functions must contain a single scalar select expression\n  Detail: The error occurred during: CREATE OR REPLACE FUNCTION calculate_order_total(input_order_id bigint)\nRETURNS numeric\nLANGUAGE SQL...\nCREATE OR REPLACE FUNCTION calculate_order_total(input_order_id bigint)\nRETURNS numeric\nLANGUAGE SQL\nSTABLE\nRETURNS NULL ON NULL INPUT\nAS $function$\n    SELECT COALESCE(\n        SUM(\n            (\n                (oi.quantity::numeric * oi.unit_price)\n                - oi.discount_amount\n                + oi.tax_amount\n            )\n        ),\n        0.00\n    )::numeric(16,2)\n    FROM order_items AS oi\n    WHERE oi.order_id = input_order_id\n$function$",
   "reduction" : {
     "status" : "REDUCED",
@@ -56,5 +56,18 @@
     "outcome" : "NOT_SMALLER",
     "seconds" : 335,
     "refinedAt" : "2026-11-23T19:28:17.089941Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "llm",
+    "reason" : "CedarDB rejects the SQL function body with a documented restriction: SQL regular functions must contain a single scalar select expression. The body is a SELECT with a FROM clause and aggregation, which that rule excludes.",
+    "title" : "CREATE FUNCTION SQL body with SELECT ... FROM and SUM rejected as non-scalar",
+    "summary" : "A LANGUAGE SQL function whose body is a SELECT with COALESCE(SUM(...)) over a FROM/WHERE on order_items fails with 'SQL regular functions must contain a single scalar select expression', while PostgreSQL 16 accepts it. This is the documented limitation for SQL functions in CedarDB, not a regression.",
+    "triagedAt" : "2026-11-26T09:50:14.581604Z"
+  },
+  "issue" : {
+    "status" : "NOT_FILED",
+    "verdict" : "KNOWN_LIMITATION",
+    "updatedAt" : "2026-11-26T09:50:14.726861Z"
   }
 }

@@ -1,0 +1,81 @@
+{
+  "signatureId" : "state_mismatch__infoschemaviews__value_diff__is_insertable_into__297af90b",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|infoSchemaViews|VALUE_DIFF|is_insertable_into",
+  "status" : "DONE",
+  "signature" : {
+    "table" : "infoSchemaViews",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "is_insertable_into" ]
+  },
+  "firstMigration" : "V20260625_120248__.sql",
+  "firstSeen" : "2026-11-27T10:41:06.913161Z",
+  "lastSeen" : "2026-11-27T19:52:19.274440Z",
+  "hitCount" : 22,
+  "migrations" : [ "V20260625_120248__.sql", "V20260625_160055__.sql", "V20260813_135025__.sql", "V20260820_152023__.sql", "V20260820_152249__.sql", "V20260918_165133__.sql", "V20260929_112213__.sql", "V20260929_123751__.sql", "V20260929_135605__.sql", "V20261112_153546__.sql", "V20261117_144947_2__.sql", "V20261117_152700__.sql", "V20261126_115622_2__.sql", "V20261126_120348__.sql", "V20261126_120857__.sql", "V20261126_121558__.sql", "V20261126_121948__.sql", "V20261126_123601__.sql", "V20261126_130230__.sql", "V20261126_130503__.sql", "V20261126_132818__.sql", "V20261126_144205__.sql" ],
+  "details" : "infoSchemaViews: 0 missing in Cedar, 0 extra in Cedar, 1 with different values\n  ~ [is_insertable_into, is_updatable] in {table_schema=app, table_name=active_tasks, check_option=NONE, is_updatable=YES, is_insertable_into=YES, is_trigger_updatable=NO, is_trigger_deletable=NO, is_trigger_insertable_into=NO}\n      is_insertable_into: postgres=YES, cedar=NO\n      is_updatable: postgres=YES, cedar=NO\n",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 11,
+    "reproducerStatements" : 4,
+    "originalLength" : 1809,
+    "reproducerLength" : 380,
+    "oracleRuns" : 127,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 11 -> 11 statements", "c. round 1: 11 -> 6 statements", "d. statement 3: columns and constraints of CREATE TABLE 5 -> 1", "d. statement 4: columns and constraints of CREATE TABLE 5 -> 1", "d. statement 5: columns and constraints of CREATE TABLE 8 -> 6", "d. statement 5: clauses of column id 1 -> 0", "d. statement 5: clauses of column project_id 2 -> 0", "d. statement 5: clauses of column assigned_to 1 -> 0", "d. statement 5: clauses of column title 1 -> 0", "d. statement 5: clauses of column status 2 -> 0", "d. round 1: 1044 -> 487 characters", "c. round 2: 6 -> 4 statements", "d. round 2: 378 -> 378 characters", "c. round 3: 4 -> 4 statements", "d. round 3: 378 -> 378 characters", "Verified reproducer with 4 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 1759,
+    "reducedAt" : "2026-11-27T11:10:27.791996Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "The information_schema reports the view as not updatable or insertable, despite the view being technically updatable under PostgreSQL standards for this structure.",
+    "title" : "Incorrect is_updatable and is_insertable_into status in information_schema for views",
+    "summary" : "The view 'app.active_tasks' is incorrectly flagged as not updatable or insertable in the information_schema views, which contradicts PostgreSQL's behavior for simple selection views.",
+    "triagedAt" : "2026-11-27T11:10:50.244239Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 13,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/13",
+    "title" : "Incorrect is_updatable and is_insertable_into status in information_schema for views",
+    "updatedAt" : "2026-11-27T11:10:54.048579Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 4,
+    "reproducerStatements" : 2,
+    "originalLength" : 380,
+    "reproducerLength" : 53,
+    "oracleRuns" : 32,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 3,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 4 -> 4 statements", "c. round 1: 4 -> 4 statements", "d. round 1: 378 -> 378 characters", "c. round 1: 3 -> 3 statements", "d. round 1: 77 -> 77 characters", "e. call 1: new smallest reproducer, 4 -> 3 statements, 378 -> 77 characters", "e. call 2: rejected, does not reproduce: postgres ok, cedar ok, signatures []", "c. round 1: 2 -> 2 statements", "d. round 1: 55 -> 55 characters", "e. call 3: new smallest reproducer, 3 -> 2 statements, 77 -> 55 characters", "e. call 4: rejected, not smaller (67 characters vs. 55)", "c. round 1: 2 -> 2 statements", "d. round 1: 53 -> 53 characters", "e. call 5: new smallest reproducer, 2 -> 2 statements, 55 -> 53 characters", "e. call 6: rejected, not smaller (53 characters vs. 53)", "e. call 7: rejected, not smaller (53 characters vs. 53)", "e. call 8: rejected, not smaller (53 characters vs. 53)", "e. call 9: rejected, not smaller (53 characters vs. 53)", "e. call 10: rejected, not smaller (53 characters vs. 53)", "e. call 11: rejected, not smaller (53 characters vs. 53)", "e. call 12: rejected, not smaller (53 characters vs. 53)", "e. call 13: rejected, not smaller (53 characters vs. 53)", "e. call 14: rejected, not smaller (53 characters vs. 53)", "e. call 15: rejected, not smaller (53 characters vs. 53)", "e. call 16: rejected, not smaller (53 characters vs. 53)", "e. call 17: rejected, not smaller (53 characters vs. 53)", "e. call 18: rejected, not smaller (53 characters vs. 53)", "e. call 19: rejected, not smaller (53 characters vs. 53)", "e. call 20: rejected, not smaller (53 characters vs. 53)", "e. stopped: used all 20 calls, smallest reproducer has 2 statements, 53 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 1299,
+    "refinedAt" : "2026-12-07T10:40:07.670680Z"
+  }
+}

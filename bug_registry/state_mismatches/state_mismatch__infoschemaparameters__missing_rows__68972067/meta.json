@@ -61,5 +61,22 @@
     "outcome" : "IMPROVED",
     "seconds" : 549,
     "refinedAt" : "2026-11-23T19:44:17.630547Z"
+  },
+  "issue" : {
+    "status" : "GROUPED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 10,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/10",
+    "title" : "information_schema omits RETURNS TABLE columns and gives view numeric column scale 6",
+    "groupedWith" : "state_mismatch__infoschemadatatypeprivileges__missing_rows__a82ae49d",
+    "updatedAt" : "2026-11-26T10:34:15.891512Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB accepts CREATE FUNCTION ... RETURNS TABLE and CREATE VIEW, so both features are supported, yet information_schema.parameters omits the two OUT parameters and the routine's data_type differs. The is_updatable and is_insertable_into NO values for a simple single-table view may partly reflect CedarDB not supporting view DML, but the missing parameter rows are a catalog content error for a supported feature.",
+    "title" : "information_schema omits RETURNS TABLE parameters; view is_updatable reported NO",
+    "summary" : "For a SQL function declared RETURNS TABLE(order_id bigint, order_reference varchar), information_schema.parameters has no OUT rows and information_schema.routines reports data_type differently from PostgreSQL (record). On a simple view over one table, information_schema reports is_insertable_into and is_updatable as NO, while PostgreSQL reports YES. Either the OUT parameters should be exposed or the function's result columns should be recorded, and view updatability should be reported as PostgreSQL does, or explicitly documented as unsupported.",
+    "triagedAt" : "2026-11-26T10:34:57.178410Z"
   }
 }

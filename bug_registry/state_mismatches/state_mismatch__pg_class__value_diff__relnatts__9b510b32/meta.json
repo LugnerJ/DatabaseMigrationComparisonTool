@@ -1,0 +1,37 @@
+{
+  "signatureId" : "state_mismatch__pg_class__value_diff__relnatts__9b510b32",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|pg_class|VALUE_DIFF|relnatts",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "table" : "pg_class",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "relnatts" ]
+  },
+  "firstMigration" : "V20261126_134136__.sql",
+  "firstSeen" : "2026-11-27T00:22:38.288033Z",
+  "lastSeen" : "2026-11-27T00:22:38.288033Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261126_134136__.sql" ],
+  "details" : "pg_class: 0 missing in Cedar, 0 extra in Cedar, 2 with different values\n  ~ [relnatts] in {schema_name=public, relname=project_members, relkind=r, relnatts=186, relchecks=0, relreplident=d, relhasindex=true, relrowsecurity=false, relisshared=false, relpersistence=p, relhassubclass=false, relispopulated=true, relispartition=false}\n      relnatts: postgres=186, cedar=187\n  ~ [relnatts] in {schema_name=public, relname=users, relkind=r, relnatts=189, relchecks=0, relreplident=d, relhasindex=true, relrowsecurity=false, relisshared=false, relpersistence=p, relhassubclass=false, relispopulated=true, relispartition=false}\n      relnatts: postgres=189, cedar=190\n",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 752,
+    "reproducerStatements" : null,
+    "originalLength" : 71508,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 15 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 62,
+    "reducedAt" : "2026-12-07T10:12:23.328546Z"
+  }
+}

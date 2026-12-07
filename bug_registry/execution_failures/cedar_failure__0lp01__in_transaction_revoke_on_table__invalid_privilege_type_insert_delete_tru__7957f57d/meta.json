@@ -1,0 +1,81 @@
+{
+  "signatureId" : "cedar_failure__0lp01__in_transaction_revoke_on_table__invalid_privilege_type_insert_delete_tru__7957f57d",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0LP01|IN TRANSACTION: REVOKE ON TABLE|invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "0LP01",
+    "statementType" : "IN TRANSACTION: REVOKE ON TABLE",
+    "messagePattern" : "invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER"
+  },
+  "firstMigration" : "V20260918_155655__.sql",
+  "firstSeen" : "2026-12-03T22:28:02.862496Z",
+  "lastSeen" : "2026-12-03T22:28:02.862496Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260918_155655__.sql" ],
+  "details" : "Statement 50 of 53 failed [0LP01]: ERROR: invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER\n  Detail: at: REVOKE ALL PRIVILEGES *error*  ON\nREVOKE ALL PRIVILEGES ON\n    public.organizations_organization_id_seq,\n    public.addresses_address_id_seq,\n    public.customers_customer_id_seq,\n    public.categories_category_id_seq,\n    public.products_product_id_seq,\n    public.warehouses_warehouse_id_seq,\n    public.inventory_movements_movement_id_seq,\n    public.orders_order_id_seq,\n    public.order_items_order_item_id_seq,\n    public.audit_events_audit_event_id_seq\nFROM app_reader",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 53,
+    "reproducerStatements" : 12,
+    "originalLength" : 16316,
+    "reproducerLength" : 1142,
+    "oracleRuns" : 220,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 53 -> 50 statements", "c. round 1: 50 -> 12 statements", "d. statement 2: columns and constraints of CREATE TABLE 12 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 15 -> 1", "d. statement 4: columns and constraints of CREATE TABLE 17 -> 1", "d. statement 5: columns and constraints of CREATE TABLE 13 -> 1", "d. statement 6: columns and constraints of CREATE TABLE 22 -> 1", "d. statement 7: columns and constraints of CREATE TABLE 14 -> 1", "d. statement 8: columns and constraints of CREATE TABLE 16 -> 1", "d. statement 8: clauses of column movement_id 1 -> 0", "d. statement 9: columns and constraints of CREATE TABLE 28 -> 1", "d. statement 10: columns and constraints of CREATE TABLE 19 -> 1", "d. statement 10: clauses of column order_item_id 1 -> 0", "d. statement 11: columns and constraints of CREATE TABLE 12 -> 1", "d. statement 11: clauses of column audit_event_id 1 -> 0", "d. round 1: 11473 -> 1216 characters", "c. round 2: 12 -> 12 statements", "d. statement 2: clauses of column organization_id 1 -> 0", "d. statement 3: clauses of column address_id 1 -> 0", "d. statement 4: clauses of column customer_id 1 -> 0", "d. statement 5: clauses of column category_id 1 -> 0", "d. statement 6: clauses of column product_id 1 -> 0", "d. statement 7: clauses of column warehouse_id 1 -> 0", "d. statement 9: clauses of column order_id 1 -> 0", "d. round 2: 1216 -> 1132 characters", "c. round 3: 12 -> 12 statements", "d. round 3: 1132 -> 1132 characters", "Verified reproducer with 12 statements" ],
+    "hardResets" : {
+      "cedar" : 5,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 6471,
+    "reducedAt" : "2026-12-04T00:15:55.900717Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 12,
+    "reproducerStatements" : 2,
+    "originalLength" : 1142,
+    "reproducerLength" : 59,
+    "oracleRuns" : 55,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 5,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 12 -> 12 statements", "c. round 1: 12 -> 12 statements", "d. round 1: 1132 -> 1132 characters", "c. round 1: 3 -> 3 statements", "d. round 1: 103 -> 103 characters", "e. call 1: new smallest reproducer, 12 -> 3 statements, 1132 -> 103 characters", "c. round 1: 3 -> 3 statements", "d. round 1: 82 -> 82 characters", "e. call 2: new smallest reproducer, 3 -> 3 statements, 103 -> 82 characters", "c. round 1: 2 -> 2 statements", "d. round 1: 73 -> 73 characters", "e. call 3: new smallest reproducer, 3 -> 2 statements, 82 -> 73 characters", "c. round 1: 2 -> 2 statements", "d. round 1: 70 -> 70 characters", "e. call 4: new smallest reproducer, 2 -> 2 statements, 73 -> 70 characters", "e. call 5: rejected, does not reproduce: postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaSequences|VALUE_DIFF|maximum_value, STATE_MISMATCH|pg_Sequence|VALUE_DIFF|seqmax]", "e. call 6: rejected, not smaller (101 characters vs. 70)", "e. call 7: rejected, not smaller (97 characters vs. 70)", "c. round 1: 2 -> 2 statements", "d. round 1: 59 -> 59 characters", "e. call 8: new smallest reproducer, 2 -> 2 statements, 70 -> 59 characters", "e. call 9: rejected, not smaller (70 characters vs. 59)", "e. call 10: rejected, not smaller (68 characters vs. 59)", "e. call 11: rejected, not smaller (59 characters vs. 59)", "e. call 12: rejected, does not reproduce: postgres failed at statement 2 [42704] role \"?\" does not exist, cedar failed at statement 2 [42704] role \"?\" does not exist, signatures []", "e. call 13: rejected, not smaller (63 characters vs. 59)", "e. call 14: rejected, not smaller (62 characters vs. 59)", "e. call 15: rejected, not smaller (68 characters vs. 59)", "e. call 16: rejected, not smaller (59 characters vs. 59)", "e. call 17: rejected, not smaller (59 characters vs. 59)", "e. call 18: rejected, not smaller (59 characters vs. 59)", "e. call 19: rejected, not smaller (68 characters vs. 59)", "e. call 20: rejected, not smaller (63 characters vs. 59)", "e. stopped: used all 20 calls, smallest reproducer has 2 statements, 59 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 1766,
+    "refinedAt" : "2026-12-07T10:53:01.381343Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "SERIAL is a supported feature and creates the sequence t_c_seq. REVOKE ALL on a sequence is valid PostgreSQL and maps to USAGE, SELECT, UPDATE. CedarDB instead expands ALL to table privileges and rejects them, so a statement PostgreSQL runs successfully fails.",
+    "title" : "REVOKE ALL on a sequence fails with table privilege error instead of sequence privileges",
+    "summary" : "After CREATE TABLE t(c SERIAL), REVOKE ALL ON t_c_seq FROM PUBLIC fails with 'invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER'. ALL on a sequence should expand to USAGE, SELECT, UPDATE, as in PostgreSQL 16, where the statement succeeds.",
+    "triagedAt" : "2026-12-07T17:47:21.842277Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 1,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/1",
+    "title" : "REVOKE ALL on a sequence fails with table privilege error instead of sequence privileges",
+    "updatedAt" : "2026-12-07T17:47:24.704572Z"
+  }
+}

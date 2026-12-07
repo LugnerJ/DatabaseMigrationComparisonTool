@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__0a000__in_transaction_insert__not_yet_supported_format_pattern_yyyymmd__11899c96",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0A000|IN TRANSACTION: INSERT|Not yet supported format pattern: YYYYMMDDHH24MISS*error: MS*",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "0A000",
+    "statementType" : "IN TRANSACTION: INSERT",
+    "messagePattern" : "Not yet supported format pattern: YYYYMMDDHH24MISS*error: MS*"
+  },
+  "firstMigration" : "V20260702_150415__.sql",
+  "firstSeen" : "2026-12-02T23:19:50.150730Z",
+  "lastSeen" : "2026-12-02T23:19:50.150730Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260702_150415__.sql" ],
+  "details" : "Statement 79 of 135 failed [0A000]: ERROR: Not yet supported format pattern: YYYYMMDDHH24MISS*error: MS*\n  Detail: The error occurred during: INSERT INTO app_data.tenants (tenant_code, tenant_name, billing_email, metadata)\nVALUES (\n    'acme'...\nINSERT INTO app_data.tenants (tenant_code, tenant_name, billing_email, metadata)\nVALUES (\n    'acme',\n    'Acme Corporation',\n    'billing@acme.example',\n    json_build_object(\n        'plan', 'enterprise',\n        'region', 'us-east-1',\n        'features', json_build_array('projects', 'tasks', 'api_tokens', 'advanced_reporting'),\n        'limits', json_build_object('users', 1000, 'projects', 500, 'storage_gb', 2000)\n    )\n)",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 135,
+    "reproducerStatements" : null,
+    "originalLength" : 20467,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 28 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 1,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 24,
+    "reducedAt" : "2026-12-07T10:11:15.518995Z"
+  }
+}

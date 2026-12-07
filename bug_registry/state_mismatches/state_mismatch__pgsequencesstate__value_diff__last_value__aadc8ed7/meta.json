@@ -1,0 +1,37 @@
+{
+  "signatureId" : "state_mismatch__pgsequencesstate__value_diff__last_value__aadc8ed7",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|pgSequencesState|VALUE_DIFF|last_value",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "table" : "pgSequencesState",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "last_value" ]
+  },
+  "firstMigration" : "V20260929_111133__.sql",
+  "firstSeen" : "2026-12-03T23:32:52.211504Z",
+  "lastSeen" : "2026-12-03T23:36:05.833731Z",
+  "hitCount" : 2,
+  "migrations" : [ "V20260929_111133__.sql", "V20260929_120201__.sql" ],
+  "details" : "pgSequencesState: 0 missing in Cedar, 0 extra in Cedar, 2 with different values\n  ~ [last_value] in {schemaname=public, sequencename=customer_reviews_review_id_seq, last_value=6}\n      last_value: postgres=6, cedar=14\n  ~ [last_value] in {schemaname=public, sequencename=shipping_details_shipping_id_seq, last_value=10}\n      last_value: postgres=10, cedar=9\n",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 49,
+    "reproducerStatements" : null,
+    "originalLength" : 13670,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 36 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 43,
+    "reducedAt" : "2026-12-07T10:12:03.856673Z"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "signatureId" : "cedar_failure__42883__in_transaction_select__unknown_function_or_overload_pg_sleep_in__7c18ef14",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42883|IN TRANSACTION: SELECT|unknown function or overload pg_sleep(integer)",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42883",
+    "statementType" : "IN TRANSACTION: SELECT",
+    "messagePattern" : "unknown function or overload pg_sleep(integer)"
+  },
+  "firstMigration" : "V20261126_124124__.sql",
+  "firstSeen" : "2026-12-04T04:49:13.980697Z",
+  "lastSeen" : "2026-12-04T08:23:38.330927Z",
+  "hitCount" : 2,
+  "migrations" : [ "V20261126_124124__.sql", "V20261126_141626__.sql" ],
+  "details" : "Statement 60 of 64 failed [42883]: ERROR: unknown function or overload pg_sleep(integer)\n  Detail: at: SELECT pg_sleep(0) *error* \n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nSELECT pg_sleep(0)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 64,
+    "reproducerStatements" : 1,
+    "originalLength" : 4812,
+    "reproducerLength" : 18,
+    "oracleRuns" : 17,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 64 -> 60 statements", "c. round 1: 60 -> 1 statements", "d. round 1: 19 -> 19 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 19 -> 19 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 343,
+    "reducedAt" : "2026-12-04T04:54:57.614369Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "error matches /\\bunknown function or overload\\b/",
+    "triagedAt" : "2026-12-07T15:05:07.136678Z"
+  },
+  "issue" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "status" : "NOT_FILED",
+    "updatedAt" : "2026-12-07T15:05:07.144233Z"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "signatureId" : "state_mismatch__secondrun_tabledata__extra_rows__b8b80bdb",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|secondRun:tableData|EXTRA_ROWS|",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "table" : "secondRun:tableData",
+    "diffKind" : "EXTRA_ROWS",
+    "columns" : [ ]
+  },
+  "firstMigration" : "V20261117_150915__.sql",
+  "firstSeen" : "2026-12-04T01:22:27.115559Z",
+  "lastSeen" : "2026-12-04T02:42:59.077233Z",
+  "hitCount" : 2,
+  "migrations" : [ "V20261117_150915__.sql", "V20261126_115629__.sql" ],
+  "details" : "secondRun:tableData: 0 missing in Cedar, 2 extra in Cedar, 0 with different values\n  + only in Cedar:    {table_schema=public, table_name=app_users, row_key=3, column_name=employee_id, serial=4}\n  + only in Cedar:    {table_schema=public, table_name=app_users, row_key=4, column_name=employee_id, serial=3}\n",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 115,
+    "reproducerStatements" : null,
+    "originalLength" : 10048,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 13 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 29,
+    "reducedAt" : "2026-12-07T10:11:49.994009Z"
+  }
+}

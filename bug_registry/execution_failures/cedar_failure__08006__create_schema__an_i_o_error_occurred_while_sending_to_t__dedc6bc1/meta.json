@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__08006__create_schema__an_i_o_error_occurred_while_sending_to_t__dedc6bc1",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|08006|CREATE SCHEMA|An I/O error occurred while sending to the backend.",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "08006",
+    "statementType" : "CREATE SCHEMA",
+    "messagePattern" : "An I/O error occurred while sending to the backend."
+  },
+  "firstMigration" : "V20260625_122234__.sql",
+  "firstSeen" : "2026-12-02T22:26:48.551814Z",
+  "lastSeen" : "2026-12-02T22:36:21.215807Z",
+  "hitCount" : 4,
+  "migrations" : [ "V20260625_122234__.sql", "V20260625_160117__.sql", "V20260625_160137__.sql", "V20260625_172125__.sql" ],
+  "details" : "Statement 1 of 34 failed [08006]: An I/O error occurred while sending to the backend.\nCREATE SCHEMA app",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 34,
+    "reproducerStatements" : null,
+    "originalLength" : 3542,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 17 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 74,
+    "reducedAt" : "2026-12-07T10:13:33.584803Z"
+  }
+}

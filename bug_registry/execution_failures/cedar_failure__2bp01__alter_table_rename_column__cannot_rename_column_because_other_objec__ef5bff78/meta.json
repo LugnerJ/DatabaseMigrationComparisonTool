@@ -1,0 +1,54 @@
+{
+  "signatureId" : "cedar_failure__2bp01__alter_table_rename_column__cannot_rename_column_because_other_objec__ef5bff78",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|2BP01|ALTER TABLE RENAME COLUMN|cannot rename column \"?\" because other objects depend on it",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "2BP01",
+    "statementType" : "ALTER TABLE RENAME COLUMN",
+    "messagePattern" : "cannot rename column \"?\" because other objects depend on it"
+  },
+  "firstMigration" : "V20261126_115618__.sql",
+  "firstSeen" : "2026-11-26T21:04:26.541240Z",
+  "lastSeen" : "2026-11-26T21:04:26.541240Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261126_115618__.sql" ],
+  "details" : "Statement 61 of 64 failed [2BP01]: ERROR: cannot rename column \"middle_name\" because other objects depend on it\n  Detail: engineering_staff depends on it\nThe error occurred during: ALTER TABLE employees RENAME COLUMN middle_name TO middle_initial;\n  Hinweis: Use DROP ... CASCADE to drop the dependent objects too.\nALTER TABLE employees RENAME COLUMN middle_name TO middle_initial",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 64,
+    "reproducerStatements" : 4,
+    "originalLength" : 5619,
+    "reproducerLength" : 247,
+    "oracleRuns" : 91,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 64 -> 61 statements", "c. round 1: 61 -> 5 statements", "d. statement 1: columns and constraints of CREATE TABLE 6 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 8 -> 1", "d. statement 2: clauses of column dept_id 1 -> 0", "d. round 1: 709 -> 306 characters", "c. round 2: 5 -> 4 statements", "d. round 2: 245 -> 245 characters", "c. round 3: 4 -> 4 statements", "d. round 3: 245 -> 245 characters", "Verified reproducer with 4 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 996,
+    "reducedAt" : "2026-11-26T21:21:03.484239Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "PostgreSQL allows renaming a column that a view references, because views bind to columns by attribute number, so the rename succeeds. CedarDB supports both ALTER TABLE RENAME COLUMN and views, so this dependency check is wrongly triggered rather than a deliberately unsupported feature.",
+    "title" : "ALTER TABLE RENAME COLUMN fails when a view depends on the column (PostgreSQL allows it)",
+    "summary" : "Renaming a table column that a view selects from fails with SQLSTATE 2BP01 'cannot rename column because other objects depend on it'. PostgreSQL 16 performs the rename without error because views reference columns by attnum, so renames do not break them. CedarDB should allow the rename and keep the view intact, and should only block operations that would actually invalidate a dependent object.",
+    "triagedAt" : "2026-11-26T21:21:30.332796Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 15,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/15",
+    "title" : "ALTER TABLE RENAME COLUMN fails when a view depends on the column (PostgreSQL allows it)",
+    "updatedAt" : "2026-11-26T21:21:40.065534Z"
+  }
+}

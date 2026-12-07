@@ -61,5 +61,21 @@
     "outcome" : "IMPROVED",
     "seconds" : 477,
     "refinedAt" : "2026-11-23T19:43:16.178559Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "Views and information_schema are supported features, so this is not a deliberate rejection. CedarDB reports the view column as varchar with character_maximum_length 200, but PostgreSQL reports text with no length. The column type and length in the catalog differ from what PostgreSQL derives for MAX(varchar).",
+    "title" : "View column from MAX(varchar) reports varchar(200) in information_schema, PostgreSQL reports text",
+    "summary" : "After CREATE VIEW v AS SELECT MAX(c) FROM t, where c is VARCHAR(200), information_schema.columns shows udt_name=varchar and character_maximum_length=200 for the view column. PostgreSQL 16 shows udt_name=text and character_maximum_length=NULL, because MAX over varchar resolves to text. CedarDB should give the aggregate result the same type and no length constraint.",
+    "triagedAt" : "2026-11-26T10:33:25.006970Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 10,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/10",
+    "title" : "View column from MAX(varchar) reports varchar(200) in information_schema, PostgreSQL reports text",
+    "updatedAt" : "2026-11-26T10:33:56.481232Z"
   }
 }

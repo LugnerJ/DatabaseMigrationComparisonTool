@@ -56,11 +56,19 @@ public record IssueReport(String title, String body) {
 
     /** A title built from the evidence alone, for verdicts by rule or without an LLM title. */
     static String defaultTitle(BugEvidence evidence) {
-        return switch (evidence.kind()) {
+        String title = switch (evidence.kind()) {
             case CEDAR_FAILURE -> StatementType.of(evidence.failedStatement()) + " fails on CedarDB: "
                     + evidence.errorFirstLine();
             case POSTGRES_ONLY_FAILURE -> "CedarDB accepts " + StatementType.of(evidence.failedStatement())
                     + " that PostgreSQL rejects: " + evidence.errorFirstLine();
+            case CEDAR_CRASH -> {
+                // canonical: CEDAR_CRASH|CRASH|<statement type>|<container stopped / server does not respond>
+                String[] parts = evidence.canonical().split("\\|", -1);
+                String statementType = parts.length > 2 ? parts[2] : "a statement";
+                String how = parts.length > 3 ? parts[3] : "crashes";
+                yield "CedarDB crashes " + (BugSignature.AFTER_MIGRATION.equals(statementType)
+                        ? "after the migration" : "on " + statementType) + " (" + how + ")";
+            }
             case STATE_MISMATCH -> {
                 String[] parts = evidence.canonical().split("\\|", -1);
                 String table = parts.length > 1 ? parts[1] : "catalog";
@@ -77,6 +85,11 @@ public record IssueReport(String title, String body) {
                 } + ")";
             }
         };
+        return switch (BugSignature.Phase.of(evidence.canonical())) {
+            case MIGRATION -> title;
+            case ROLLBACK -> title + " [inside a rolled back transaction]";
+            case SECOND_RUN -> title + " [when the script runs a second time]";
+        };
     }
 
     static String body(BugEvidence evidence, List<BugEvidence> related, Triage triage) {
@@ -89,9 +102,20 @@ public record IssueReport(String title, String body) {
             case POSTGRES_ONLY_FAILURE -> "PostgreSQL 16 rejects the last statement of this script, CedarDB accepts it.";
             case STATE_MISMATCH -> "Both PostgreSQL 16 and CedarDB run this script successfully, but the system "
                     + "catalog differs afterwards.";
+            case CEDAR_CRASH -> "**CedarDB crashes on this script**: afterwards its container has stopped or its "
+                    + "server no longer answers `SELECT 1`. PostgreSQL 16 runs every statement successfully.";
         }).append("\n\n");
 
-        body.append("## Reproducer\n\n").append(fence("sql", evidence.reproducerSql())).append('\n');
+        BugSignature.Phase phase = BugSignature.Phase.of(evidence.canonical());
+        body.append("## Reproducer\n\n");
+        switch (phase) {
+            case MIGRATION -> body.append(fence("sql", evidence.reproducerSql()));
+            case ROLLBACK -> body.append("Run inside one transaction that is rolled back:\n\n")
+                    .append(fence("sql", "BEGIN;\n" + evidence.reproducerSql() + "ROLLBACK;\n"));
+            case SECOND_RUN -> body.append("Run this script twice in a row (autocommit), the difference shows up in "
+                    + "the second run:\n\n").append(fence("sql", evidence.reproducerSql()));
+        }
+        body.append('\n');
 
         switch (evidence.kind()) {
             case CEDAR_FAILURE -> body.append("## Error (CedarDB)\n\n")
@@ -101,6 +125,10 @@ public record IssueReport(String title, String body) {
             case POSTGRES_ONLY_FAILURE -> body.append("## Error (PostgreSQL 16)\n\n")
                     .append(errorBlock(evidence))
                     .append("\nCedarDB: all statements succeed.\n\n");
+            case CEDAR_CRASH -> body.append("## Crash (CedarDB)\n\n")
+                    .append(fence("", evidence.errorMessage()))
+                    .append("\nPostgreSQL 16: all ").append(evidence.statements().size())
+                    .append(evidence.statements().size() == 1 ? " statement succeeds.\n\n" : " statements succeed.\n\n");
             case STATE_MISMATCH -> body.append(related.isEmpty() ? "## Catalog difference\n\n" : "## Catalog differences\n\n")
                     .append("`postgres` is the expected value, `cedar` the actual one.\n\n")
                     .append(fence("", evidence.diff())).append('\n');
@@ -110,7 +138,7 @@ public record IssueReport(String title, String body) {
                 .append("- CedarDB: ").append(evidence.cedarVersion() == null ? "`cedardb/cedardb` (latest image)"
                         : "`" + evidence.cedarVersion().strip() + "`").append('\n')
                 .append("- PostgreSQL: `postgres:16-alpine`\n")
-                .append("- Each statement runs in autocommit mode on a fresh database.\n\n");
+                .append("- ").append(phase.description()).append("\n\n");
 
         body.append("<details><summary>Detection details</summary>\n\n")
                 .append("- Signature: `").append(evidence.canonical()).append("`\n")
@@ -127,31 +155,6 @@ public record IssueReport(String title, String body) {
             body.append("- Triage (").append(triage.source()).append("): ").append(triage.reason()).append('\n');
         }
         body.append("\n</details>\n\n").append(marker(evidence.signatureId())).append('\n');
-        for (BugEvidence other : related) {
-            body.append(marker(other.signatureId())).append('\n');
-        }
-        return body.toString();
-    }
-
-    /**
-     * Comment that adds a bug to an existing issue: because the triage found it to be a duplicate, or because it
-     * appears together with a bug of that issue. Carries the markers, so the bug is found on this issue later.
-     */
-    public static String comment(BugEvidence evidence, List<BugEvidence> related, String reason) {
-        StringBuilder body = new StringBuilder("Another signature with very likely the same cause: `")
-                .append(evidence.canonical()).append("`");
-        for (BugEvidence other : related) {
-            body.append(", `").append(other.canonical()).append('`');
-        }
-        body.append("\n\n").append(reason.strip()).append("\n\n");
-        body.append("### Reproducer\n\n").append(fence("sql", evidence.reproducerSql())).append('\n');
-        switch (evidence.kind()) {
-            case CEDAR_FAILURE -> body.append("### Error (CedarDB)\n\n").append(errorBlock(evidence)).append('\n');
-            case POSTGRES_ONLY_FAILURE -> body.append("### Error (PostgreSQL 16)\n\n").append(errorBlock(evidence)).append('\n');
-            case STATE_MISMATCH -> body.append("### Catalog difference\n\n").append(fence("", evidence.diff())).append('\n');
-        }
-        body.append("Hit by ").append(evidence.migrations()).append(" generated migration(s).\n\n")
-                .append(marker(evidence.signatureId())).append('\n');
         for (BugEvidence other : related) {
             body.append(marker(other.signatureId())).append('\n');
         }
@@ -189,14 +192,18 @@ public record IssueReport(String title, String body) {
         return oneLine.length() <= MAX_TITLE ? oneLine : oneLine.substring(0, MAX_TITLE - 3).stripTrailing() + "...";
     }
 
-    /** Labels for the issue: the configured ones plus one for the kind of bug. */
+    /** Label of every crash of CedarDB, on top of {@code cedar-crash}. */
+    public static final String CRITICAL = "critical";
+
+    /** Labels for the issue: the configured ones plus the ones for the kind of bug ({@value #CRITICAL} for crashes). */
     public static List<String> labels(List<String> configured, BugSignature.Kind kind) {
-        String kindLabel = switch (kind) {
-            case CEDAR_FAILURE -> "cedar-error";
-            case POSTGRES_ONLY_FAILURE -> "postgres-only-error";
-            case STATE_MISMATCH -> "catalog-mismatch";
+        List<String> kindLabels = switch (kind) {
+            case CEDAR_FAILURE -> List.of("cedar-error");
+            case POSTGRES_ONLY_FAILURE -> List.of("postgres-only-error");
+            case STATE_MISMATCH -> List.of("catalog-mismatch");
+            case CEDAR_CRASH -> List.of("cedar-crash", CRITICAL);
         };
-        return java.util.stream.Stream.concat(configured.stream(), java.util.stream.Stream.of(kindLabel))
+        return java.util.stream.Stream.concat(configured.stream(), kindLabels.stream())
                 .filter(label -> !label.isBlank())
                 .distinct()
                 .toList();

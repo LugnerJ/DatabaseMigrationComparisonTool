@@ -36,6 +36,20 @@ class BugTriageTest {
     }
 
     @Test
+    void crashIsAlwaysABugWithoutAskingTheLlm() {
+        BugEvidence crash = new BugEvidence("id", BugSignature.Kind.CEDAR_CRASH,
+                "CEDAR_CRASH|CRASH|CREATE TABLE|container stopped", List.of("CREATE TABLE t (a int)"), "08006",
+                "CedarDB crashed (container stopped)", "CREATE TABLE t (a int)", null, null, 1);
+        AtomicInteger calls = new AtomicInteger();
+
+        Triage triage = new BugTriage(KnownLimitations.load(), answering("{}", calls), "m").triage(crash);
+
+        assertThat(triage.verdict()).isEqualTo(Triage.Verdict.BUG);
+        assertThat(triage.source()).isEqualTo(Triage.SOURCE_RULE);
+        assertThat(calls).hasValue(0);
+    }
+
+    @Test
     void ruleDecidesWithoutLlm() {
         AtomicInteger calls = new AtomicInteger();
         Triage triage = new BugTriage(KnownLimitations.load(), answering("{}", calls), "m").triage(NOT_SUPPORTED);

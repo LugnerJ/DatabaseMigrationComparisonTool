@@ -30,5 +30,16 @@
     "freshCheck" : "reproduced",
     "seconds" : 698,
     "reducedAt" : "2026-11-16T15:29:32.250187990Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "PostgreSQL built-in type \"timetz\" does not exist in Cedar",
+    "triagedAt" : "2026-11-26T09:49:10.282153Z"
+  },
+  "issue" : {
+    "status" : "NOT_FILED",
+    "verdict" : "KNOWN_LIMITATION",
+    "updatedAt" : "2026-11-26T09:49:10.295026Z"
   }
 }

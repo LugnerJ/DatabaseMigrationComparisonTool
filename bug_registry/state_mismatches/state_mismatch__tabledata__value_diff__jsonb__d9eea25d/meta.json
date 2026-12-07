@@ -1,0 +1,37 @@
+{
+  "signatureId" : "state_mismatch__tabledata__value_diff__jsonb__d9eea25d",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|tableData|VALUE_DIFF|jsonb",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "table" : "tableData",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "jsonb" ]
+  },
+  "firstMigration" : "V20260720_163530__.sql",
+  "firstSeen" : "2026-12-03T20:48:37.021746Z",
+  "lastSeen" : "2026-12-03T23:47:31.850604Z",
+  "hitCount" : 19,
+  "migrations" : [ "V20260720_163530__.sql", "V20260923_081745__.sql", "V20260923_084621__.sql", "V20260923_083322__.sql", "V20260923_091447__.sql", "V20260923_092149__.sql", "V20260923_093401__.sql", "V20260923_093255__.sql", "V20260929_111937__.sql", "V20260929_113101__.sql", "V20260929_120201__.sql", "V20260929_122915__.sql", "V20260929_125726__.sql", "V20260929_135240__.sql", "V20260929_140035__.sql", "V20260929_143049__.sql", "V20260929_143208__.sql", "V20260929_143907__.sql", "V20261001_101334__.sql" ],
+  "details" : "tableData: 0 missing in Cedar, 0 extra in Cedar, 136 with different values\n  ~ [jsonb] in {table_schema=public, table_name=products, row_key=2, column_name=details, jsonb={\"batch_id\":2,\"dimensions\":{\"height\":16,\"width\":9},\"weight_grams\":190}}\n      jsonb: postgres={\"batch_id\":2,\"dimensions\":{\"height\":16,\"width\":9},\"weight_grams\":190}, cedar={\"batch_id\":76,\"dimensions\":{\"height\":38,\"width\":7},\"weight_grams\":3520}\n  ~ [jsonb] in {table_schema=public, table_name=products, row_key=3, column_name=details, jsonb={\"batch_id\":3,\"dimensions\":{\"height\":19,\"width\":11},\"weight_grams\":235}}\n      jsonb: postgres={\"batch_id\":3,\"dimensions\":{\"height\":19,\"width\":11},\"weight_grams\":235}, cedar={\"batch_id\":2,\"dimensions\":{\"height\":16,\"width\":9},\"weight_grams\":190}\n  ~ [jsonb] in {table_schema=public, table_name=products, row_key=4, column_name=details, jsonb={\"batch_id\":4,\"dimensions\":{\"height\":22,\"width\":13},\"weight_grams\":280}}\n      jsonb: postgres={\"batch_id\":4,\"dimensions\":{\"height\":22,\"width\":13},\"weight_grams\":280}, cedar={\"batch_id\":3,\"dimensions\":{\"height\":19,\"width\":11},\"weight_grams\":235}\n  ~ [jsonb] in {table_schema=public, table_name=products, row_key=5, column_name=details, jsonb={\"batch_id\":5,\"dimensions\":{\"height\":25,\"width\":15},\"weight_grams\":325}}\n      jsonb: postgres={\"batch_id\":5,\"dimensions\":{\"height\":25,\"width\":15},\"weight_grams\":325}, cedar={\"batch_id\":4,\"dimensions\":{\"height\":22,\"width\":13},\"weight_grams\":280}\n  ~ [jsonb] in {table_schema=public, table_name=products, row_key=6, column_name=details, jsonb={\"batch_id\":6,\"dimensions\":{\"height\":28,\"width\":17},\"weight_grams\":370}}\n      jsonb: postgres={\"batch_id\":6,\"dimensions\":{\"height\":28,\"width\":17},\"weight_grams\":370}, cedar={\"batch_id\":5,\"dimensions\":{\"height\":25,\"width\":15},\"weight_grams\":325}\n  ~ [jsonb] in {table_schema=public, table_name=products, row_key=7, column_name=details, jsonb={\"batch_id\":7,\"dimensions\":{\"height\":31,\"width\":19},\"weight_grams\":415}}\n      jsonb: postgres={\"batch_id\":7,\"dimensions\":{\"height\":31,\"width\":19},\"weight_grams\":415}, cedar={\"batch_id\":6,\"dimensions\":{\"height\":28,\"width\":17},\"weight_grams\":370}\n  ~ [jsonb] in {table_schema=public, table_name=products, row_key=8, column_name=details, jsonb={\"batch_id\":8,\"dimensions\":{\"height\":34,\"width\":21},\"weight_grams\":460}}\n      jsonb: postgres={\"batch_id\":8,\"dimensions\":{\"height\":34,\"width\":21},\"weight_grams\":460}, cedar={\"batch_id\":7,\"dimensions\":{\"height\":31,\"width\":19},\"weight_grams\":415}\n  ~ [jsonb] in {table_schema=public, table_name=products, row_key=9, column_name=details, jsonb={\"batch_id\":9,\"dimensions\":{\"height\":37,\"width\":23},\"weight_grams\":505}}\n      jsonb: postgres={\"batch_id\":9,\"dimensions\":{\"height\":37,\"width\":23},\"weight_grams\":505}, cedar={\"batch_id\":8,\"dimensions\":{\"height\":34,\"width\":21},\"weight_grams\":460}\n  ~ [jsonb] in {table_schema=public, table_name=products, row_key=10, column_name=details, jsonb={\"batch_id\":10,\"dimensions\":{\"height\":40,\"width\":25},\"weight_grams\":550}}\n      jsonb: postgres={\"batch_id\":10,\"dimensions\":{\"height\":40,\"width\":25},\"weight_grams\":550}, cedar={\"batch_id\":9,\"dimensions\":{\"height\":37,\"width\":23},\"weight_grams\":505}\n  ~ [jsonb] in {table_schema=public, table_name=products, row_key=11, column_name=details, jsonb={\"batch_id\":11,\"dimensions\":{\"height\":43,\"width\":27},\"weight_grams\":595}}\n      jsonb: postgres={\"batch_id\":11,\"dimensions\":{\"height\":43,\"width\":27},\"weight_grams\":595}, cedar={\"batch_id\":10,\"dimensions\":{\"height\":40,\"width\":25},\"weight_grams\":550}\n  ~ ... 126 more\n",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 63,
+    "reproducerStatements" : null,
+    "originalLength" : 9145,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 33 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 32,
+    "reducedAt" : "2026-12-07T10:13:25.375280Z"
+  }
+}

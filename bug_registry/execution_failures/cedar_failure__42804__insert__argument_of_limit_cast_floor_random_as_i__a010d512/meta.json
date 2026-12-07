@@ -57,5 +57,18 @@
     "outcome" : "IMPROVED",
     "seconds" : 151,
     "refinedAt" : "2026-11-23T19:57:08.439772Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "llm",
+    "reason" : "CedarDB deliberately rejects a non-constant LIMIT argument with a documented restriction phrased as a rule, the same pattern as the 'argument of OFFSET must be a constant' example. PostgreSQL accepts the volatile expression, but CedarDB does not implement that case.",
+    "title" : "LIMIT with volatile RANDOM() expression in LATERAL subquery rejected as non-constant",
+    "summary" : "CedarDB rejects `LIMIT CAST(FLOOR(RANDOM() * 1) + 1 AS INT)` inside a LATERAL subquery with 'argument of LIMIT ... must be a constant', while PostgreSQL 16 accepts it. This is a deliberate restriction on non-constant LIMIT arguments, so it is a known limitation rather than a bug.",
+    "triagedAt" : "2026-11-26T09:50:15.111427Z"
+  },
+  "issue" : {
+    "status" : "NOT_FILED",
+    "verdict" : "KNOWN_LIMITATION",
+    "updatedAt" : "2026-11-26T09:50:15.562420Z"
   }
 }

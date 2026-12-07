@@ -1,0 +1,49 @@
+{
+  "signatureId" : "cedar_failure__42883__in_transaction_select__unknown_function_or_overload_inet_server__1be6c75e",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42883|IN TRANSACTION: SELECT|unknown function or overload inet_server_addr()",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42883",
+    "statementType" : "IN TRANSACTION: SELECT",
+    "messagePattern" : "unknown function or overload inet_server_addr()"
+  },
+  "firstMigration" : "V20261126_140220__.sql",
+  "firstSeen" : "2026-12-04T07:49:38.329129Z",
+  "lastSeen" : "2026-12-04T07:49:38.329129Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261126_140220__.sql" ],
+  "details" : "Statement 117 of 150 failed [42883]: ERROR: unknown function or overload inet_server_addr()\n  Detail: at: SELECT inet_server_addr() *error* \n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nSELECT inet_server_addr()",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 150,
+    "reproducerStatements" : 1,
+    "originalLength" : 10895,
+    "reproducerLength" : 25,
+    "oracleRuns" : 17,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 150 -> 117 statements", "c. round 1: 117 -> 1 statements", "d. round 1: 26 -> 26 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 26 -> 26 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 292,
+    "reducedAt" : "2026-12-04T07:54:30.783734Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "error matches /\\bunknown function or overload\\b/",
+    "triagedAt" : "2026-12-07T15:05:01.932038Z"
+  },
+  "issue" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "status" : "NOT_FILED",
+    "updatedAt" : "2026-12-07T15:05:01.955886Z"
+  }
+}

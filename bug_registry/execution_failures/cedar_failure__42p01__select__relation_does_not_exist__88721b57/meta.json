@@ -30,5 +30,16 @@
     "freshCheck" : "reproduced",
     "seconds" : 527,
     "reducedAt" : "2026-11-16T15:31:33.505788980Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "error matches /\\brelation \"(?:pg_catalog\\.)?pg_[^\"]*\" does not exist/",
+    "triagedAt" : "2026-11-26T09:50:32.753941Z"
+  },
+  "issue" : {
+    "status" : "NOT_FILED",
+    "verdict" : "KNOWN_LIMITATION",
+    "updatedAt" : "2026-11-26T09:50:32.762911Z"
   }
 }

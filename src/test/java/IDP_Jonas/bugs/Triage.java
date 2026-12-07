@@ -27,8 +27,19 @@ public record Triage(Verdict verdict, String source, String reason, String title
     public static final String SOURCE_LLM = "llm";
     public static final String SOURCE_MANUAL = "manual";
 
+    /** Prefix of the reason when the LLM could not be asked at all. */
+    public static final String LLM_CALL_FAILED = "LLM call failed: ";
+
     public boolean isManual() {
         return SOURCE_MANUAL.equals(source);
+    }
+
+    /**
+     * The LLM could not be asked (e.g. its CLI is broken or the API is down): no verdict, so the bug is triaged again
+     * on the next run instead of keeping this UNSURE.
+     */
+    public boolean isLlmFailure() {
+        return SOURCE_LLM.equals(source) && reason != null && reason.startsWith(LLM_CALL_FAILED);
     }
 
     public Map<String, Object> toMeta() {

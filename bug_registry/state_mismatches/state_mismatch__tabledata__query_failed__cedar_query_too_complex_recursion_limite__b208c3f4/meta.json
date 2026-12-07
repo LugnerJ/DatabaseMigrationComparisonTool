@@ -1,0 +1,37 @@
+{
+  "signatureId" : "state_mismatch__tabledata__query_failed__cedar_query_too_complex_recursion_limite__b208c3f4",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|tableData|QUERY_FAILED|cedar: query too complex, recursion limited exceeded",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "table" : "tableData",
+    "diffKind" : "QUERY_FAILED",
+    "columns" : [ "cedar: query too complex, recursion limited exceeded" ]
+  },
+  "firstMigration" : "V20261126_141116__.sql",
+  "firstSeen" : "2026-12-04T08:11:27.085805Z",
+  "lastSeen" : "2026-12-04T08:11:27.085805Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261126_141116__.sql" ],
+  "details" : "tableData: query failed in cedar: ERROR: query too complex, recursion limited exceeded\n",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 33,
+    "reproducerStatements" : null,
+    "originalLength" : 48522,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 19 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 70,
+    "reducedAt" : "2026-12-07T10:13:36.575838Z"
+  }
+}

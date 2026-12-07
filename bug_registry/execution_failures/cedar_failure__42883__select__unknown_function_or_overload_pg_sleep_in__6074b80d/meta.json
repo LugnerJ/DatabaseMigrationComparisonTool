@@ -1,0 +1,49 @@
+{
+  "signatureId" : "cedar_failure__42883__select__unknown_function_or_overload_pg_sleep_in__6074b80d",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42883|SELECT|unknown function or overload pg_sleep(integer)",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42883",
+    "statementType" : "SELECT",
+    "messagePattern" : "unknown function or overload pg_sleep(integer)"
+  },
+  "firstMigration" : "V20261126_124124__.sql",
+  "firstSeen" : "2026-11-26T22:21:32.994202Z",
+  "lastSeen" : "2026-11-27T01:42:53.066200Z",
+  "hitCount" : 2,
+  "migrations" : [ "V20261126_124124__.sql", "V20261126_141626__.sql" ],
+  "details" : "Statement 60 of 64 failed [42883]: ERROR: unknown function or overload pg_sleep(integer)\n  Detail: at: SELECT pg_sleep(0) *error* \n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nSELECT pg_sleep(0)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 64,
+    "reproducerStatements" : 1,
+    "originalLength" : 4812,
+    "reproducerLength" : 18,
+    "oracleRuns" : 17,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 64 -> 60 statements", "c. round 1: 60 -> 1 statements", "d. round 1: 19 -> 19 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 19 -> 19 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 229,
+    "reducedAt" : "2026-11-26T22:25:22.370205Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "error matches /\\bunknown function or overload\\b/",
+    "triagedAt" : "2026-11-26T22:25:31.380160Z"
+  },
+  "issue" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "status" : "NOT_FILED",
+    "updatedAt" : "2026-11-26T22:25:31.608735Z"
+  }
+}

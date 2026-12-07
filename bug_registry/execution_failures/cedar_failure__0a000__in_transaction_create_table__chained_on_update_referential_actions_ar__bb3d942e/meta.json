@@ -1,0 +1,76 @@
+{
+  "signatureId" : "cedar_failure__0a000__in_transaction_create_table__chained_on_update_referential_actions_ar__bb3d942e",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|0A000|IN TRANSACTION: CREATE TABLE|chained ON UPDATE referential actions are not supported: the referenced column is itself updated by another ON UPDATE CASCADE/SET NULL/SET DEFAULT constraint",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "0A000",
+    "statementType" : "IN TRANSACTION: CREATE TABLE",
+    "messagePattern" : "chained ON UPDATE referential actions are not supported: the referenced column is itself updated by another ON UPDATE CASCADE/SET NULL/SET DEFAULT constraint"
+  },
+  "firstMigration" : "V20260701_104252__.sql",
+  "firstSeen" : "2026-12-02T22:59:55.160849Z",
+  "lastSeen" : "2026-12-02T22:59:55.160849Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260701_104252__.sql" ],
+  "details" : "Statement 9 of 18 failed [0A000]: ERROR: chained ON UPDATE referential actions are not supported: the referenced column is itself updated by another ON UPDATE CASCADE/SET NULL/SET DEFAULT constraint\nCREATE TABLE corporate.timesheets (id bigserial PRIMARY KEY, employee_id bigint NOT NULL, project_id bigint NOT NULL, work_date date NOT NULL, hours numeric(4,2) NOT NULL CHECK (hours > 0 AND hours <= 24), description text, created_at timestamptz NOT NULL DEFAULT now(), FOREIGN KEY (employee_id, project_id) REFERENCES corporate.employee_projects(employee_id, project_id) ON UPDATE CASCADE)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 18,
+    "reproducerStatements" : 4,
+    "originalLength" : 2829,
+    "reproducerLength" : 516,
+    "oracleRuns" : 133,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 18 -> 9 statements", "c. round 1: 9 -> 7 statements", "d. statement 2: columns and constraints of CREATE TABLE 5 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 6 -> 1", "d. statement 4: columns and constraints of CREATE TABLE 8 -> 1", "d. statement 5: columns and constraints of CREATE TABLE 7 -> 1", "d. statement 6: columns and constraints of CREATE TABLE 8 -> 4", "d. statement 6: clauses of column employee_id 1 -> 0", "d. statement 6: clauses of column project_id 1 -> 0", "d. statement 7: columns and constraints of CREATE TABLE 8 -> 3", "d. statement 7: clauses of column employee_id 1 -> 0", "d. statement 7: clauses of column project_id 1 -> 0", "d. round 1: 1996 -> 714 characters", "c. round 2: 7 -> 4 statements", "d. round 2: 514 -> 514 characters", "c. round 3: 4 -> 4 statements", "d. round 3: 514 -> 514 characters", "Verified reproducer with 4 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 4970,
+    "reducedAt" : "2026-12-03T00:22:50.754566Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 4,
+    "reproducerStatements" : 3,
+    "originalLength" : 516,
+    "reproducerLength" : 153,
+    "oracleRuns" : 96,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 5,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 4 -> 4 statements", "c. round 1: 4 -> 4 statements", "d. round 1: 514 -> 514 characters", "e. call 1: rejected, does not reproduce: postgres failed at statement 3 [42830] there is no unique constraint matching given keys for referenced table \"?\", cedar failed at statement 3 [42830] there is no unique constraint matching given keys for referenced table, signatures []", "e. call 2: rejected, does not reproduce: postgres failed at statement 3 [42830] there is no unique constraint matching given keys for referenced table \"?\", cedar failed at statement 3 [42830] there is no unique constraint matching given keys for referenced table, signatures [] (already tested)", "e. call 3: rejected, does not reproduce: postgres failed at statement 3 [42830] there is no unique constraint matching given keys for referenced table \"?\", cedar failed at statement 3 [42830] there is no unique constraint matching given keys for referenced table, signatures []", "c. round 1: 3 -> 3 statements", "d. round 1: 251 -> 251 characters", "e. call 4: new smallest reproducer, 4 -> 3 statements, 514 -> 251 characters", "e. call 5: rejected, not smaller (251 characters vs. 251)", "c. round 1: 3 -> 3 statements", "d. round 1: 217 -> 217 characters", "e. call 6: new smallest reproducer, 3 -> 3 statements, 251 -> 217 characters", "e. call 7: rejected, not smaller (217 characters vs. 217)", "e. call 8: rejected, not smaller (217 characters vs. 217)", "c. round 1: 3 -> 3 statements", "d. round 1: 212 -> 212 characters", "e. call 9: new smallest reproducer, 3 -> 3 statements, 217 -> 212 characters", "c. round 1: 3 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 2 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 2 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 2 -> 1", "d. round 1: 170 -> 170 characters", "e. call 10: new smallest reproducer, 3 -> 3 statements, 212 -> 170 characters", "e. call 11: rejected, not smaller (212 characters vs. 170)", "c. round 1: 3 -> 3 statements", "d. round 1: 152 -> 152 characters", "e. call 12: new smallest reproducer, 3 -> 3 statements, 170 -> 152 characters", "e. call 13: rejected, not smaller (152 characters vs. 152)", "e. call 14: rejected, not smaller (152 characters vs. 152)", "e. call 15: rejected, not smaller (152 characters vs. 152)", "e. call 16: rejected, not smaller (152 characters vs. 152)", "e. call 17: rejected, not smaller (152 characters vs. 152)", "e. call 18: rejected, not smaller (152 characters vs. 152)", "e. call 19: rejected, not smaller (152 characters vs. 152)", "e. call 20: rejected, not smaller (152 characters vs. 152)", "e. stopped: used all 20 calls, smallest reproducer has 3 statements, 152 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 2501,
+    "refinedAt" : "2026-12-07T11:05:14.513688Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "SQLSTATE 0A000 (feature_not_supported)",
+    "triagedAt" : "2026-12-07T15:04:45.830118Z"
+  },
+  "issue" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "status" : "NOT_FILED",
+    "updatedAt" : "2026-12-07T15:04:45.908153Z"
+  }
+}

@@ -61,5 +61,21 @@
     "outcome" : "IMPROVED",
     "seconds" : 109,
     "refinedAt" : "2026-11-23T19:20:50.147800Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB supports GRANT on sequences, but it expands GRANT ALL to the table privilege set (INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER) and rejects it. PostgreSQL expands ALL for a sequence to USAGE, SELECT, UPDATE and runs the statement successfully.",
+    "title" : "GRANT ALL on a sequence fails with table-only privilege list instead of USAGE, SELECT, UPDATE",
+    "summary" : "`GRANT ALL ON s TO u` where `s` is a sequence fails with SQLSTATE 0LP01 'invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER'. PostgreSQL 16 accepts it and grants the sequence-applicable privileges (USAGE, SELECT, UPDATE). CedarDB should expand ALL according to the object type, not the table privilege set.",
+    "triagedAt" : "2026-11-26T09:48:10.889383Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 2,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/2",
+    "title" : "GRANT ALL on a sequence fails with table-only privilege list instead of USAGE, SELECT, UPDATE",
+    "updatedAt" : "2026-11-26T09:48:18.698306Z"
   }
 }

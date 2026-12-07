@@ -1,0 +1,37 @@
+{
+  "signatureId" : "state_mismatch__tabledata__value_diff__timestamp__1b96318f",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|tableData|VALUE_DIFF|timestamp",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "table" : "tableData",
+    "diffKind" : "VALUE_DIFF",
+    "columns" : [ "timestamp" ]
+  },
+  "firstMigration" : "V20260720_161629__.sql",
+  "firstSeen" : "2026-12-03T00:19:26.285573Z",
+  "lastSeen" : "2026-12-03T20:49:05.023849Z",
+  "hitCount" : 10,
+  "migrations" : [ "V20260720_161629__.sql", "V20260929_111328__.sql", "V20260929_122027__.sql", "V20260929_132854__.sql", "V20261001_104624__.sql", "V20261001_103814__.sql", "V20261001_105454__.sql", "V20260720_163530__.sql", "V20260720_164020__.sql", "V20260720_231234__.sql" ],
+  "details" : "tableData: 0 missing in Cedar, 0 extra in Cedar, 200 with different values\n  ~ [timestamp] in {table_schema=public, table_name=customers, row_key=1, column_name=created_at, timestamp=2026-11-16 00:54:56.071821}\n      timestamp: postgres=2026-11-16 00:54:56.071821, cedar=2025-12-29 07:21:09.673249\n  ~ [timestamp] in {table_schema=public, table_name=customers, row_key=2, column_name=created_at, timestamp=2026-08-03 18:27:34.24404}\n      timestamp: postgres=2026-08-03 18:27:34.24404, cedar=2026-03-10 23:31:51.800039\n  ~ [timestamp] in {table_schema=public, table_name=customers, row_key=3, column_name=created_at, timestamp=2026-11-09 11:23:53.866726}\n      timestamp: postgres=2026-11-09 11:23:53.866726, cedar=2026-03-25 01:30:25.445539\n  ~ [timestamp] in {table_schema=public, table_name=customers, row_key=4, column_name=created_at, timestamp=2026-02-11 03:24:41.76578}\n      timestamp: postgres=2026-02-11 03:24:41.76578, cedar=2026-08-10 00:35:40.961549\n  ~ [timestamp] in {table_schema=public, table_name=customers, row_key=5, column_name=created_at, timestamp=2026-02-22 13:23:23.599112}\n      timestamp: postgres=2026-02-22 13:23:23.599112, cedar=2026-03-04 12:19:50.020397\n  ~ [timestamp] in {table_schema=public, table_name=customers, row_key=6, column_name=created_at, timestamp=2025-12-28 20:50:56.010565}\n      timestamp: postgres=2025-12-28 20:50:56.010565, cedar=2026-11-03 05:03:01.488511\n  ~ [timestamp] in {table_schema=public, table_name=customers, row_key=7, column_name=created_at, timestamp=2026-07-12 21:57:35.363373}\n      timestamp: postgres=2026-07-12 21:57:35.363373, cedar=2026-05-17 07:40:20.206275\n  ~ [timestamp] in {table_schema=public, table_name=customers, row_key=8, column_name=created_at, timestamp=2026-09-09 22:15:58.97827}\n      timestamp: postgres=2026-09-09 22:15:58.97827, cedar=2026-02-15 17:58:02.808285\n  ~ [timestamp] in {table_schema=public, table_name=customers, row_key=9, column_name=created_at, timestamp=2026-03-29 10:35:01.119575}\n      timestamp: postgres=2026-03-29 10:35:01.119575, cedar=2026-09-15 02:26:26.985339\n  ~ [timestamp] in {table_schema=public, table_name=customers, row_key=10, column_name=created_at, timestamp=2026-02-03 04:14:35.079024}\n      timestamp: postgres=2026-02-03 04:14:35.079024, cedar=2026-09-12 05:49:04.737523\n  ~ ... 190 more\n",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 46,
+    "reproducerStatements" : null,
+    "originalLength" : 9052,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 25 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 11,
+    "reducedAt" : "2026-12-07T10:13:57.723291Z"
+  }
+}

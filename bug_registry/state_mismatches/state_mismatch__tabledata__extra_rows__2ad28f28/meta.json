@@ -1,0 +1,37 @@
+{
+  "signatureId" : "state_mismatch__tabledata__extra_rows__2ad28f28",
+  "kind" : "STATE_MISMATCH",
+  "canonical" : "STATE_MISMATCH|tableData|EXTRA_ROWS|",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "table" : "tableData",
+    "diffKind" : "EXTRA_ROWS",
+    "columns" : [ ]
+  },
+  "firstMigration" : "V20260720_162951__.sql",
+  "firstSeen" : "2026-12-03T00:18:52.002960Z",
+  "lastSeen" : "2026-12-03T23:49:27.713392Z",
+  "hitCount" : 14,
+  "migrations" : [ "V20260720_162951__.sql", "V20260720_161802__.sql", "V20260923_093255__.sql", "V20260929_111133__.sql", "V20260929_113904__.sql", "V20260929_121027__.sql", "V20260929_123021__.sql", "V20260929_125633__.sql", "V20260929_131026__.sql", "V20260929_132854__.sql", "V20260929_140035__.sql", "V20261001_101147__.sql", "V20261001_102656__.sql", "V20261001_105248__.sql" ],
+  "details" : "tableData: 0 missing in Cedar, 716 extra in Cedar, 0 with different values\n  + only in Cedar:    {table_schema=public, table_name=customers, row_key=(Enterprise Corp 17,Client Contact 17,contact_17@enterprisecorp17.com,Europe,{\"preferred_channel\":\"Email\",\"tier\":\"Silver\"},0.00), column_name=id, uuid=1b956937-8be0-4ffa-a3d7-900aef58327c}\n  + only in Cedar:    {table_schema=public, table_name=customers, row_key=(Enterprise Corp 17,Client Contact 17,contact_17@enterprisecorp17.com,Europe,{\"preferred_channel\":\"Email\",\"tier\":\"Silver\"},0.00), column_name=company_name, varchar=Enterprise Corp 17}\n  + only in Cedar:    {table_schema=public, table_name=customers, row_key=(Enterprise Corp 17,Client Contact 17,contact_17@enterprisecorp17.com,Europe,{\"preferred_channel\":\"Email\",\"tier\":\"Silver\"},0.00), column_name=contact_name, varchar=Client Contact 17}\n  + only in Cedar:    {table_schema=public, table_name=customers, row_key=(Enterprise Corp 17,Client Contact 17,contact_17@enterprisecorp17.com,Europe,{\"preferred_channel\":\"Email\",\"tier\":\"Silver\"},0.00), column_name=email, varchar=contact_17@enterprisecorp17.com}\n  + only in Cedar:    {table_schema=public, table_name=customers, row_key=(Enterprise Corp 17,Client Contact 17,contact_17@enterprisecorp17.com,Europe,{\"preferred_channel\":\"Email\",\"tier\":\"Silver\"},0.00), column_name=region, varchar=Europe}\n  + only in Cedar:    {table_schema=public, table_name=customers, row_key=(Enterprise Corp 17,Client Contact 17,contact_17@enterprisecorp17.com,Europe,{\"preferred_channel\":\"Email\",\"tier\":\"Silver\"},0.00), column_name=metadata, jsonb={\"preferred_channel\":\"Email\",\"tier\":\"Silver\"}}\n  + only in Cedar:    {table_schema=public, table_name=customers, row_key=(Enterprise Corp 17,Client Contact 17,contact_17@enterprisecorp17.com,Europe,{\"preferred_channel\":\"Email\",\"tier\":\"Silver\"},0.00), column_name=created_at, timestamp=2026-12-03 01:17:25.938865}\n  + only in Cedar:    {table_schema=public, table_name=customers, row_key=(Enterprise Corp 17,Client Contact 17,contact_17@enterprisecorp17.com,Europe,{\"preferred_channel\":\"Email\",\"tier\":\"Silver\"},0.00), column_name=total_spent, numeric=0.00}\n  + only in Cedar:    {table_schema=public, table_name=customers, row_key=(Enterprise Corp 25,Client Contact 25,contact_25@enterprisecorp25.com,Europe,{\"preferred_channel\":\"Email\",\"tier\":\"Gold\"},577562.40), column_name=id, uuid=17385cca-8d11-46dc-a1ce-4efbcc403f9a}\n  + only in Cedar:    {table_schema=public, table_name=customers, row_key=(Enterprise Corp 25,Client Contact 25,contact_25@enterprisecorp25.com,Europe,{\"preferred_channel\":\"Email\",\"tier\":\"Gold\"},577562.40), column_name=company_name, varchar=Enterprise Corp 25}\n  + only in Cedar:    ... 706 more\n",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 39,
+    "reproducerStatements" : null,
+    "originalLength" : 8578,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 36 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 43,
+    "reducedAt" : "2026-12-07T10:13:03.156755Z"
+  }
+}

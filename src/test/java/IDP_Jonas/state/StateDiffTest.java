@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -109,5 +110,48 @@ class StateDiffTest {
         StateDiff diff = cedarDelta.diff(postgresDelta);
         assertThat(diff.tables()).extracting(StateDiff.TableDiff::table).containsExactly("infoSchemaColumns");
         assertThat(diff.tables().get(0).queryFailure()).isEqualTo("cedar: ERROR: boom");
+    }
+
+    private static Map<String, Object> attribute(boolean notNull, int typmod) {
+        return Map.of("nspname", "public", "relname", "orders", "attnum", 1, "attnotnull", notNull, "atttypmod", typmod);
+    }
+
+    private static StateDiff diffPgAttribute(Map<String, Object> postgres, Map<String, Object> cedar) {
+        return StateDiff.compute(Map.of("pg_attribute", List.of(postgres)), Map.of(), Map.of("pg_attribute", List.of(cedar)),
+                Map.of(), IDP_Jonas.SystemCatalogQuery::keyColumnsFor, IDP_Jonas.SystemCatalogQuery::stricterInCedarFor);
+    }
+
+    @Test
+    void notNullOnlyInCedarIsNoDifference() {
+        assertThat(diffPgAttribute(attribute(false, -1), attribute(true, -1)).isEmpty()).isTrue();
+    }
+
+    @Test
+    void notNullOnlyInPostgresIsStillADifference() {
+        StateDiff diff = diffPgAttribute(attribute(true, -1), attribute(false, -1));
+        assertThat(diff.tables()).singleElement().satisfies(table -> assertThat(table.valueDiffColumns())
+                .containsExactly("attnotnull"));
+    }
+
+    @Test
+    void stricterNotNullInCedarDoesNotHideOtherDifferencesOfTheRow() {
+        StateDiff diff = diffPgAttribute(attribute(false, -1), attribute(true, 2490378));
+        assertThat(diff.tables()).singleElement().satisfies(table -> assertThat(table.valueDiffColumns())
+                .containsExactly("atttypmod"));
+    }
+
+    @Test
+    void isNullableNoOnlyInCedarIsNoDifference() {
+        Map<String, Object> postgres = Map.of("table_schema", "public", "table_name", "t", "column_name", "id",
+                "is_nullable", "YES");
+        Map<String, Object> cedar = Map.of("table_schema", "public", "table_name", "t", "column_name", "id",
+                "is_nullable", "NO");
+        Function<String, List<String>> keys = IDP_Jonas.SystemCatalogQuery::keyColumnsFor;
+        Function<String, List<StateDiff.StricterInCedar>> stricter = IDP_Jonas.SystemCatalogQuery::stricterInCedarFor;
+
+        assertThat(StateDiff.compute(Map.of("infoSchemaColumns", List.of(postgres)), Map.of(),
+                Map.of("infoSchemaColumns", List.of(cedar)), Map.of(), keys, stricter).isEmpty()).isTrue();
+        assertThat(StateDiff.compute(Map.of("infoSchemaColumns", List.of(cedar)), Map.of(),
+                Map.of("infoSchemaColumns", List.of(postgres)), Map.of(), keys, stricter).isEmpty()).isFalse();
     }
 }

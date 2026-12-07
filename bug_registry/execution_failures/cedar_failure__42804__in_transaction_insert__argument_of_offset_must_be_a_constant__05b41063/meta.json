@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_failure__42804__in_transaction_insert__argument_of_offset_must_be_a_constant__05b41063",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42804|IN TRANSACTION: INSERT|argument of OFFSET must be a constant",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "42804",
+    "statementType" : "IN TRANSACTION: INSERT",
+    "messagePattern" : "argument of OFFSET must be a constant"
+  },
+  "firstMigration" : "V20260702_154709__.sql",
+  "firstSeen" : "2026-12-02T23:22:02.694885Z",
+  "lastSeen" : "2026-12-02T23:22:02.694885Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260702_154709__.sql" ],
+  "details" : "Statement 44 of 64 failed [42804]: ERROR: argument of OFFSET must be a constant\n  Detail: at:     LIMIT 1 OFFSET s.n - 1 *error* \n  Hinweis: Input data does not match the expected type or input format. Docs: https://cedardb.com/docs/references/datatypes/\nINSERT INTO enterprise_core.departments (tenant_id, department_code, department_name, manager_user_id, budget_amount, is_operational)\nSELECT\n    t.tenant_id,\n    'DEP-' || UPPER(SUBSTRING(t.tenant_code FROM 1 FOR 2)) || '-' || LPAD(s.n::TEXT, 3, '0'),\n    CASE WHEN s.n = 1 THEN 'Operations and Logistics' WHEN s.n = 2 THEN 'Sales and Commercial Excellence' ELSE 'Finance and Corporate Planning' END,\n    u.user_id,\n    (100000.00 + s.n * 17500.25)::NUMERIC(14,2),\n    TRUE\nFROM enterprise_core.tenants t\nCROSS JOIN LATERAL (SELECT generate_series(1, 3) AS n) s\nJOIN LATERAL (\n    SELECT au.user_id\n    FROM enterprise_core.app_users au\n    WHERE au.tenant_id = t.tenant_id AND au.user_status = 'active'\n    ORDER BY au.user_id\n    LIMIT 1 OFFSET s.n - 1\n) u ON TRUE",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 64,
+    "reproducerStatements" : null,
+    "originalLength" : 23902,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 11 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 24,
+    "reducedAt" : "2026-12-07T10:11:44.701684Z"
+  }
+}

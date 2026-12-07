@@ -30,5 +30,21 @@
     "freshCheck" : "reproduced",
     "seconds" : 116,
     "reducedAt" : "2026-11-23T16:03:34.115659Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "DROP FUNCTION IF EXISTS is defined to succeed when the target does not exist, and PostgreSQL 16 emits only a NOTICE when the schema is missing. CedarDB raises a 3F000 error, so this is an error for a statement that must succeed by its own definition, not a deliberately unsupported feature.",
+    "title" : "DROP FUNCTION IF EXISTS errors with 'schema does not exist' instead of skipping",
+    "summary" : "DROP FUNCTION IF EXISTS app_core.fn_order_total(bigint) fails with 'schema \"app_core\" does not exist' when the schema is absent, while PostgreSQL 16 succeeds with a NOTICE. IF EXISTS should make the statement a no-op for any missing function or schema.",
+    "triagedAt" : "2026-11-26T09:49:15.178950Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 4,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/4",
+    "title" : "DROP FUNCTION IF EXISTS errors with 'schema does not exist' instead of skipping",
+    "updatedAt" : "2026-11-26T09:49:20.449923Z"
   }
 }

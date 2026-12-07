@@ -1,0 +1,13 @@
+<configuration>
+    <!-- The format logback used without a configuration; the license of a licensed Cedar (holder and key), which
+         Cedar prints on startup and Testcontainers repeats when a container fails, is removed from every message. -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %level %logger{36} -- %replace(%replace(%msg){'license\.key="[^"]*"', 'license.key=[redacted]'}){'(?i)license registered to \S+', 'license registered to [redacted]'}%n</pattern>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

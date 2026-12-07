@@ -1,0 +1,76 @@
+{
+  "signatureId" : "cedar_failure__42883__in_transaction_insert__unsupported_argument_types_numeric_unkno__5f941ca9",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42883|IN TRANSACTION: INSERT|unsupported argument types (numeric(?,?), unknown) in call to to_char",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42883",
+    "statementType" : "IN TRANSACTION: INSERT",
+    "messagePattern" : "unsupported argument types (numeric(?,?), unknown) in call to to_char"
+  },
+  "firstMigration" : "V20260929_132439__.sql",
+  "firstSeen" : "2026-12-03T23:40:35.297841Z",
+  "lastSeen" : "2026-12-03T23:40:35.297841Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20260929_132439__.sql" ],
+  "details" : "Statement 48 of 54 failed [42883]: ERROR: unsupported argument types (numeric(38,2), unknown) in call to to_char\n  Detail: at:     COALESCE((SELECT TRIM(TO_CHAR(SUM(price * stock_quantity), '999,999.99') *error* ) FROM products), '0.00') ||\n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nINSERT INTO audit_logs (table_name, operation_type, record_id, old_state, new_state)\nSELECT\n    'DATABASE_INITIALIZATION',\n    'SYSTEM_STARTUP',\n    1,\n    'PRE_MIGRATION_BLANK_DB',\n    'SUCCESS: Migrated ' ||\n    (SELECT COUNT(*) FROM categories)::text || ' categories, ' ||\n    (SELECT COUNT(*) FROM products)::text || ' products, ' ||\n    (SELECT COUNT(*) FROM customers)::text || ' customers, and ' ||\n    (SELECT COUNT(*) FROM orders)::text || ' sample orders. ' ||\n    'Total active inventory value: $' ||\n    COALESCE((SELECT TRIM(TO_CHAR(SUM(price * stock_quantity), '999,999.99')) FROM products), '0.00') ||\n    '. Highly secure permissions configured.'",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 54,
+    "reproducerStatements" : 6,
+    "originalLength" : 12160,
+    "reproducerLength" : 973,
+    "oracleRuns" : 194,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 54 -> 48 statements", "c. round 1: 48 -> 11 statements", "d. statement 6: columns and constraints of CREATE TABLE 6 -> 1", "d. statement 6: clauses of column category_id 2 -> 1", "d. statement 7: columns and constraints of CREATE TABLE 13 -> 1", "d. statement 7: clauses of column customer_id 2 -> 1", "d. statement 8: columns and constraints of CREATE TABLE 17 -> 2", "d. statement 8: clauses of column price 1 -> 0", "d. statement 8: clauses of column stock_quantity 2 -> 0", "d. statement 9: columns and constraints of CREATE TABLE 18 -> 0", "d. statement 10: columns and constraints of CREATE TABLE 8 -> 5", "d. statement 10: clauses of column table_name 1 -> 0", "d. statement 10: clauses of column operation_type 1 -> 0", "d. statement 10: clauses of column record_id 1 -> 0", "d. round 1: 4429 -> 1346 characters", "c. round 2: 11 -> 6 statements", "d. statement 1: columns and constraints of CREATE TABLE 1 -> 0", "d. statement 2: columns and constraints of CREATE TABLE 1 -> 0", "d. round 2: 1043 -> 969 characters", "c. round 3: 6 -> 6 statements", "d. round 3: 969 -> 969 characters", "Verified reproducer with 6 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 3062,
+    "reducedAt" : "2026-12-04T00:31:40.247394Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 6,
+    "reproducerStatements" : 3,
+    "originalLength" : 973,
+    "reproducerLength" : 118,
+    "oracleRuns" : 43,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 1,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 6 -> 6 statements", "c. round 1: 6 -> 6 statements", "d. round 1: 969 -> 969 characters", "e. call 1: rejected, does not reproduce: postgres ok, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|IN TRANSACTION: SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char, CEDAR_FAILURE|42883|SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char]", "e. call 2: rejected, does not reproduce: postgres failed at statement 3 [42804] column \"?\" is of type numeric but expression is of type text, cedar failed at statement 3 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures []", "e. call 3: rejected, does not reproduce: postgres failed at statement 2 [42804] column \"?\" is of type numeric but expression is of type text, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures []", "c. round 1: 3 -> 3 statements", "d. round 1: 117 -> 117 characters", "e. call 4: new smallest reproducer, 6 -> 3 statements, 969 -> 117 characters", "e. call 5: rejected, not smaller (145 characters vs. 117)", "e. call 6: rejected, does not reproduce: postgres failed at statement 2 [42804] column \"?\" is of type numeric but expression is of type text, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures []", "e. call 7: rejected, does not reproduce: postgres ok, cedar failed at statement 3 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|IN TRANSACTION: SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char, CEDAR_FAILURE|42883|SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char]", "e. call 8: rejected, does not reproduce: postgres failed at statement 2 [42703] column \"?\" does not exist, cedar failed at statement 2 [42703] column \"?\" does not exist, signatures []", "e. call 9: rejected, not smaller (117 characters vs. 117)", "e. call 10: rejected, does not reproduce: postgres failed at statement 3 [42703] column \"?\" does not exist, cedar failed at statement 3 [42703] column \"?\" does not exist, signatures []", "e. call 11: rejected, does not reproduce: postgres failed at statement 2 [42804] column \"?\" is of type numeric but expression is of type text, cedar failed at statement 2 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures []", "e. call 12: rejected, does not reproduce: postgres ok, cedar failed at statement 3 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|IN TRANSACTION: SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char, CEDAR_FAILURE|42883|SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char]", "e. call 13: rejected, not smaller (119 characters vs. 117)", "e. call 14: rejected, does not reproduce: postgres failed at statement 3 [42804] column \"?\" is of type numeric but expression is of type text, cedar failed at statement 3 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures []", "e. call 15: rejected, not smaller (138 characters vs. 117)", "e. call 16: rejected, does not reproduce: postgres ok, cedar failed at statement 3 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|IN TRANSACTION: SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char, CEDAR_FAILURE|42883|SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char]", "e. call 17: rejected, does not reproduce: postgres ok, cedar failed at statement 3 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures [CEDAR_FAILURE|42883|IN TRANSACTION: SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char, CEDAR_FAILURE|42883|SELECT|unsupported argument types (numeric(?,?), unknown) in call to to_char] (already tested)", "e. call 18: rejected, does not reproduce: postgres failed at statement 3 [42804] column \"?\" is of type numeric but expression is of type text, cedar failed at statement 3 [42883] unsupported argument types (numeric(?,?), unknown) in call to to_char, signatures []", "e. call 19: rejected, not smaller (124 characters vs. 117)", "e. call 20: rejected, does not reproduce: postgres failed at statement 3 [42601] syntax error at or near \"?\", cedar failed at statement 3 [42601] syntax error near '?'?'?', got \"?\", expected end-of-file., signatures []", "e. stopped: used all 20 calls, smallest reproducer has 3 statements, 117 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 1423,
+    "refinedAt" : "2026-12-07T10:42:01.570091Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "error matches /\\b(?:unimplemented|unsupported)\\b/",
+    "triagedAt" : "2026-12-07T15:04:30.190630Z"
+  },
+  "issue" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "status" : "NOT_FILED",
+    "updatedAt" : "2026-12-07T15:04:30.204368Z"
+  }
+}

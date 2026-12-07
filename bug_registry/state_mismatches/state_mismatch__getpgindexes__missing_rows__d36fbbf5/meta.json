@@ -34,5 +34,21 @@
     "freshCheck" : "reproduced",
     "seconds" : 1525,
     "reducedAt" : "2026-11-23T18:40:12.599389Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "Both databases accept the UNIQUE constraint, and CedarDB supports unique constraints, so this is not a missing feature. The catalog exposes a generated index/constraint name that differs from PostgreSQL's: PostgreSQL truncates the auto-generated name to 63 bytes (NAMEDATALEN-1), while CedarDB keeps the full, longer name.",
+    "title" : "Auto-generated UNIQUE constraint name not truncated to 63 bytes like PostgreSQL",
+    "summary" : "For CREATE TABLE with a multi-column UNIQUE constraint whose auto-generated name exceeds 63 bytes, PostgreSQL names the index/constraint `customer_addresses_customer_id_address_type_address_line_on_key`, but CedarDB names it `customer_addresses_customer_id_address_type_address_line_one_postal_code_key`. This name difference propagates to pg_class, pg_index, pg_attribute, and the information_schema views, and it can make names that PostgreSQL would clash on not clash in CedarDB.",
+    "triagedAt" : "2026-11-26T09:50:53.308240Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 7,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/7",
+    "title" : "Auto-generated UNIQUE constraint name not truncated to 63 bytes like PostgreSQL",
+    "updatedAt" : "2026-11-26T09:51:06.232508Z"
   }
 }

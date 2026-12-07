@@ -30,7 +30,7 @@ infoSchemaColumns: query failed in cedar: ERROR: invalid number format for integ
 
 - Signature: `STATE_MISMATCH|infoSchemaColumns|QUERY_FAILED|cedar: invalid number format for integer: no digits found in "?"`
 - Bug id: `state_mismatch__infoschemacolumns__query_failed__cedar_invalid_number_format_for_integer__0787d0d2`
-- Hit by 3 generated migration(s)
+- Hit by 30 generated migration(s)
 - Triage (llm): CedarDB accepts CREATE TABLE with an INTERVAL column, so it supports the type, but its information_schema.columns query then fails with an internal integer-parsing error on the type name. That is an internal error for a supported feature, not a deliberate rejection.
 
 </details>

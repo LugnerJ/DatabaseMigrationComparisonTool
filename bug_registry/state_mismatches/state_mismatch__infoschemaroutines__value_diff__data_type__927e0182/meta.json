@@ -61,5 +61,22 @@
     "outcome" : "IMPROVED",
     "seconds" : 593,
     "refinedAt" : "2026-11-23T19:45:16.187123Z"
+  },
+  "issue" : {
+    "status" : "GROUPED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 10,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/10",
+    "title" : "information_schema omits RETURNS TABLE columns and gives view numeric column scale 6",
+    "groupedWith" : "state_mismatch__infoschemadatatypeprivileges__missing_rows__a82ae49d",
+    "updatedAt" : "2026-11-26T10:34:15.897381Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB supports RETURNS TABLE functions, but it reports the function's result type as unknown instead of integer/int4 and omits the OUT column from information_schema.parameters. These are wrong catalog contents for a supported feature, not a missing feature.",
+    "title" : "RETURNS TABLE columns: unknown data_type and missing from information_schema.parameters",
+    "summary" : "For `CREATE FUNCTION f(p int) RETURNS TABLE(c int) ... LANGUAGE sql`, information_schema.routines shows data_type and type_udt_name as unknown instead of integer/int4, and information_schema.parameters has no row for the OUT parameter `c` (PostgreSQL lists it with mode OUT, ordinal 2). Separately, the simple view `v` reports is_insertable_into and is_updatable as NO where PostgreSQL reports YES; this may be intentional if CedarDB does not support DML through views, so it should be checked on its own.",
+    "triagedAt" : "2026-11-26T10:34:56.070152Z"
   }
 }

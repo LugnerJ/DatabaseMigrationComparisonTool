@@ -10,9 +10,9 @@
   },
   "firstMigration" : "V20260918_140829__.sql",
   "firstSeen" : "2026-11-16T13:33:44.918690880Z",
-  "lastSeen" : "2026-11-19T22:25:19.897558Z",
-  "hitCount" : 4,
-  "migrations" : [ "V20260918_140829__.sql", "V20261117_145516__.sql", "V20261117_151439__.sql", "V20261117_145958__.sql" ],
+  "lastSeen" : "2026-11-27T02:13:58.510292Z",
+  "hitCount" : 9,
+  "migrations" : [ "V20260918_140829__.sql", "V20261117_145516__.sql", "V20261117_151439__.sql", "V20261117_145958__.sql", "V20261126_123443__.sql", "V20261126_130402__.sql", "V20261126_130820__.sql", "V20261126_141804_2__.sql", "V20261126_143145__.sql" ],
   "details" : "Statement 14 of 91 failed [42P07]: ERROR: relation \"fk_project\" already exists\n  Detail: The error occurred during: CREATE TABLE project_tasks (\n    task_id SERIAL PRIMARY KEY,\n    project_id INTEGER NOT NULL,\n    as...\n  Hint: An object with the same name already exists. Use IF NOT EXISTS, or drop the existing object. Docs: https://cedardb.com/docs/references/objects/\nCREATE TABLE project_tasks (\n    task_id SERIAL PRIMARY KEY,\n    project_id INTEGER NOT NULL,\n    assigned_to INTEGER,\n    title VARCHAR(255) NOT NULL,\n    priority INTEGER DEFAULT 1,\n    progress INTEGER DEFAULT 0,\n    deadline TIMESTAMP WITH TIME ZONE,\n    is_completed BOOLEAN DEFAULT FALSE,\n    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT fk_project FOREIGN KEY (project_id) REFERENCES projects(project_id),\n    CONSTRAINT fk_assigned FOREIGN KEY (assigned_to) REFERENCES application_users(user_id)\n)",
   "reduction" : {
     "status" : "REDUCED",
@@ -57,5 +57,21 @@
     "outcome" : "IMPROVED",
     "seconds" : 417,
     "refinedAt" : "2026-11-23T19:39:15.328976Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "PostgreSQL scopes foreign key constraint names to their table, so two tables may share one, and the statement succeeds. CedarDB treats the constraint name as a relation name and rejects the second table with a name clash that PostgreSQL does not have.",
+    "title" : "CREATE TABLE fails with 'relation already exists' for duplicate FK constraint names across tables",
+    "summary" : "Creating a second table with a foreign key constraint named fk_project fails with 42P07 'relation \"fk_project\" already exists', because CedarDB appears to register the constraint name as a global relation name. PostgreSQL 16 accepts the same statement, since constraint names only need to be unique per table. The first table's constraint name should not block constraint creation on an unrelated table.",
+    "triagedAt" : "2026-11-26T09:50:40.059132Z"
+  },
+  "issue" : {
+    "status" : "CREATED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 6,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/6",
+    "title" : "CREATE TABLE fails with 'relation already exists' for duplicate FK constraint names across tables",
+    "updatedAt" : "2026-11-26T09:50:47.113488Z"
   }
 }

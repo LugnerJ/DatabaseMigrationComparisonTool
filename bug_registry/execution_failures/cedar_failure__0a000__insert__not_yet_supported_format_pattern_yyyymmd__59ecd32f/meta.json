@@ -61,5 +61,16 @@
     "outcome" : "IMPROVED",
     "seconds" : 416,
     "refinedAt" : "2026-11-23T19:29:38.063887Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "SQLSTATE 0A000 (feature_not_supported)",
+    "triagedAt" : "2026-11-26T09:47:53.481207Z"
+  },
+  "issue" : {
+    "status" : "NOT_FILED",
+    "verdict" : "KNOWN_LIMITATION",
+    "updatedAt" : "2026-11-26T09:47:54.028787Z"
   }
 }

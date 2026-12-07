@@ -86,6 +86,18 @@ class BugSignatureTest {
     }
 
     @Test
+    void onlyMissingAndExtraRowsWithoutColumnAreGeneric() {
+        assertThat(BugSignature.mismatch("pg_constraint", StateDiff.DiffKind.MISSING_ROWS, List.of()).isGeneric()).isTrue();
+        assertThat(BugSignature.mismatch("pg_constraint", StateDiff.DiffKind.EXTRA_ROWS, List.of()).isGeneric()).isTrue();
+        assertThat(BugSignature.mismatch("pg_attribute", StateDiff.DiffKind.VALUE_DIFF, List.of("attnotnull")).isGeneric())
+                .isFalse();
+        assertThat(BugSignature.mismatch("infoSchemaColumns", StateDiff.DiffKind.QUERY_FAILED, List.of("cedar: boom"))
+                .isGeneric()).isFalse();
+        assertThat(BugSignature.cedarFailure(failure("CREATE TABLE t (a int)", "boom", "XX000")).isGeneric()).isFalse();
+        assertThat(BugSignature.cedarCrash(SUCCESS, "container stopped").isGeneric()).isFalse();
+    }
+
+    @Test
     void mismatchSignaturesFromDiff() {
         StateDiff diff = StateDiff.compute(
                 Map.of("pg_attribute", List.of(
@@ -139,5 +151,31 @@ class BugSignatureTest {
         assertThat(signatures.get(0).canonical()).isEqualTo("STATE_MISMATCH|infoSchemaColumns|QUERY_FAILED|"
                 + "cedar: invalid number format for integer: no digits found in \"?\"");
         assertThat(signatures.get(0).evidence(diff)).contains("query failed in cedar");
+    }
+
+    @Test
+    void phaseIsPartOfTheSignature() {
+        BugSignature failure = BugSignature.cedarFailure(failure("CREATE INDEX i ON t (a)", "ERROR: boom", "XX000"));
+        BugSignature inTransaction = failure.inPhase(BugSignature.Phase.ROLLBACK);
+        assertThat(inTransaction.canonical()).isEqualTo("CEDAR_FAILURE|XX000|IN TRANSACTION: CREATE INDEX|boom");
+        assertThat(inTransaction.id()).isNotEqualTo(failure.id());
+        assertThat(inTransaction.phase()).isEqualTo(BugSignature.Phase.ROLLBACK);
+        assertThat(failure.phase()).isEqualTo(BugSignature.Phase.MIGRATION);
+
+        BugSignature mismatch = BugSignature.mismatch("pg_class", StateDiff.DiffKind.EXTRA_ROWS, List.of())
+                .inPhase(BugSignature.Phase.SECOND_RUN);
+        assertThat(mismatch.canonical()).isEqualTo("STATE_MISMATCH|secondRun:pg_class|EXTRA_ROWS|");
+        assertThat(BugSignature.Phase.of(mismatch.canonical())).isEqualTo(BugSignature.Phase.SECOND_RUN);
+        assertThat(BugSignature.Phase.of("CEDAR_CRASH|CRASH|IN TRANSACTION: ALTER TABLE ADD COLUMN|container stopped"))
+                .isEqualTo(BugSignature.Phase.ROLLBACK);
+    }
+
+    @Test
+    void evidenceOfAPhaseSignatureIsFoundInThePrefixedDiff() {
+        StateDiff diff = StateDiff.compute(Map.of("pg_class", List.of(Map.of("relname", "t"))), Map.of(),
+                table -> List.of()).withTablePrefix("rollback:");
+        BugSignature signature = BugSignature.mismatch("pg_class", StateDiff.DiffKind.MISSING_ROWS, List.of())
+                .inPhase(BugSignature.Phase.ROLLBACK);
+        assertThat(signature.evidence(diff)).startsWith("rollback:pg_class: 1 missing in Cedar");
     }
 }

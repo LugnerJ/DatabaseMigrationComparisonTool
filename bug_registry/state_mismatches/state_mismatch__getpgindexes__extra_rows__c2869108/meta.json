@@ -34,5 +34,22 @@
     "freshCheck" : "reproduced",
     "seconds" : 1534,
     "reducedAt" : "2026-11-23T18:40:21.777821Z"
+  },
+  "issue" : {
+    "status" : "GROUPED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 7,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/7",
+    "title" : "Auto-generated UNIQUE constraint name not truncated to 63 bytes like PostgreSQL",
+    "groupedWith" : "state_mismatch__getpgindexes__missing_rows__d36fbbf5",
+    "updatedAt" : "2026-11-26T09:51:06.240775Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB supports UNIQUE constraints and their backing indexes, so the catalog mismatch is a wrong-result problem, not a missing feature. PostgreSQL truncates auto-generated constraint and index names to 63 bytes (NAMEDATALEN-1), while CedarDB emits the untruncated ~76-character name, which causes the index, constraint, key-column, and pg_attribute rows to differ.",
+    "title" : "Auto-generated UNIQUE constraint/index names not truncated to 63 bytes like PostgreSQL",
+    "summary" : "For a table with a multi-column UNIQUE constraint whose generated name exceeds 63 bytes, PostgreSQL truncates the name to 63 characters (e.g. customer_addresses_customer_id_address_type_address_line_on_key), but CedarDB keeps the full ~76-character name (customer_addresses_customer_id_address_type_address_line_one_postal_code_key). This makes pg_indexes, information_schema.constraint_column_usage, key_column_usage, and pg_attribute differ from PostgreSQL; CedarDB should apply the same identifier length truncation to generated names.",
+    "triagedAt" : "2026-11-26T09:51:46.576093Z"
   }
 }
