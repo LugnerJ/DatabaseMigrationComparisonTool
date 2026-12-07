@@ -2,7 +2,7 @@
   "signatureId" : "state_mismatch__tabledata__value_diff__date__210781ff",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|tableData|VALUE_DIFF|date",
-  "status" : "REGISTERED",
+  "status" : "NOT_REPRODUCED",
   "signature" : {
     "table" : "tableData",
     "diffKind" : "VALUE_DIFF",
@@ -13,5 +13,25 @@
   "lastSeen" : "2026-12-03T20:23:20.454515Z",
   "hitCount" : 10,
   "migrations" : [ "V20260720_161509__.sql", "V20260923_093255__.sql", "V20260929_111133__.sql", "V20260929_120201__.sql", "V20260929_131534__.sql", "V20260929_132854__.sql", "V20260929_135458__.sql", "V20260929_143732__.sql", "V20261001_102656__.sql", "V20261117_145455_3__.sql" ],
-  "details" : "tableData: 0 missing in Cedar, 0 extra in Cedar, 4 with different values\n  ~ [date] in {table_schema=public, table_name=employees, row_key=1, column_name=hire_date, date=2026-08-05}\n      date: postgres=2026-08-05, cedar=2025-12-18\n  ~ [date] in {table_schema=public, table_name=employees, row_key=2, column_name=hire_date, date=2025-12-18}\n      date: postgres=2025-12-18, cedar=2026-08-05\n  ~ [date] in {table_schema=public, table_name=employees, row_key=3, column_name=hire_date, date=2024-12-13}\n      date: postgres=2024-12-13, cedar=2025-07-21\n  ~ [date] in {table_schema=public, table_name=employees, row_key=4, column_name=hire_date, date=2025-07-21}\n      date: postgres=2025-07-21, cedar=2024-12-13\n"
+  "details" : "tableData: 0 missing in Cedar, 0 extra in Cedar, 4 with different values\n  ~ [date] in {table_schema=public, table_name=employees, row_key=1, column_name=hire_date, date=2026-08-05}\n      date: postgres=2026-08-05, cedar=2025-12-18\n  ~ [date] in {table_schema=public, table_name=employees, row_key=2, column_name=hire_date, date=2025-12-18}\n      date: postgres=2025-12-18, cedar=2026-08-05\n  ~ [date] in {table_schema=public, table_name=employees, row_key=3, column_name=hire_date, date=2024-12-13}\n      date: postgres=2024-12-13, cedar=2025-07-21\n  ~ [date] in {table_schema=public, table_name=employees, row_key=4, column_name=hire_date, date=2025-07-21}\n      date: postgres=2025-07-21, cedar=2024-12-13\n",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 49,
+    "reproducerStatements" : null,
+    "originalLength" : 11149,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 39 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 47,
+    "reducedAt" : "2026-12-07T10:13:23.327495Z"
+  }
 }

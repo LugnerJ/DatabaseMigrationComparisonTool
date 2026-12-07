@@ -9,10 +9,10 @@
     "messagePattern" : "column \"?\" cannot be cast automatically to type smallint"
   },
   "firstMigration" : "V20260918_133038__.sql",
-  "firstSeen" : "2026-12-03T15:15:11.663957Z",
-  "lastSeen" : "2026-12-03T15:15:11.663957Z",
-  "hitCount" : 1,
-  "migrations" : [ "V20260918_133038__.sql" ],
+  "firstSeen" : "2026-12-03T21:50:28.690580Z",
+  "lastSeen" : "2026-12-04T09:04:42.428740Z",
+  "hitCount" : 6,
+  "migrations" : [ "V20260918_133038__.sql", "V20261126_115217__.sql", "V20261126_124345_2__.sql", "V20261126_133846__.sql", "V20261126_140939__.sql", "V20261126_143216__.sql" ],
   "details" : "Statement 23 of 31 failed [42846]: ERROR: column \"performance_score\" cannot be cast automatically to type smallint\nALTER TABLE employees ALTER COLUMN performance_score SET DATA TYPE SMALLINT",
   "reduction" : {
     "status" : "REDUCED",
@@ -24,15 +24,31 @@
     "verified" : true,
     "log" : [ "b. cut after bug statement: 31 -> 23 statements", "c. round 1: 23 -> 2 statements", "d. statement 1: columns and constraints of CREATE TABLE 10 -> 1", "d. statement 1: clauses of column performance_score 1 -> 0", "d. round 1: 557 -> 133 characters", "c. round 2: 2 -> 2 statements", "d. round 2: 133 -> 133 characters", "Verified reproducer with 2 statements" ],
     "hardResets" : {
-      "postgres" : 0,
-      "cedar" : 0
+      "cedar" : 0,
+      "postgres" : 0
     },
     "restarts" : {
-      "postgres" : 0,
-      "cedar" : 0
+      "cedar" : 0,
+      "postgres" : 0
     },
     "freshCheck" : "reproduced",
-    "seconds" : 1849,
-    "reducedAt" : "2026-12-03T15:46:02.860086Z"
+    "seconds" : 839,
+    "reducedAt" : "2026-12-03T22:04:33.621279Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "PostgreSQL allows ALTER COLUMN ... SET DATA TYPE without USING when an assignment cast exists, and integer-to-smallint is one. CedarDB rejects this for a type pair it should support, using PostgreSQL's 'cannot be cast automatically' message, which is a rule-style error rather than a deliberate 'not implemented' rejection.",
+    "title" : "ALTER COLUMN TYPE rejects INTEGER to SMALLINT that PostgreSQL allows",
+    "summary" : "ALTER TABLE employees ALTER COLUMN performance_score SET DATA TYPE SMALLINT fails with 42846 'cannot be cast automatically to type smallint' on CedarDB, while PostgreSQL 16 succeeds because integer to smallint is an assignment cast and no USING clause is needed. CedarDB should accept this implicit assignment conversion, as PostgreSQL does, and only reject pairs with no valid cast.",
+    "triagedAt" : "2026-12-07T17:47:25.406476Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 5,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/5",
+    "title" : "ALTER COLUMN TYPE rejects INTEGER to SMALLINT that PostgreSQL allows",
+    "updatedAt" : "2026-12-07T17:49:15.481533Z"
   }
 }

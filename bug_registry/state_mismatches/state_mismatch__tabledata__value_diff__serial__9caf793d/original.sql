@@ -1,135 +1,113 @@
 DROP TABLE IF EXISTS project_assignments;
 DROP TABLE IF EXISTS task_comments;
-DROP TABLE IF EXISTS task_attachments;
 DROP TABLE IF EXISTS tasks;
-DROP TABLE IF EXISTS project_members;
 DROP TABLE IF EXISTS projects;
-DROP TABLE IF EXISTS users;
-DROP USER IF EXISTS project_manager;
-DROP USER IF EXISTS developer_user;
+DROP TABLE IF EXISTS users_profiles;
+DROP USER IF EXISTS app_user_admin;
+DROP USER IF EXISTS app_user_reader;
 
-CREATE TABLE users (
+CREATE USER app_user_admin WITH PASSWORD 'iAmAHighlySecure!Password!1';
+CREATE USER app_user_reader WITH PASSWORD 'iAmAHighlySecure!Password!1';
+
+CREATE TABLE users_profiles (
     user_id SERIAL PRIMARY KEY,
-    username VARCHAR(255) NOT NULL,
-    email VARCHAR(255) NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    username VARCHAR(100) NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     is_active BOOLEAN DEFAULT TRUE,
-    last_login TIMESTAMP,
-    user_role VARCHAR(50)
+    role_name VARCHAR(50),
+    department_code VARCHAR(10)
 );
 
 CREATE TABLE projects (
     project_id SERIAL PRIMARY KEY,
     project_name VARCHAR(255) NOT NULL,
-    description TEXT,
+    budget NUMERIC(15, 2),
     start_date DATE,
     end_date DATE,
-    budget NUMERIC(15, 2),
-    owner_id INT REFERENCES users(user_id),
-    status VARCHAR(50)
-);
-
-CREATE TABLE project_members (
-    member_id SERIAL PRIMARY KEY,
-    project_id INT REFERENCES projects(project_id),
-    user_id INT REFERENCES users(user_id),
-    assigned_role VARCHAR(100),
-    joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    status_flag INTEGER DEFAULT 0,
+    priority_level INTEGER
 );
 
 CREATE TABLE tasks (
     task_id SERIAL PRIMARY KEY,
-    project_id INT REFERENCES projects(project_id),
-    assigned_to INT REFERENCES users(user_id),
-    task_title VARCHAR(255) NOT NULL,
-    priority INT,
+    project_id INTEGER REFERENCES projects(project_id),
+    title VARCHAR(500),
+    description TEXT,
+    priority VARCHAR(20),
     due_date TIMESTAMP,
-    is_completed BOOLEAN DEFAULT FALSE,
-    estimated_hours INT,
-    actual_hours INT,
-    created_by INT REFERENCES users(user_id)
+    assigned_to INTEGER REFERENCES users_profiles(user_id)
 );
 
 CREATE TABLE task_comments (
     comment_id SERIAL PRIMARY KEY,
-    task_id INT REFERENCES tasks(task_id),
-    user_id INT REFERENCES users(user_id),
-    comment_text TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE task_attachments (
-    attachment_id SERIAL PRIMARY KEY,
-    task_id INT REFERENCES tasks(task_id),
-    file_path VARCHAR(500),
-    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    file_type VARCHAR(20)
+    task_id INTEGER REFERENCES tasks(task_id),
+    user_id INTEGER REFERENCES users_profiles(user_id),
+    comment_body TEXT,
+    posted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    is_internal BOOLEAN DEFAULT FALSE
 );
 
 CREATE TABLE project_assignments (
     assignment_id SERIAL PRIMARY KEY,
-    user_id INT REFERENCES users(user_id),
-    project_id INT REFERENCES projects(project_id),
-    assignment_date DATE DEFAULT CURRENT_DATE
+    project_id INTEGER REFERENCES projects(project_id),
+    user_id INTEGER REFERENCES users_profiles(user_id),
+    assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    hours_allocated INTEGER
 );
 
-CREATE USER project_manager WITH PASSWORD 'iAmAHighlySecure!Password!1';
-CREATE USER developer_user WITH PASSWORD 'iAmAHighlySecure!Password!1';
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_user_admin;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO app_user_reader;
 
-GRANT SELECT, INSERT, UPDATE ON users TO project_manager;
-GRANT SELECT, INSERT, UPDATE, DELETE ON projects TO project_manager;
-GRANT SELECT, INSERT, UPDATE, DELETE ON tasks TO project_manager;
-GRANT SELECT ON project_members TO project_manager;
+INSERT INTO users_profiles (username, email, role_name, department_code) VALUES ('admin_root', 'admin@sys.local', 'superuser', 'HR');
+INSERT INTO projects (project_name, budget, start_date, status_flag) VALUES ('Infrastructure Upgrade', 50000.00, '2023-01-01', 1);
+INSERT INTO tasks (project_id, title, description, priority) VALUES (1, 'Initial Setup', 'Initialize server environment', 'HIGH');
 
-GRANT SELECT ON users TO developer_user;
-GRANT SELECT ON projects TO developer_user;
-GRANT SELECT, UPDATE ON tasks TO developer_user;
-GRANT SELECT, INSERT ON task_comments TO developer_user;
+INSERT INTO users_profiles (username, email, role_name, department_code) VALUES ('dev_one', 'dev1@sys.local', 'developer', 'ENG');
+INSERT INTO users_profiles (username, email, role_name, department_code) VALUES ('dev_two', 'dev2@sys.local', 'developer', 'ENG');
+INSERT INTO users_profiles (username, email, role_name, department_code) VALUES ('qa_one', 'qa1@sys.local', 'tester', 'QA');
+INSERT INTO users_profiles (username, email, role_name, department_code) VALUES ('pm_one', 'pm1@sys.local', 'manager', 'MGMT');
 
-INSERT INTO users (username, email, user_role) VALUES ('admin_user', 'admin@org.com', 'admin');
-INSERT INTO users (username, email, user_role) VALUES ('dev_one', 'dev1@org.com', 'developer');
-INSERT INTO users (username, email, user_role) VALUES ('dev_two', 'dev2@org.com', 'developer');
+INSERT INTO tasks (project_id, title, description, priority) VALUES (1, 'DB Schema Migration', 'Execute initial DDL', 'CRITICAL');
+INSERT INTO tasks (project_id, title, description, priority) VALUES (1, 'User Management', 'Implement CRUD logic', 'MEDIUM');
+INSERT INTO tasks (project_id, title, description, priority) VALUES (1, 'Performance Tuning', 'Optimize indices', 'LOW');
 
-INSERT INTO projects (project_name, description, start_date, budget, owner_id) VALUES ('Alpha', 'Core System Migration', '2023-01-01', 50000.00, 1);
-INSERT INTO projects (project_name, description, start_date, budget, owner_id) VALUES ('Beta', 'UI Refactoring', '2023-02-15', 25000.00, 1);
+INSERT INTO project_assignments (project_id, user_id, hours_allocated) VALUES (1, 1, 40);
+INSERT INTO project_assignments (project_id, user_id, hours_allocated) VALUES (1, 2, 80);
 
-INSERT INTO tasks (project_id, assigned_to, task_title, priority, created_by) VALUES (1, 2, 'Setup Database', 1, 1);
-INSERT INTO tasks (project_id, assigned_to, task_title, priority, created_by) VALUES (1, 3, 'Create Schemas', 2, 1);
-INSERT INTO tasks (project_id, assigned_to, task_title, priority, created_by) VALUES (2, 2, 'Fix CSS Issues', 3, 1);
+INSERT INTO task_comments (task_id, user_id, comment_body) VALUES (1, 1, 'Starting phase one.');
+INSERT INTO task_comments (task_id, user_id, comment_body) VALUES (2, 2, 'Migration started successfully.');
 
-INSERT INTO task_comments (task_id, user_id, comment_text) VALUES (1, 2, 'Database initialized successfully.');
-INSERT INTO task_comments (task_id, user_id, comment_text) VALUES (1, 3, 'Adding indices to primary keys.');
-INSERT INTO task_comments (task_id, user_id, comment_text) VALUES (2, 2, 'Ready for testing.');
+ALTER TABLE tasks ADD COLUMN severity_score INTEGER DEFAULT 0;
+ALTER TABLE tasks ADD COLUMN version_number VARCHAR(10) DEFAULT '1.0';
+ALTER TABLE tasks ADD COLUMN last_updated_by VARCHAR(50);
+ALTER TABLE tasks ADD COLUMN audit_log_ref UUID;
+ALTER TABLE projects ADD COLUMN client_name VARCHAR(255);
+ALTER TABLE projects ADD COLUMN region_code VARCHAR(5);
+ALTER TABLE projects ADD COLUMN currency_code VARCHAR(3) DEFAULT 'USD';
+ALTER TABLE project_assignments ADD COLUMN role_description TEXT;
+ALTER TABLE project_assignments ADD COLUMN is_remote BOOLEAN DEFAULT FALSE;
+ALTER TABLE users_profiles ADD COLUMN employee_id SERIAL;
+ALTER TABLE users_profiles ADD COLUMN manager_id INTEGER;
+ALTER TABLE users_profiles ADD COLUMN profile_summary TEXT;
+ALTER TABLE task_comments ADD COLUMN visibility_level INTEGER DEFAULT 1;
 
-INSERT INTO project_members (project_id, user_id, assigned_role) VALUES (1, 2, 'Lead Backend');
-INSERT INTO project_members (project_id, user_id, assigned_role) VALUES (1, 3, 'Database Admin');
-INSERT INTO project_members (project_id, user_id, assigned_role) VALUES (2, 2, 'Frontend Dev');
+INSERT INTO projects (project_name, budget, start_date, status_flag, client_name, region_code) VALUES ('Global Expansion', 999999.99, '2024-01-01', 1, 'Acme Corp', 'EU');
+INSERT INTO projects (project_name, budget, start_date, status_flag, client_name, region_code) VALUES ('Cloud Migration', 150000.00, '2024-02-15', 0, 'Beta Inc', 'NA');
+INSERT INTO projects (project_name, budget, start_date, status_flag, client_name, region_code) VALUES ('Security Audit', 75000.00, '2024-03-01', 0, 'Gamma Ltd', 'ASIA');
+INSERT INTO projects (project_name, budget, start_date, status_flag, client_name, region_code) VALUES ('Legacy Cleanup', 25000.00, '2024-04-10', 0, 'Delta LLC', 'EU');
 
-ALTER TABLE users ADD COLUMN bio TEXT;
-ALTER TABLE tasks ADD COLUMN severity_level VARCHAR(20);
-ALTER TABLE projects ADD COLUMN is_archived BOOLEAN DEFAULT FALSE;
-ALTER TABLE projects ADD COLUMN version_number INT DEFAULT 1;
-ALTER TABLE tasks ADD COLUMN tags VARCHAR(100);
-ALTER TABLE task_comments ADD COLUMN is_pinned BOOLEAN DEFAULT FALSE;
-ALTER TABLE users ADD COLUMN department VARCHAR(100);
-ALTER TABLE projects ADD COLUMN department_id INT;
-ALTER TABLE tasks ADD COLUMN dependency_id INT;
-ALTER TABLE project_members ADD COLUMN hours_allocated INT;
+INSERT INTO tasks (project_id, title, description, priority, severity_score) VALUES (2, 'Networking', 'Configure VPC', 'HIGH', 8);
+INSERT INTO tasks (project_id, title, description, priority, severity_score) VALUES (2, 'IAM Roles', 'Set up policies', 'HIGH', 9);
+INSERT INTO tasks (project_id, title, description, priority, severity_score) VALUES (3, 'Penetration Test', 'Run automated scans', 'CRITICAL', 10);
+INSERT INTO tasks (project_id, title, description, priority, severity_score) VALUES (3, 'Patch Management', 'Update OS libraries', 'HIGH', 7);
+INSERT INTO tasks (project_id, title, description, priority, severity_score) VALUES (4, 'Code Refactor', 'Remove dead code', 'LOW', 2);
+INSERT INTO tasks (project_id, title, description, priority, severity_score) VALUES (4, 'Unit Testing', 'Increase coverage', 'MEDIUM', 5);
 
-UPDATE tasks SET severity_level = 'HIGH' WHERE priority = 1;
-UPDATE tasks SET severity_level = 'MEDIUM' WHERE priority = 2;
-UPDATE tasks SET severity_level = 'LOW' WHERE priority = 3;
+INSERT INTO project_assignments (project_id, user_id, hours_allocated, role_description) VALUES (2, 3, 120, 'Lead Architect');
+INSERT INTO project_assignments (project_id, user_id, hours_allocated, role_description) VALUES (3, 4, 60, 'Security Lead');
+INSERT INTO project_assignments (project_id, user_id, hours_allocated, role_description) VALUES (4, 1, 30, 'Technical Oversight');
 
-UPDATE users SET department = 'Engineering' WHERE user_role = 'developer';
-UPDATE users SET department = 'Management' WHERE user_role = 'admin';
-
-ALTER TABLE projects ADD COLUMN confidential BOOLEAN DEFAULT FALSE;
-ALTER TABLE tasks ADD COLUMN qa_verified BOOLEAN DEFAULT FALSE;
-ALTER TABLE users ADD COLUMN office_location VARCHAR(100);
-ALTER TABLE projects ADD COLUMN project_lead_id INT;
-ALTER TABLE tasks ADD COLUMN sprint_name VARCHAR(50);
-ALTER TABLE project_members ADD COLUMN permissions_mask INT;
-ALTER TABLE users ADD COLUMN employee_id SERIAL;
-ALTER TABLE tasks ADD COLUMN archived BOOLEAN DEFAULT FALSE;
-ALTER TABLE projects ADD COLUMN category VARCHAR(50);
-ALTER TABLE task_comments ADD COLUMN deleted_by_admin BOOLEAN DEFAULT FALSE;
+INSERT INTO task_comments (task_id, user_id, comment_body, is_internal) VALUES (4, 3, 'Audit passed with minor warnings.', TRUE);
+INSERT INTO task_comments (task_id, user_id, comment_body, is_internal) VALUES (5, 4, 'Refactoring progress is slow.', FALSE);
+INSERT INTO task_comments (task_id, user_id, comment_body, is_internal) VALUES (6, 2, 'Need more test cases.', FALSE);

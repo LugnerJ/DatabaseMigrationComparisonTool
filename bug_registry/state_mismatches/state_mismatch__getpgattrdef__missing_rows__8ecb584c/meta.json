@@ -8,31 +8,47 @@
     "diffKind" : "MISSING_ROWS",
     "columns" : [ ]
   },
-  "firstMigration" : "V20260923_085021__.sql",
-  "firstSeen" : "2026-12-03T17:18:13.548668Z",
-  "lastSeen" : "2026-12-03T19:21:44.972928Z",
-  "hitCount" : 8,
-  "migrations" : [ "V20260923_085021__.sql", "V20260923_085126__.sql", "V20260923_093609__.sql", "V20260929_115836__.sql", "V20260929_135330__.sql", "V20260929_141557__.sql", "V20260929_142226__.sql", "V20261001_100702__.sql" ],
-  "details" : "getPgAttrDef: 1 missing in Cedar, 0 extra in Cedar, 0 with different values\n  - only in Postgres: {nspname=public, relname=customers, attname=middle_name, default_expression=null}\n",
+  "firstMigration" : "V20260720_230722__.sql",
+  "firstSeen" : "2026-12-03T20:49:04.620922Z",
+  "lastSeen" : "2026-12-04T04:53:10.857894Z",
+  "hitCount" : 13,
+  "migrations" : [ "V20260720_230722__.sql", "V20260923_085021__.sql", "V20260923_085126__.sql", "V20260923_093609__.sql", "V20260929_115836__.sql", "V20260929_135330__.sql", "V20260929_141557__.sql", "V20260929_142226__.sql", "V20261001_100702__.sql", "V20261117_145448_3__.sql", "V20261117_145759_2__.sql", "V20261117_153016__.sql", "V20261126_124232__.sql" ],
+  "details" : "getPgAttrDef: 1 missing in Cedar, 0 extra in Cedar, 0 with different values\n  - only in Postgres: {nspname=public, relname=employees, attname=middle_name, default_expression=null}\n",
   "reduction" : {
     "status" : "REDUCED",
-    "originalStatements" : 37,
+    "originalStatements" : 34,
     "reproducerStatements" : 2,
-    "originalLength" : 7220,
+    "originalLength" : 6451,
     "reproducerLength" : 97,
-    "oracleRuns" : 24,
+    "oracleRuns" : 34,
     "verified" : true,
-    "log" : [ "b. cut after bug statement: 37 -> 22 statements", "c. round 1: 22 -> 2 statements", "d. statement 1: columns and constraints of CREATE TABLE 8 -> 0", "d. round 1: 392 -> 97 characters", "c. round 2: 2 -> 2 statements", "d. round 2: 97 -> 97 characters", "Verified reproducer with 2 statements" ],
+    "log" : [ "b. cut after bug statement: 34 -> 18 statements", "c. round 1: 18 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 4 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 8 -> 0", "d. round 1: 652 -> 163 characters", "c. round 2: 3 -> 2 statements", "d. round 2: 97 -> 97 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 97 -> 97 characters", "Verified reproducer with 2 statements" ],
     "hardResets" : {
-      "postgres" : 8,
-      "cedar" : 8
+      "cedar" : 3,
+      "postgres" : 0
     },
     "restarts" : {
-      "postgres" : 0,
-      "cedar" : 0
+      "cedar" : 0,
+      "postgres" : 0
     },
     "freshCheck" : "reproduced",
-    "seconds" : 228,
-    "reducedAt" : "2026-12-03T17:22:01.925721Z"
+    "seconds" : 836,
+    "reducedAt" : "2026-12-03T21:03:01.697465Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB supports column defaults, but it drops an explicit `DEFAULT NULL` on ADD COLUMN. The catalog then reports no default (atthasdef=false, no pg_attrdef row) where PostgreSQL records one, so the catalog contents differ from what was created.",
+    "title" : "ALTER TABLE ADD COLUMN with DEFAULT NULL records no default in the catalog",
+    "summary" : "After `CREATE TABLE employees (); ALTER TABLE employees ADD COLUMN middle_name VARCHAR(100) DEFAULT NULL;`, PostgreSQL stores a default (pg_attrdef row, atthasdef=true) but CedarDB stores none (atthasdef=false, no pg_attrdef entry). The explicit default should be recorded in pg_attrdef and reflected in pg_attribute.atthasdef.",
+    "triagedAt" : "2026-12-07T17:47:33.752493Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 14,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/14",
+    "title" : "ALTER TABLE ADD COLUMN with DEFAULT NULL records no default in the catalog",
+    "updatedAt" : "2026-12-07T17:49:12.444952Z"
   }
 }

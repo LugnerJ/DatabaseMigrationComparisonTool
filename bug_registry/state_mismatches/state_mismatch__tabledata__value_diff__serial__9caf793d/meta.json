@@ -2,27 +2,27 @@
   "signatureId" : "state_mismatch__tabledata__value_diff__serial__9caf793d",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|tableData|VALUE_DIFF|serial",
-  "status" : "FLAKY",
+  "status" : "NOT_REPRODUCED",
   "signature" : {
     "table" : "tableData",
     "diffKind" : "VALUE_DIFF",
     "columns" : [ "serial" ]
   },
-  "firstMigration" : "V20261117_144958_2__.sql",
-  "firstSeen" : "2026-12-03T19:48:42.517041Z",
-  "lastSeen" : "2026-12-03T19:52:34.887812Z",
-  "hitCount" : 2,
-  "migrations" : [ "V20261117_144958_2__.sql", "V20261117_145030__.sql" ],
-  "details" : "tableData: 0 missing in Cedar, 0 extra in Cedar, 2 with different values\n  ~ [serial] in {table_schema=public, table_name=users, row_key=2, column_name=employee_id, serial=1}\n      serial: postgres=1, cedar=2\n  ~ [serial] in {table_schema=public, table_name=users, row_key=3, column_name=employee_id, serial=2}\n      serial: postgres=2, cedar=1\n",
+  "firstMigration" : "V20261117_145030__.sql",
+  "firstSeen" : "2026-12-04T00:32:51.025592Z",
+  "lastSeen" : "2026-12-04T05:13:03.709956Z",
+  "hitCount" : 6,
+  "migrations" : [ "V20261117_145030__.sql", "V20261117_151535__.sql", "V20261117_151546__.sql", "V20261126_124900_2__.sql", "V20261126_125006_3__.sql", "V20261126_125038__.sql" ],
+  "details" : "tableData: 0 missing in Cedar, 0 extra in Cedar, 3 with different values\n  ~ [serial] in {table_schema=public, table_name=users_profiles, row_key=3, column_name=employee_id, serial=3}\n      serial: postgres=3, cedar=4\n  ~ [serial] in {table_schema=public, table_name=users_profiles, row_key=4, column_name=employee_id, serial=4}\n      serial: postgres=4, cedar=5\n  ~ [serial] in {table_schema=public, table_name=users_profiles, row_key=5, column_name=employee_id, serial=5}\n      serial: postgres=5, cedar=3\n",
   "reduction" : {
-    "status" : "FLAKY",
-    "originalStatements" : 65,
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 59,
     "reproducerStatements" : null,
-    "originalLength" : 5726,
+    "originalLength" : 6638,
     "reproducerLength" : null,
     "oracleRuns" : 2,
     "verified" : false,
-    "log" : [ "FLAKY: first run postgres ok, cedar ok, signatures [], second run postgres ok, cedar ok, signatures [STATE_MISMATCH|secondRun:tableData|EXTRA_ROWS|]" ],
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 15 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
     "hardResets" : {
       "postgres" : 0,
       "cedar" : 0
@@ -31,7 +31,7 @@
       "postgres" : 0,
       "cedar" : 0
     },
-    "seconds" : 103,
-    "reducedAt" : "2026-12-03T19:50:27.245026Z"
+    "seconds" : 47,
+    "reducedAt" : "2026-12-07T10:13:45.600514Z"
   }
 }

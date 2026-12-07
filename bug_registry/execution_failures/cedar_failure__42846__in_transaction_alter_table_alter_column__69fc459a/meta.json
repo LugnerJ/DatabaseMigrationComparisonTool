@@ -1,0 +1,54 @@
+{
+  "signatureId" : "cedar_failure__42846__in_transaction_alter_table_alter_column__69fc459a",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42846|IN TRANSACTION: ALTER TABLE ALTER COLUMN TYPE|column \"?\" cannot be cast automatically to type numeric(?,?)",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42846",
+    "statementType" : "IN TRANSACTION: ALTER TABLE ALTER COLUMN TYPE",
+    "messagePattern" : "column \"?\" cannot be cast automatically to type numeric(?,?)"
+  },
+  "firstMigration" : "V20261126_124209__.sql",
+  "firstSeen" : "2026-12-04T04:51:21.978916Z",
+  "lastSeen" : "2026-12-04T04:51:21.978916Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261126_124209__.sql" ],
+  "details" : "Statement 51 of 61 failed [42846]: ERROR: column \"contribution_score\" cannot be cast automatically to type numeric(5,2)\nALTER TABLE project_members ALTER COLUMN contribution_score TYPE NUMERIC(5, 2)",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 61,
+    "reproducerStatements" : 2,
+    "originalLength" : 6112,
+    "reproducerLength" : 141,
+    "oracleRuns" : 53,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 61 -> 51 statements", "c. round 1: 51 -> 5 statements", "d. statement 1: columns and constraints of CREATE TABLE 9 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 5 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 10 -> 1", "d. statement 4: columns and constraints of CREATE TABLE 6 -> 1", "d. round 1: 1232 -> 323 characters", "c. round 2: 5 -> 2 statements", "d. round 2: 141 -> 141 characters", "c. round 3: 2 -> 2 statements", "d. round 3: 141 -> 141 characters", "Verified reproducer with 2 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 1028,
+    "reducedAt" : "2026-12-04T05:08:30.544847Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "CedarDB supports both FLOAT (double precision) and NUMERIC, and PostgreSQL 16 accepts this ALTER COLUMN TYPE through its built-in float8-to-numeric assignment cast. The error is a rejection of a conversion between supported types, not a statement that a feature is unimplemented.",
+    "title" : "ALTER COLUMN TYPE rejects FLOAT to NUMERIC(5,2) which PostgreSQL casts automatically",
+    "summary" : "`ALTER TABLE ... ALTER COLUMN ... TYPE NUMERIC(5, 2)` fails with error 42846 'cannot be cast automatically' on a FLOAT column, while PostgreSQL 16 converts the values via the implicit assignment cast from double precision to numeric and succeeds. CedarDB should allow this cast, or at least apply the same assignment-cast rules PostgreSQL uses.",
+    "triagedAt" : "2026-12-07T17:47:23.532876Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 5,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/5",
+    "title" : "ALTER COLUMN TYPE rejects FLOAT to NUMERIC(5,2) which PostgreSQL casts automatically",
+    "updatedAt" : "2026-12-07T17:47:29.461791Z"
+  }
+}

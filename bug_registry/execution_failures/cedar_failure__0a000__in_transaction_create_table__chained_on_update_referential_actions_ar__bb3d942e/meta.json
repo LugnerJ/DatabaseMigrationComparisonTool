@@ -34,5 +34,43 @@
     "freshCheck" : "reproduced",
     "seconds" : 4970,
     "reducedAt" : "2026-12-03T00:22:50.754566Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 4,
+    "reproducerStatements" : 3,
+    "originalLength" : 516,
+    "reproducerLength" : 153,
+    "oracleRuns" : 96,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 5,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 4 -> 4 statements", "c. round 1: 4 -> 4 statements", "d. round 1: 514 -> 514 characters", "e. call 1: rejected, does not reproduce: postgres failed at statement 3 [42830] there is no unique constraint matching given keys for referenced table \"?\", cedar failed at statement 3 [42830] there is no unique constraint matching given keys for referenced table, signatures []", "e. call 2: rejected, does not reproduce: postgres failed at statement 3 [42830] there is no unique constraint matching given keys for referenced table \"?\", cedar failed at statement 3 [42830] there is no unique constraint matching given keys for referenced table, signatures [] (already tested)", "e. call 3: rejected, does not reproduce: postgres failed at statement 3 [42830] there is no unique constraint matching given keys for referenced table \"?\", cedar failed at statement 3 [42830] there is no unique constraint matching given keys for referenced table, signatures []", "c. round 1: 3 -> 3 statements", "d. round 1: 251 -> 251 characters", "e. call 4: new smallest reproducer, 4 -> 3 statements, 514 -> 251 characters", "e. call 5: rejected, not smaller (251 characters vs. 251)", "c. round 1: 3 -> 3 statements", "d. round 1: 217 -> 217 characters", "e. call 6: new smallest reproducer, 3 -> 3 statements, 251 -> 217 characters", "e. call 7: rejected, not smaller (217 characters vs. 217)", "e. call 8: rejected, not smaller (217 characters vs. 217)", "c. round 1: 3 -> 3 statements", "d. round 1: 212 -> 212 characters", "e. call 9: new smallest reproducer, 3 -> 3 statements, 217 -> 212 characters", "c. round 1: 3 -> 3 statements", "d. statement 1: columns and constraints of CREATE TABLE 2 -> 1", "d. statement 2: columns and constraints of CREATE TABLE 2 -> 1", "d. statement 3: columns and constraints of CREATE TABLE 2 -> 1", "d. round 1: 170 -> 170 characters", "e. call 10: new smallest reproducer, 3 -> 3 statements, 212 -> 170 characters", "e. call 11: rejected, not smaller (212 characters vs. 170)", "c. round 1: 3 -> 3 statements", "d. round 1: 152 -> 152 characters", "e. call 12: new smallest reproducer, 3 -> 3 statements, 170 -> 152 characters", "e. call 13: rejected, not smaller (152 characters vs. 152)", "e. call 14: rejected, not smaller (152 characters vs. 152)", "e. call 15: rejected, not smaller (152 characters vs. 152)", "e. call 16: rejected, not smaller (152 characters vs. 152)", "e. call 17: rejected, not smaller (152 characters vs. 152)", "e. call 18: rejected, not smaller (152 characters vs. 152)", "e. call 19: rejected, not smaller (152 characters vs. 152)", "e. call 20: rejected, not smaller (152 characters vs. 152)", "e. stopped: used all 20 calls, smallest reproducer has 3 statements, 152 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 2501,
+    "refinedAt" : "2026-12-07T11:05:14.513688Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "SQLSTATE 0A000 (feature_not_supported)",
+    "triagedAt" : "2026-12-07T15:04:45.830118Z"
+  },
+  "issue" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "status" : "NOT_FILED",
+    "updatedAt" : "2026-12-07T15:04:45.908153Z"
   }
 }

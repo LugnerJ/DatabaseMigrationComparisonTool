@@ -1,0 +1,37 @@
+{
+  "signatureId" : "cedar_crash__crash__after_the_migration__container_stopped__eadc4abc",
+  "kind" : "CEDAR_CRASH",
+  "canonical" : "CEDAR_CRASH|CRASH|after the migration|container stopped",
+  "status" : "NOT_REPRODUCED",
+  "signature" : {
+    "sqlState" : "CRASH",
+    "statementType" : "after the migration",
+    "messagePattern" : "container stopped"
+  },
+  "firstMigration" : "V20261126_132708_2__.sql",
+  "firstSeen" : "2026-12-04T06:32:11.811090Z",
+  "lastSeen" : "2026-12-04T06:32:11.811090Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261126_132708_2__.sql" ],
+  "details" : "CedarDB crashed (container stopped) after every statement succeeded (during the catalog snapshot)\nexit code 137, killed because it ran out of memory\nLast 30 lines of the container log:\nThe error occurred during: INSERT INTO \"public\".\"audit_logs\" (\"log_id\", \"event_type\", \"actor_user_id\", \"table_affected\", \"times...\nConstraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/\n2026-12-04 06:32:07.890880718 UTC\tERROR:   duplicate key value violates unique constraint \"audit_logs_pkey\"\nKey (log_id)=(1) already exists.\nThe error occurred during: INSERT INTO \"public\".\"audit_logs\" (\"log_id\", \"event_type\", \"actor_user_id\", \"table_affected\", \"times...\nConstraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/\n2026-12-04 06:32:07.948355093 UTC\tERROR:   duplicate key value violates unique constraint \"audit_logs_pkey\"\nKey (log_id)=(1) already exists.\nThe error occurred during: INSERT INTO \"public\".\"audit_logs\" (\"log_id\", \"event_type\", \"actor_user_id\", \"table_affected\", \"times...\nConstraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/\n2026-12-04 06:32:07.968404718 UTC\tERROR:   duplicate key value violates unique constraint \"audit_logs_pkey\"\nKey (log_id)=(1) already exists.\nThe error occurred during: INSERT INTO \"public\".\"audit_logs\" (\"log_id\", \"event_type\", \"actor_user_id\", \"table_affected\", \"times...\nConstraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/\n2026-12-04 06:32:07.981314551 UTC\tERROR:   duplicate key value violates unique constraint \"audit_logs_pkey\"\nKey (log_id)=(1) already exists.\nThe error occurred during: INSERT INTO \"public\".\"audit_logs\" (\"log_id\", \"event_type\", \"actor_user_id\", \"table_affected\", \"times...\nConstraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/\n2026-12-04 06:32:07.993277218 UTC\tERROR:   duplicate key value violates unique constraint \"audit_logs_pkey\"\nKey (log_id)=(1) already exists.\nThe error occurred during: INSERT INTO \"public\".\"audit_logs\" (\"log_id\", \"event_type\", \"actor_user_id\", \"table_affected\", \"times...\nConstraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/\n2026-12-04 06:32:08.028369135 UTC\tERROR:   duplicate key value violates unique constraint \"audit_logs_pkey\"\nKey (log_id)=(1) already exists.\nThe error occurred during: INSERT INTO \"public\".\"audit_logs\" (\"log_id\", \"event_type\", \"actor_user_id\", \"table_affected\", \"times...\nConstraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/\n2026-12-04 06:32:08.045093926 UTC\tERROR:   duplicate key value violates unique constraint \"audit_logs_pkey\"\nKey (log_id)=(1) already exists.\nThe error occurred during: INSERT INTO \"public\".\"audit_logs\" (\"log_id\", \"event_type\", \"actor_user_id\", \"table_affected\", \"times...\nConstraint validation failed. Docs: https://cedardb.com/docs/references/objects/tables/",
+  "reduction" : {
+    "status" : "NOT_REPRODUCED",
+    "originalStatements" : 891,
+    "reproducerStatements" : null,
+    "originalLength" : 62636,
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 25 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
+    "hardResets" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "restarts" : {
+      "postgres" : 0,
+      "cedar" : 0
+    },
+    "seconds" : 92,
+    "reducedAt" : "2026-12-07T10:13:43.768720Z"
+  }
+}

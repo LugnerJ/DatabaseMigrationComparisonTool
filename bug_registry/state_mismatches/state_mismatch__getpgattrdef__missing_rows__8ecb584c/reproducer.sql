@@ -1,8 +1,8 @@
 -- Reproducer for state_mismatch__getpgattrdef__missing_rows__8ecb584c
 -- Signature: STATE_MISMATCH|getPgAttrDef|MISSING_ROWS|
--- Reduced from V20260923_085021__.sql: 37 -> 2 statements, 24 oracle runs
+-- Reduced from V20260720_230722__.sql: 34 -> 2 statements, 34 oracle runs
 -- Postgres runs every statement cleanly
 
-CREATE TABLE customers ();
+CREATE TABLE employees ();
 
-ALTER TABLE customers ADD COLUMN middle_name VARCHAR(100) DEFAULT NULL;
+ALTER TABLE employees ADD COLUMN middle_name VARCHAR(100) DEFAULT NULL;

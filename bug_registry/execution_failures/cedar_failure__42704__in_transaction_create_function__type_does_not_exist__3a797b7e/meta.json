@@ -1,0 +1,49 @@
+{
+  "signatureId" : "cedar_failure__42704__in_transaction_create_function__type_does_not_exist__3a797b7e",
+  "kind" : "CEDAR_FAILURE",
+  "canonical" : "CEDAR_FAILURE|42704|IN TRANSACTION: CREATE FUNCTION|type \"?\" does not exist",
+  "status" : "DONE",
+  "signature" : {
+    "sqlState" : "42704",
+    "statementType" : "IN TRANSACTION: CREATE FUNCTION",
+    "messagePattern" : "type \"?\" does not exist"
+  },
+  "firstMigration" : "V20261117_151647__.sql",
+  "firstSeen" : "2026-12-04T01:48:10.060573Z",
+  "lastSeen" : "2026-12-04T01:48:10.060573Z",
+  "hitCount" : 1,
+  "migrations" : [ "V20261117_151647__.sql" ],
+  "details" : "Statement 52 of 55 failed [42704]: ERROR: type \"trigger\" does not exist\n  Detail: at: CREATE OR REPLACE FUNCTION update_timestamp() RETURNS TRIGGER *error*  AS $$ BEGIN NEW.last_login = CURRENT_TIMESTAMP; RETURN NEW; END; $$ LANGUAGE plpgsql\n  Hinweis: Verify object names, schemas and the search_path. Docs: https://cedardb.com/docs/references/objects/\nCREATE OR REPLACE FUNCTION update_timestamp() RETURNS TRIGGER AS $$ BEGIN NEW.last_login = CURRENT_TIMESTAMP; RETURN NEW; END; $$ LANGUAGE plpgsql",
+  "reduction" : {
+    "status" : "REDUCED",
+    "originalStatements" : 55,
+    "reproducerStatements" : 1,
+    "originalLength" : 5425,
+    "reproducerLength" : 146,
+    "oracleRuns" : 17,
+    "verified" : true,
+    "log" : [ "b. cut after bug statement: 55 -> 52 statements", "c. round 1: 52 -> 1 statements", "d. round 1: 147 -> 147 characters", "c. round 2: 1 -> 1 statements", "d. round 2: 147 -> 147 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "seconds" : 98,
+    "reducedAt" : "2026-12-04T01:49:49.011654Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "PostgreSQL built-in type \"trigger\" does not exist in Cedar",
+    "triagedAt" : "2026-12-07T15:04:30.875178Z"
+  },
+  "issue" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "status" : "NOT_FILED",
+    "updatedAt" : "2026-12-07T15:04:30.948074Z"
+  }
+}

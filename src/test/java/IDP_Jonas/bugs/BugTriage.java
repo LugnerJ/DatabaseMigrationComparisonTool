@@ -89,7 +89,7 @@ public final class BugTriage {
         try {
             answer = llm.complete(SYSTEM_PROMPT, userPrompt(evidence), model);
         } catch (RuntimeException e) {
-            return new Triage(Triage.Verdict.UNSURE, Triage.SOURCE_LLM, "LLM call failed: " + e.getMessage(), null, null);
+            return new Triage(Triage.Verdict.UNSURE, Triage.SOURCE_LLM, Triage.LLM_CALL_FAILED + e.getMessage(), null, null);
         }
         return parse(answer);
     }

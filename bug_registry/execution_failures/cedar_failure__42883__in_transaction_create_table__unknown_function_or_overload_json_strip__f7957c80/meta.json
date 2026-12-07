@@ -34,5 +34,43 @@
     "freshCheck" : "reproduced",
     "seconds" : 3498,
     "reducedAt" : "2026-12-03T00:16:36.589936Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 2,
+    "reproducerStatements" : 1,
+    "originalLength" : 383,
+    "reproducerLength" : 59,
+    "oracleRuns" : 14,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 2,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 2 -> 2 statements", "c. round 1: 2 -> 2 statements", "d. round 1: 383 -> 383 characters", "c. round 1: 1 -> 1 statements", "d. round 1: 61 -> 61 characters", "e. call 1: new smallest reproducer, 2 -> 1 statements, 383 -> 61 characters", "e. call 2: rejected, not smaller (61 characters vs. 61)", "e. call 3: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42883] unknown function or overload json_strip_nulls(text), signatures [CEDAR_FAILURE|42883|CREATE TABLE|unknown function or overload json_strip_nulls(text), CEDAR_FAILURE|42883|IN TRANSACTION: CREATE TABLE|unknown function or overload json_strip_nulls(text)]", "c. round 1: 1 -> 1 statements", "d. round 1: 60 -> 60 characters", "e. call 4: new smallest reproducer, 1 -> 1 statements, 61 -> 60 characters", "e. call 5: rejected, not smaller (61 characters vs. 60)", "e. call 6: rejected, not smaller (60 characters vs. 60)", "e. call 7: rejected, not smaller (60 characters vs. 60)", "e. call 8: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42883] unknown function or overload json_strip_nulls(text), signatures [CEDAR_FAILURE|42883|CREATE TABLE|unknown function or overload json_strip_nulls(text), CEDAR_FAILURE|42883|IN TRANSACTION: CREATE TABLE|unknown function or overload json_strip_nulls(text)] (already tested)", "e. call 9: rejected, not smaller (60 characters vs. 60)", "e. call 10: rejected, not smaller (61 characters vs. 60)", "e. call 11: rejected, not smaller (60 characters vs. 60)", "e. call 12: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42883] unknown function or overload json_strip_nulls(text), signatures [CEDAR_FAILURE|42883|CREATE TABLE|unknown function or overload json_strip_nulls(text), CEDAR_FAILURE|42883|IN TRANSACTION: CREATE TABLE|unknown function or overload json_strip_nulls(text)] (already tested)", "e. call 13: rejected, not smaller (60 characters vs. 60)", "e. call 14: rejected, not smaller (60 characters vs. 60)", "e. call 15: rejected, not smaller (60 characters vs. 60)", "e. call 16: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42883] unknown function or overload json_strip_nulls(text), signatures [CEDAR_FAILURE|42883|CREATE TABLE|unknown function or overload json_strip_nulls(text), CEDAR_FAILURE|42883|IN TRANSACTION: CREATE TABLE|unknown function or overload json_strip_nulls(text)] (already tested)", "e. call 17: rejected, not smaller (60 characters vs. 60)", "e. call 18: rejected, not smaller (60 characters vs. 60)", "e. call 19: rejected, not smaller (60 characters vs. 60)", "e. call 20: rejected, does not reproduce: postgres ok, cedar failed at statement 1 [42883] unknown function or overload json_strip_nulls(text), signatures [CEDAR_FAILURE|42883|CREATE TABLE|unknown function or overload json_strip_nulls(text), CEDAR_FAILURE|42883|IN TRANSACTION: CREATE TABLE|unknown function or overload json_strip_nulls(text)] (already tested)", "e. stopped: used all 20 calls, smallest reproducer has 1 statements, 60 characters", "Verified reproducer with 1 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 766,
+    "refinedAt" : "2026-12-07T10:31:12.017175Z"
+  },
+  "triage" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "source" : "rule",
+    "reason" : "error matches /\\bunknown function or overload\\b/",
+    "triagedAt" : "2026-12-07T15:04:24.858040Z"
+  },
+  "issue" : {
+    "verdict" : "KNOWN_LIMITATION",
+    "status" : "NOT_FILED",
+    "updatedAt" : "2026-12-07T15:04:25.270358Z"
   }
 }

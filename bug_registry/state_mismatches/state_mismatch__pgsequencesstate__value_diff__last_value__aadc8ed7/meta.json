@@ -2,37 +2,36 @@
   "signatureId" : "state_mismatch__pgsequencesstate__value_diff__last_value__aadc8ed7",
   "kind" : "STATE_MISMATCH",
   "canonical" : "STATE_MISMATCH|pgSequencesState|VALUE_DIFF|last_value",
-  "status" : "DONE",
+  "status" : "NOT_REPRODUCED",
   "signature" : {
     "table" : "pgSequencesState",
     "diffKind" : "VALUE_DIFF",
     "columns" : [ "last_value" ]
   },
   "firstMigration" : "V20260929_111133__.sql",
-  "firstSeen" : "2026-12-03T17:19:21.833664Z",
-  "lastSeen" : "2026-12-03T19:18:43.522996Z",
+  "firstSeen" : "2026-12-03T23:32:52.211504Z",
+  "lastSeen" : "2026-12-03T23:36:05.833731Z",
   "hitCount" : 2,
-  "migrations" : [ "V20260929_111133__.sql", "V20260929_132854__.sql" ],
-  "details" : "pgSequencesState: 0 missing in Cedar, 0 extra in Cedar, 2 with different values\n  ~ [last_value] in {schemaname=public, sequencename=customer_reviews_review_id_seq, last_value=8}\n      last_value: postgres=8, cedar=12\n  ~ [last_value] in {schemaname=public, sequencename=shipping_details_shipping_id_seq, last_value=10}\n      last_value: postgres=10, cedar=6\n",
+  "migrations" : [ "V20260929_111133__.sql", "V20260929_120201__.sql" ],
+  "details" : "pgSequencesState: 0 missing in Cedar, 0 extra in Cedar, 2 with different values\n  ~ [last_value] in {schemaname=public, sequencename=customer_reviews_review_id_seq, last_value=6}\n      last_value: postgres=6, cedar=14\n  ~ [last_value] in {schemaname=public, sequencename=shipping_details_shipping_id_seq, last_value=10}\n      last_value: postgres=10, cedar=9\n",
   "reduction" : {
-    "status" : "REDUCED",
+    "status" : "NOT_REPRODUCED",
     "originalStatements" : 49,
-    "reproducerStatements" : 12,
+    "reproducerStatements" : null,
     "originalLength" : 13670,
-    "reproducerLength" : 6722,
-    "oracleRuns" : 1114,
-    "verified" : true,
-    "log" : [ "b. cut after bug statement: 49 -> 29 statements", "c. round 1: 29 -> 12 statements", "d. statement 1: columns and constraints of CREATE TABLE 5 -> 3", "d. statement 1: clauses of column category_name 2 -> 0", "d. statement 2: columns and constraints of CREATE TABLE 11 -> 9", "d. statement 2: clauses of column last_name 1 -> 0", "d. statement 2: clauses of column first_name 1 -> 0", "d. statement 2: clauses of column email 2 -> 0", "d. statement 2: clauses of column is_active 1 -> 0", "d. statement 2: clauses of column loyalty_points 2 -> 0", "d. statement 3: columns and constraints of CREATE TABLE 11 -> 10", "d. statement 3: clauses of column category_id 1 -> 0", "d. statement 3: clauses of column product_name 1 -> 0", "d. statement 3: clauses of column sku 2 -> 0", "d. statement 3: clauses of column price 2 -> 1", "d. statement 3: clauses of column compare_at_price 1 -> 0", "d. statement 3: clauses of column price 1 -> 0", "d. statement 3: clauses of column quantity_in_stock 3 -> 1", "d. statement 3: clauses of column is_featured 1 -> 0", "d. statement 3: clauses of column quantity_in_stock 1 -> 0", "d. statement 3: clauses of column weight_kg 1 -> 0", "d. statement 4: clauses of column customer_id 1 -> 0", "d. statement 4: clauses of column order_date 1 -> 0", "d. statement 4: clauses of column status 3 -> 0", "d. statement 4: clauses of column total_amount 3 -> 0", "d. statement 4: clauses of column tax_amount 2 -> 0", "d. statement 4: clauses of column shipping_fee 2 -> 0", "d. statement 4: clauses of column shipping_address 1 -> 0", "d. statement 4: clauses of column billing_address 1 -> 0", "d. statement 5: columns and constraints of CREATE TABLE 7 -> 6", "d. statement 5: clauses of column product_id 1 -> 0", "d. statement 5: clauses of column order_id 1 -> 0", "d. statement 5: clauses of column quantity 2 -> 1", "d. statement 5: clauses of column unit_price 2 -> 0", "d. statement 5: clauses of column discount_amount 2 -> 0", "d. statement 5: clauses of column quantity 1 -> 0", "d. statement 5: clauses of column total_price 2 -> 0", "d. statement 6: columns and constraints of CREATE TABLE 9 -> 8", "d. statement 6: clauses of column review_id 1 -> 0", "d. statement 6: clauses of column customer_id 1 -> 0", "d. statement 6: clauses of column product_id 1 -> 0", "d. statement 6: clauses of column rating 2 -> 0", "d. statement 6: clauses of column is_verified_purchase 1 -> 0", "d. statement 6: clauses of column helpful_votes 2 -> 1", "d. round 1: 8349 -> 6787 characters", "c. round 2: 12 -> 12 statements", "d. statement 1: clauses of column category_id 1 -> 0", "d. statement 3: clauses of column product_id 1 -> 0", "d. statement 6: clauses of column helpful_votes 1 -> 0", "d. round 2: 6787 -> 6736 characters", "c. round 3: 12 -> 12 statements", "d. statement 2: clauses of column customer_id 1 -> 0", "d. statement 4: clauses of column order_id 1 -> 0", "d. round 3: 6736 -> 6712 characters", "c. round 4: 12 -> 12 statements", "d. round 4: 6712 -> 6712 characters", "Verified reproducer with 12 statements" ],
+    "reproducerLength" : null,
+    "oracleRuns" : 2,
+    "verified" : false,
+    "log" : [ "Original does not reproduce the signature: postgres ok, cedar failed at statement 36 [0A000] \"?\" requires an enterprise license to be executed. See: https://cedardb.com/docs/licensing/, signatures []" ],
     "hardResets" : {
       "postgres" : 0,
-      "cedar" : 1
+      "cedar" : 0
     },
     "restarts" : {
       "postgres" : 0,
-      "cedar" : 1
+      "cedar" : 0
     },
-    "freshCheck" : "reproduced",
-    "seconds" : 6907,
-    "reducedAt" : "2026-12-03T19:14:48.579550Z"
+    "seconds" : 43,
+    "reducedAt" : "2026-12-07T10:12:03.856673Z"
   }
 }

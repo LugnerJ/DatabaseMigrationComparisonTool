@@ -9,10 +9,10 @@
     "messagePattern" : "invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER"
   },
   "firstMigration" : "V20260918_170108__.sql",
-  "firstSeen" : "2026-12-03T16:13:20.608210Z",
-  "lastSeen" : "2026-12-03T16:13:20.608210Z",
-  "hitCount" : 1,
-  "migrations" : [ "V20260918_170108__.sql" ],
+  "firstSeen" : "2026-12-03T22:38:29.960116Z",
+  "lastSeen" : "2026-12-03T23:03:03.467887Z",
+  "hitCount" : 2,
+  "migrations" : [ "V20260918_170108__.sql", "V20260918_194213__.sql" ],
   "details" : "Statement 75 of 79 failed [0LP01]: ERROR: invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER\n  Detail: at: GRANT ALL PRIVILEGES *error*  ON customers_id_seq, addresses_id_seq, categories_id_seq, products_id_seq, inventory_movements_id_seq, orders_id_seq, order_items_id_seq, payments_id_seq, shipment_tracking_id_seq, audit_events_id_seq TO app_owner\nGRANT ALL PRIVILEGES ON customers_id_seq, addresses_id_seq, categories_id_seq, products_id_seq, inventory_movements_id_seq, orders_id_seq, order_items_id_seq, payments_id_seq, shipment_tracking_id_seq, audit_events_id_seq TO app_owner",
   "reduction" : {
     "status" : "REDUCED",
@@ -24,15 +24,58 @@
     "verified" : true,
     "log" : [ "b. cut after bug statement: 79 -> 75 statements", "c. round 1: 75 -> 12 statements", "d. round 1: 1624 -> 1624 characters", "c. round 2: 12 -> 12 statements", "d. round 2: 1624 -> 1624 characters", "Verified reproducer with 12 statements" ],
     "hardResets" : {
-      "postgres" : 0,
-      "cedar" : 5
+      "cedar" : 5,
+      "postgres" : 0
     },
     "restarts" : {
-      "postgres" : 0,
-      "cedar" : 0
+      "cedar" : 0,
+      "postgres" : 0
     },
     "freshCheck" : "reproduced",
-    "seconds" : 2612,
-    "reducedAt" : "2026-12-03T16:56:55.466218Z"
+    "seconds" : 2643,
+    "reducedAt" : "2026-12-03T23:22:34.864225Z"
+  },
+  "refinement" : {
+    "status" : "REDUCED",
+    "originalStatements" : 12,
+    "reproducerStatements" : 3,
+    "originalLength" : 1634,
+    "reproducerLength" : 53,
+    "oracleRuns" : 35,
+    "verified" : true,
+    "llm" : {
+      "calls" : 20,
+      "accepted" : 3,
+      "stopReason" : "used all 20 calls"
+    },
+    "log" : [ "b. cut after bug statement: 12 -> 12 statements", "c. round 1: 12 -> 12 statements", "d. round 1: 1624 -> 1624 characters", "c. round 1: 3 -> 3 statements", "d. round 1: 79 -> 79 characters", "e. call 1: new smallest reproducer, 12 -> 3 statements, 1624 -> 79 characters", "c. round 1: 3 -> 3 statements", "d. round 1: 63 -> 63 characters", "e. call 2: new smallest reproducer, 3 -> 3 statements, 79 -> 63 characters", "e. call 3: rejected, not smaller (72 characters vs. 63)", "c. round 1: 3 -> 3 statements", "d. round 1: 52 -> 52 characters", "e. call 4: new smallest reproducer, 3 -> 3 statements, 63 -> 52 characters", "e. call 5: rejected, not smaller (52 characters vs. 52)", "e. call 6: rejected, not smaller (52 characters vs. 52)", "e. call 7: rejected, not smaller (52 characters vs. 52)", "e. call 8: rejected, not smaller (52 characters vs. 52)", "e. call 9: rejected, not smaller (52 characters vs. 52)", "e. call 10: rejected, not smaller (61 characters vs. 52)", "e. call 11: rejected, not smaller (52 characters vs. 52)", "e. call 12: rejected, not smaller (52 characters vs. 52)", "e. call 13: rejected, not smaller (52 characters vs. 52)", "e. call 14: rejected, not smaller (61 characters vs. 52)", "e. call 15: rejected, not smaller (52 characters vs. 52)", "e. call 16: rejected, not smaller (52 characters vs. 52)", "e. call 17: rejected, not smaller (52 characters vs. 52)", "e. call 18: rejected, not smaller (61 characters vs. 52)", "e. call 19: rejected, not smaller (52 characters vs. 52)", "e. call 20: rejected, not smaller (52 characters vs. 52)", "e. stopped: used all 20 calls, smallest reproducer has 3 statements, 52 characters", "Verified reproducer with 3 statements" ],
+    "hardResets" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "restarts" : {
+      "cedar" : 0,
+      "postgres" : 0
+    },
+    "freshCheck" : "reproduced",
+    "outcome" : "IMPROVED",
+    "seconds" : 1238,
+    "refinedAt" : "2026-12-07T10:38:58.753940Z"
+  },
+  "triage" : {
+    "verdict" : "BUG",
+    "source" : "llm",
+    "reason" : "PostgreSQL 16 accepts GRANT ALL on a sequence and expands it to USAGE, SELECT, UPDATE. CedarDB supports sequences, so this is not an unimplemented feature, but it expands ALL with the table privilege list and rejects the statement.",
+    "title" : "GRANT ALL ON SEQUENCE fails with table privilege list instead of USAGE, SELECT, UPDATE",
+    "summary" : "On a sequence, GRANT ALL is rejected with 'invalid privilege type INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER', which are table-only privileges. PostgreSQL 16 accepts it and grants USAGE, SELECT, UPDATE, the sequence-valid set. The ALL expansion should depend on the object type.",
+    "triagedAt" : "2026-12-07T17:48:49.286974Z"
+  },
+  "issue" : {
+    "status" : "LINKED",
+    "repository" : "LugnerJ/DatabaseMigrationComparisonTool",
+    "number" : 2,
+    "url" : "https://github.com/LugnerJ/DatabaseMigrationComparisonTool/issues/2",
+    "title" : "GRANT ALL ON SEQUENCE fails with table privilege list instead of USAGE, SELECT, UPDATE",
+    "updatedAt" : "2026-12-07T17:49:13.843495Z"
   }
 }

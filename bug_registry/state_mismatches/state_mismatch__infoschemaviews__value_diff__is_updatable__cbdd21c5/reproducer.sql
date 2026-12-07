@@ -1,19 +1,8 @@
 -- Reproducer for state_mismatch__infoschemaviews__value_diff__is_updatable__cbdd21c5
 -- Signature: STATE_MISMATCH|infoSchemaViews|VALUE_DIFF|is_updatable
--- Reduced from V20260625_120248__.sql: 11 -> 4 statements, 127 oracle runs
+-- Reduced from V20260625_120248__.sql: 11 -> 4 statements mechanically, then refined with LLM to 2 statements, 34 oracle runs, 20 LLM calls (3 accepted)
 -- Postgres runs every statement cleanly
 
-CREATE SCHEMA app;
+CREATE TABLE t(c INT);
 
-CREATE TYPE app.task_status AS ENUM ('todo','in_progress','done');
-
-CREATE TABLE app.tasks (
-    id BIGSERIAL,
-    project_id INTEGER,
-    assigned_to INTEGER,
-    title VARCHAR(200),
-    status app.task_status,
-    due_date DATE
-);
-
-CREATE VIEW app.active_tasks AS SELECT id, project_id, title, status, due_date, assigned_to FROM app.tasks WHERE status <> 'done';
+CREATE VIEW active_tasks AS SELECT*FROM t;

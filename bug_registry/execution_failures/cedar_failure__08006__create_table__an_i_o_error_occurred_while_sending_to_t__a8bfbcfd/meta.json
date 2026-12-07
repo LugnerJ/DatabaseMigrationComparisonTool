@@ -24,14 +24,14 @@
     "verified" : false,
     "log" : [ "Original does not reproduce the signature: postgres ok, cedar ok, signatures [STATE_MISMATCH|infoSchemaColumns|VALUE_DIFF|is_updatable, STATE_MISMATCH|infoSchemaViews|VALUE_DIFF|is_insertable_into, STATE_MISMATCH|infoSchemaViews|VALUE_DIFF|is_updatable, STATE_MISMATCH|infoSchema|VALUE_DIFF|is_insertable_into]" ],
     "hardResets" : {
-      "cedar" : 0,
-      "postgres" : 0
+      "postgres" : 0,
+      "cedar" : 0
     },
     "restarts" : {
-      "cedar" : 0,
-      "postgres" : 0
+      "postgres" : 0,
+      "cedar" : 0
     },
-    "seconds" : 13,
-    "reducedAt" : "2026-12-02T22:30:05.542718Z"
+    "seconds" : 95,
+    "reducedAt" : "2026-12-07T10:13:45.107313Z"
   }
 }
