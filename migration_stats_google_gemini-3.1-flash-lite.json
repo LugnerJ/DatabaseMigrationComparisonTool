@@ -1,10 +1,10 @@
 {
-  "totalRuns" : 6345,
-  "successfulRuns" : 6322,
-  "failedRuns" : 23,
-  "totalAttemptsForSuccess" : 6601,
-  "firstTrySuccesses" : 6068,
-  "secondTrySuccesses" : 229,
-  "thirdTrySuccesses" : 25,
-  "averageAttemptsForSuccess" : 1.0441316039228092
+  "totalRuns" : 300,
+  "successfulRuns" : 300,
+  "failedRuns" : 0,
+  "totalAttemptsForSuccess" : 322,
+  "firstTrySuccesses" : 279,
+  "secondTrySuccesses" : 20,
+  "thirdTrySuccesses" : 1,
+  "averageAttemptsForSuccess" : 1.0733333333333333
 }
