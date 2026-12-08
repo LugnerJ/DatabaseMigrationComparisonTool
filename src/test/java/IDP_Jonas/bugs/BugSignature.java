@@ -57,7 +57,15 @@ public record BugSignature(Kind kind,
         /** After the real run: the same migration once more, every statement in autocommit mode. */
         SECOND_RUN("SECOND RUN: ", "secondRun:",
                 "The script runs twice in a row in autocommit mode on a fresh database; the difference shows up in "
-                        + "the second run.");
+                        + "the second run."),
+        /**
+         * After the real run: CedarDB is shut down cleanly and started again with its data. Afterwards its state must
+         * be exactly as before the restart, as in PostgreSQL. Compared on Cedar alone.
+         */
+        RESTART("AFTER RESTART: ", "restart:",
+                "The script runs in autocommit mode on a fresh database, then CedarDB is shut down cleanly and "
+                        + "started again (`docker stop` + `docker start`); afterwards the database must be exactly as "
+                        + "before the restart.");
 
         private final String statementPrefix;
         private final String tablePrefix;

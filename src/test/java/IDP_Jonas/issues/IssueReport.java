@@ -89,6 +89,7 @@ public record IssueReport(String title, String body) {
             case MIGRATION -> title;
             case ROLLBACK -> title + " [inside a rolled back transaction]";
             case SECOND_RUN -> title + " [when the script runs a second time]";
+            case RESTART -> title + " [after CedarDB restarts]";
         };
     }
 
@@ -97,7 +98,11 @@ public record IssueReport(String title, String body) {
         if (triage != null && triage.summary() != null) {
             body.append(triage.summary().strip()).append("\n\n");
         }
-        body.append(switch (evidence.kind()) {
+        boolean restart = BugSignature.Phase.of(evidence.canonical()) == BugSignature.Phase.RESTART;
+        body.append(restart && evidence.kind() == BugSignature.Kind.STATE_MISMATCH
+                ? "Both PostgreSQL 16 and CedarDB run this script successfully, but after a clean restart of CedarDB "
+                        + "its state is no longer the same as before the restart (PostgreSQL keeps everything)."
+                : switch (evidence.kind()) {
             case CEDAR_FAILURE -> "CedarDB fails on this script, PostgreSQL 16 runs every statement successfully.";
             case POSTGRES_ONLY_FAILURE -> "PostgreSQL 16 rejects the last statement of this script, CedarDB accepts it.";
             case STATE_MISMATCH -> "Both PostgreSQL 16 and CedarDB run this script successfully, but the system "
@@ -114,6 +119,9 @@ public record IssueReport(String title, String body) {
                     .append(fence("sql", "BEGIN;\n" + evidence.reproducerSql() + "ROLLBACK;\n"));
             case SECOND_RUN -> body.append("Run this script twice in a row (autocommit), the difference shows up in "
                     + "the second run:\n\n").append(fence("sql", evidence.reproducerSql()));
+            case RESTART -> body.append("Run this script (autocommit), then restart CedarDB (`docker stop` + "
+                    + "`docker start`, a clean shutdown) and compare the state before and after the restart:\n\n")
+                    .append(fence("sql", evidence.reproducerSql()));
         }
         body.append('\n');
 
@@ -130,7 +138,9 @@ public record IssueReport(String title, String body) {
                     .append("\nPostgreSQL 16: all ").append(evidence.statements().size())
                     .append(evidence.statements().size() == 1 ? " statement succeeds.\n\n" : " statements succeed.\n\n");
             case STATE_MISMATCH -> body.append(related.isEmpty() ? "## Catalog difference\n\n" : "## Catalog differences\n\n")
-                    .append("`postgres` is the expected value, `cedar` the actual one.\n\n")
+                    .append(restart ? "Both values are CedarDB's: `postgres` is the value before the restart, "
+                            + "`cedar` the one after it.\n\n"
+                            : "`postgres` is the expected value, `cedar` the actual one.\n\n")
                     .append(fence("", evidence.diff())).append('\n');
         }
 

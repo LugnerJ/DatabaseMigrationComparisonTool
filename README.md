@@ -1,6 +1,6 @@
 # IDP-Jonas
 
-IDP-Jonas is a Spring Boot/Maven test harness for evaluating PostgreSQL migrations against CedarDB. It can generate migration SQL with an OpenRouter-hosted language model, validate the SQL on PostgreSQL 16, and compare the resulting database state in PostgreSQL and CedarDB.
+IDP-Jonas is a Spring Boot/Maven test harness for evaluating PostgreSQL migrations against CedarDB. It can generate migration SQL with a language model (by default through the local Claude Code CLI, alternatively through OpenRouter), validate the SQL on PostgreSQL 16, and compare the resulting database state in PostgreSQL and CedarDB.
 
 The project has two related workflows:
 
@@ -13,7 +13,7 @@ The project has two related workflows:
 
 `MigrationSqlGenerationService`:
 
-- sends a migration request to the configured OpenRouter chat-completions endpoint;
+- sends a migration request to the configured `LlmClient`: `llm.provider: claude-code` (default) runs the locally installed `claude` CLI with the model `claude-code.model`, `llm.provider: openrouter` calls the OpenRouter chat-completions endpoint with `openrouter.model`;
 - requests complex PostgreSQL 16 SQL containing tables, users, permissions, and long expressions;
 - executes the SQL in a temporary `postgres:16-alpine` Testcontainers database;
 - retries invalid SQL up to three times, asking the model to correct the PostgreSQL error;
@@ -31,11 +31,12 @@ The application runner calls the generator `migration.generation-runs` times (30
 
 For each migration, the test captures selected PostgreSQL system-catalog and `information_schema` results, the rows of the user tables and the results of some probes (see below) before and after execution. It calculates the delta for each query and asserts that CedarDB produces the same delta as PostgreSQL.
 
-Each migration runs in three phases, each compared on its own (`Detection`):
+Each migration runs in up to four phases, each compared on its own (`Detection`):
 
 1. **Rollback** (`-Dcompare.rollback=false` turns it off): the whole migration inside `BEGIN ... ROLLBACK`. Afterwards both databases must be exactly as before, and Cedar must accept every statement inside the transaction that PostgreSQL accepts. Migration tools like Flyway and Liquibase run each migration in a transaction. Migrations with their own transaction control (`BEGIN`, `COMMIT`, `SAVEPOINT`, ...) or with statements that can't run in a transaction block (`CREATE/DROP DATABASE`, `VACUUM`, `... CONCURRENTLY`, `CALL`, `DO`, ...) skip this phase; if PostgreSQL still refuses a statement in a transaction (SQLSTATE 25001), only the state is compared. If Cedar is not back in its old state, the other phases don't run, they would start on a dirty database.
 2. **Migration**: every statement in autocommit mode, as `psql` does.
-3. **Second run** (`-Dcompare.secondRun=false` turns it off): if the first run showed no difference, the same migration once more. Both must fail at the same statement (e.g. `already exists`) or both succeed (e.g. with `IF NOT EXISTS`) and change the state in the same way.
+3. **Restart** (`-Dcompare.restart=false` turns it off): if the migration showed no difference, Cedar is shut down cleanly (`docker stop`, SIGTERM) and started again with its data. Its whole state (catalog, table data, probes) must then be exactly as before the restart, as it is in PostgreSQL, so this phase compares Cedar with itself; the full state is compared, not a delta, so lost rows and objects show up as `MISSING_ROWS`. A Cedar that doesn't stop within 60 seconds or stops with an exit code other than 0 is a crash `no clean shutdown`, one that doesn't come back a crash as well. Docker gives the restarted container a new host port; the connections are pointed at it. If the state changed, the second run is skipped.
+4. **Second run** (`-Dcompare.secondRun=false` turns it off): if the first run showed no difference, the same migration once more. Both must fail at the same statement (e.g. `already exists`) or both succeed (e.g. with `IF NOT EXISTS`) and change the state in the same way.
 
 Postgres and Cedar run each phase and each snapshot at the same time.
 
@@ -112,7 +113,7 @@ Every divergence between PostgreSQL and CedarDB is reduced to a `BugSignature` t
 | `POSTGRES_ONLY_FAILURE` (Postgres fails, Cedar succeeds) | same fields, taken from the PostgreSQL error |
 | `STATE_MISMATCH` (both succeed, catalog delta differs) | system table + diff kind (`MISSING_ROWS`, `EXTRA_ROWS`, `VALUE_DIFF`, `QUERY_FAILED`) + for value diffs one differing column, e.g. `pg_attribute / VALUE_DIFF / [attnotnull]`; for `QUERY_FAILED` the database and the normalized error, e.g. `infoSchemaColumns / QUERY_FAILED / [cedar: invalid number format for integer: no digits found in "?"]` |
 
-**Phases.** A divergence in the rollback phase or the second run gets the phase in its signature: the statement type of a failure or crash starts with `IN TRANSACTION: ` or `SECOND RUN: `, the table of a state mismatch with `rollback:` or `secondRun:` (e.g. `CEDAR_FAILURE|XX000|IN TRANSACTION: CREATE INDEX|...`, `rollback:pg_class / EXTRA_ROWS`). The reproducer, the oracle and the issue run the reproducer in that phase; the issue says how (inside `BEGIN ... ROLLBACK`, or twice in a row).
+**Phases.** A divergence in the rollback phase, the restart or the second run gets the phase in its signature: the statement type of a failure or crash starts with `IN TRANSACTION: `, `AFTER RESTART: ` or `SECOND RUN: `, the table of a state mismatch with `rollback:`, `restart:` or `secondRun:` (e.g. `CEDAR_FAILURE|XX000|IN TRANSACTION: CREATE INDEX|...`, `rollback:pg_class / EXTRA_ROWS`, `restart:pg_class / MISSING_ROWS`). The reproducer, the oracle and the issue run the reproducer in that phase; the issue and the triage prompt say how (inside `BEGIN ... ROLLBACK`, with a restart of Cedar afterwards, or twice in a row). The progress line of each migration lists the phases that ran.
 
 **Crashes.** After the migration, and again after the catalog snapshot, both databases must still be alive: the container runs and answers `SELECT 1` within 20 seconds. If Cedar is not, the only signature is a `CEDAR_CRASH`: how it died (`container stopped` or `server does not respond`) + the type of the statement it died at (or `after the migration`). The exit code (with "killed because it ran out of memory" if Docker's OOM killer stopped it) and the last 30 lines of the container log are kept as evidence, without the lines that name the license holder or show the license key. A crash is always triaged as `BUG` without the LLM, and its issue gets the labels `cedar-crash` and `critical`. A Cedar that only closes the connection but stays alive is an ordinary `CEDAR_FAILURE`; a dead PostgreSQL is a problem of the test setup (`ERROR`). Every Cedar container has a memory limit of 2 GB without swap (`-Dcedar.memory=3g` changes it): Cedar sizes its buffers by it, and a Cedar that needs more is killed on its own instead of the shared Docker memory running out and the OOM killer hitting a container of another test. If a database can't even be reached when the migration starts, the result is an `ERROR` that says how it died (e.g. `container stopped, exit code 137, killed because it ran out of memory`). The Cedar connections have a socket timeout of 3 minutes, longer than the statement timeout, so a hanging server ends as `server does not respond` instead of blocking the test.
 
@@ -172,7 +173,7 @@ Many divergences are not bugs but features CedarDB does not implement yet, and C
 1. **Rules** (`KnownLimitations`): SQLSTATE `0A000`, a missing built-in type (unless the reproducer creates it) and the regexes in [`src/test/resources/known_limitations.txt`](src/test/resources/known_limitations.txt), matched against the first line of Cedar's error, give `KNOWN_LIMITATION`. An internal error (`XX...`) that no pattern matches gives `BUG`. Add patterns to the file; keep them strict, because a broad pattern hides real bugs.
 2. **LLM** (`BugTriage`) for everything the rules don't decide, including all state mismatches: it gets the reproducer and the error or catalog diff and answers `BUG`, `KNOWN_LIMITATION` or `UNSURE`, plus an issue title and summary. Provider and model as for the reduction (`llm.provider` in `application.yaml`). Without an LLM (`-DbugRegistry.triageLlm=false`) or with an unparsable answer the verdict is `UNSURE`.
 
-Only `BUG` gets an issue (`UNSURE` too with `-DbugRegistry.issueUnsure=true`). The verdict is stored under `triage` in `meta.json` and reused on later runs (`-DbugRegistry.retriage=true` triages again). To overrule it, set `"triage": {"verdict": "BUG" | "KNOWN_LIMITATION", "source": "manual", "reason": "..."}` in `meta.json`; manual verdicts are never overwritten.
+Only `BUG` gets an issue (`UNSURE` too with `-DbugRegistry.issueUnsure=true`). The verdict is stored under `triage` in `meta.json` and reused on later runs (`-DbugRegistry.retriage=true` triages again). An `UNSURE` whose reason is `LLM call failed: ...` (the LLM could not be asked at all, e.g. a broken CLI or an API outage) is no verdict and is triaged again on the next run. To overrule it, set `"triage": {"verdict": "BUG" | "KNOWN_LIMITATION", "source": "manual", "reason": "..."}` in `meta.json`; manual verdicts are never overwritten.
 
 Before triage, the reproducer runs again on fresh containers. The issue therefore shows the error of the reproducer itself, and a bug the current Cedar image no longer has is not filed (`issue.status = NOT_REPRODUCED`). The issue contains the title, a summary, `reproducer.sql`, Cedar's error with the failing statement (or the catalog diff), the Cedar version and the signature. Every issue is also written as `issue.md` into the bug folder.
 
@@ -205,7 +206,7 @@ The names in brackets are `delta`, `reduce`, `refine` and `issue`; the delta out
 - Java 25
 - Docker or another Docker-compatible container runtime
 - Maven (or the included Maven Wrapper)
-- Network access to the configured OpenRouter endpoint for generation and an Openrouter API key
+- For generation, triage and LLM reduction: either the Claude Code CLI (`claude`), installed and logged in (default `llm.provider: claude-code`), or an OpenRouter API key and network access to OpenRouter (`llm.provider: openrouter`)
 - A CedarDB license key in `MY_LICENSE_KEY`
 
 Docker must be running before using Testcontainers or the CedarDB service.
@@ -218,10 +219,15 @@ Important settings include:
 
 | Setting | Current purpose |
 | --- | --- |
-| `openrouter.api-key` | OpenRouter bearer token used by migration generation. |
+| `llm.provider` | `claude-code` (default, local `claude` CLI) or `openrouter`; used for generation, triage, duplicate check and LLM reduction. |
+| `claude-code.executable`, `claude-code.model`, `claude-code.timeout` | CLI to call, model (currently `claude-haiku-5-5`) and timeout per call for `claude-code`. |
+| `openrouter.api-key` | OpenRouter bearer token (also from `OPENROUTER_API_KEY` for the reduction). |
 | `openrouter.url` | OpenRouter chat-completions URL. |
-| `openrouter.model` | Model used for generation. |
+| `openrouter.model` | Model used with `openrouter`. |
+| `github.repo`, `github.labels` | Repository and base labels of the bug issues; the token comes from `GITHUB_TOKEN`. |
 | `migration.output-dir` | Destination for generated migrations; currently `src/test/resources/migrations`. |
+| `migration.generation-runs` | Number of generations per application start (300). |
+| `migration.concurrency` | Generations running at the same time (8); 1 runs them one after another. |
 | `MY_LICENSE_KEY` | License passed to CedarDB during tests. |
 | `CEDAR_PASSWORD` | Optional CedarDB password override used by tests. |
 
@@ -242,7 +248,7 @@ If CedarDB uses a different password, also export:
 export CEDAR_PASSWORD='your-cedardb-password'
 ```
 
-Configure the OpenRouter API key and model in `src/main/resources/application.yaml` or through equivalent Spring configuration.
+Choose the LLM in `src/main/resources/application.yaml`: with the default `llm.provider: claude-code` the `claude` CLI must be installed and logged in; for `llm.provider: openrouter` configure the OpenRouter API key and model there or through equivalent Spring configuration.
 
 ### 2. Build and run the tests
 
@@ -266,24 +272,27 @@ Start the Spring Boot application:
 ./mvnw spring-boot:run
 ```
 
-The `AppRunner` invokes generation 300 times. Successful files are written to `src/test/resources/migrations` (untested until the compatibility test ran them); statistics are written to the repository root. Stop the application after the batch completes.
+The `AppRunner` invokes generation 300 times. Successful files are written to `src/test/resources/migrations` (untested until the compatibility test ran them); statistics are written to the repository root. The application has no web server and exits on its own after the last run.
 
-To change the model or generation behavior, update `openrouter.model` and the prompts/constants in `MigrationSqlGenerationService`.
+To change the model or generation behavior, update `llm.provider` and `claude-code.model` or `openrouter.model`, and the prompts/constants in `MigrationSqlGenerationService`.
 
 ## Project layout
 
 ```text
 .
 ├── pom.xml                              Maven build and dependencies
-├── docker-compose.yml                   Local PostgreSQL 16 service
+├── docker-compose.yml                   Local PostgreSQL 16 service on port 5433
 ├── schema.sql                           PostgreSQL dump placeholder/reference
 ├── src/main/java/IDP_Jonas/
 │   ├── IdpJonasApplication.java         Spring Boot entry point
 │   ├── AppRunner.java                   300-run startup batch
 │   ├── config/AppConfig.java            RestTemplate bean
+│   ├── execution/                       MigrationExecutor, SqlScriptSplitter: runs a script statement by statement
+│   ├── llm/                             LlmClient with ClaudeCodeLlmClient and OpenRouterLlmClient
 │   ├── model/OpenRouterDto.java         OpenRouter request/response records
 │   └── service/
-│       └── MigrationSqlGenerationService.java
+│       ├── MigrationSqlGenerationService.java
+│       └── ConcurrentMigrationGenerator.java   parallel generation runs
 ├── src/main/resources/application.yaml  Runtime configuration
 ├── results/outcomes.json                Outcome of the last run per migration
 ├── bug_registry/                        One folder per bug: reproducer, triage, issue
@@ -291,6 +300,9 @@ To change the model or generation behavior, update `openrouter.model` and the pr
     ├── java/IDP_Jonas/
     │   ├── MigrationCompatibilityTest.java       Cross-database integration tests
     │   ├── SystemCatalogQuery.java      Comparable state queries
+    │   ├── DatabaseConnections.java     Connection pools per container (snapshots, migration runs)
+    │   ├── Progress.java                Progress lines and heartbeat
+    │   ├── state/                       Snapshots and diffs: DatabaseState, DataSnapshot, StateDiff, ExpressionNormalizer
     │   ├── bugs/                        Signatures, registry, known limitations, triage
     │   ├── issues/                      GitHub issue text and client
     │   ├── reduce/                      Reproducer reduction

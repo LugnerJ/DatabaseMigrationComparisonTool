@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 /**
  * Outcome of running one migration on Postgres and Cedar, with the bug signatures of every divergence.
  * <p>
- * The migration runs in up to three phases ({@link BugSignature.Phase}), each compared on its own:
+ * The migration runs in up to four phases ({@link BugSignature.Phase}), each compared on its own:
  * <ol>
  *     <li>{@link BugSignature.Phase#ROLLBACK}: the whole migration inside {@code BEGIN ... ROLLBACK}; afterwards
  *     both databases must be exactly as before. Skipped for migrations with their own transaction control or with
@@ -30,6 +30,10 @@ import java.util.regex.Pattern;
  *     <li>{@link BugSignature.Phase#SECOND_RUN}: the same migration once more, if the first run succeeded on both
  *     without any difference. Both must fail at the same statement (e.g. "already exists") or both succeed (e.g.
  *     with {@code IF NOT EXISTS}), and change the state in the same way.</li>
+ *     <li>{@link BugSignature.Phase#RESTART}: if the migration succeeded on both without any difference, Cedar is
+ *     shut down cleanly and started again with its data. Its whole state (catalog, table data, probes) must then be
+ *     exactly as before the restart, as it is in PostgreSQL; so this is compared on Cedar alone. Runs before the
+ *     second run; if the state changed, the second run is skipped, it would start on a different database.</li>
  * </ol>
  * Postgres and Cedar run each phase and each snapshot at the same time.
  *
@@ -44,21 +48,24 @@ import java.util.regex.Pattern;
  * @param cedarInTransaction    null if the rollback phase did not run
  * @param postgresSecondRun     null if the second run did not happen
  * @param cedarSecondRun        null if the second run did not happen
+ * @param restarted             true if Cedar was restarted (the restart phase ran)
  */
 public record Detection(MigrationResult postgres, MigrationResult cedar, StateDiff diff, List<BugSignature> signatures,
                         Crash cedarCrash,
                         MigrationResult postgresInTransaction, MigrationResult cedarInTransaction,
-                        MigrationResult postgresSecondRun, MigrationResult cedarSecondRun) {
+                        MigrationResult postgresSecondRun, MigrationResult cedarSecondRun, boolean restarted) {
 
     public Detection(MigrationResult postgres, MigrationResult cedar, StateDiff diff, List<BugSignature> signatures,
                      Crash cedarCrash) {
-        this(postgres, cedar, diff, signatures, cedarCrash, null, null, null, null);
+        this(postgres, cedar, diff, signatures, cedarCrash, null, null, null, null, false);
     }
 
     /** Check the migration inside a rolled back transaction first; {@code -Dcompare.rollback=false} turns it off. */
     public static final boolean ROLLBACK_PHASE = !"false".equalsIgnoreCase(System.getProperty("compare.rollback"));
     /** Run the migration a second time; {@code -Dcompare.secondRun=false} turns it off. */
     public static final boolean SECOND_RUN_PHASE = !"false".equalsIgnoreCase(System.getProperty("compare.secondRun"));
+    /** Restart Cedar after the migration and compare its state; {@code -Dcompare.restart=false} turns it off. */
+    public static final boolean RESTART_PHASE = !"false".equalsIgnoreCase(System.getProperty("compare.restart"));
 
     /**
      * Transaction control in the script itself, and statements PostgreSQL refuses inside a transaction block. A
@@ -85,6 +92,19 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
     public record Crash(String kind, String detail) {
         public static final String CONTAINER_STOPPED = "container stopped";
         public static final String NOT_RESPONDING = "server does not respond";
+        /** A restart: the server did not stop on its own within the timeout, or stopped with an error. */
+        public static final String NO_CLEAN_SHUTDOWN = "no clean shutdown";
+    }
+
+    /** Shuts a database down cleanly and starts it again with its data. */
+    @FunctionalInterface
+    public interface Restart {
+        /**
+         * Returns once the database answers again; connections opened before may be broken and are replaced.
+         *
+         * @return null if it is back, otherwise how it failed (didn't shut down cleanly, didn't come back)
+         */
+        Crash restart();
     }
 
     /** Checks whether a database is still alive. */
@@ -100,17 +120,23 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
      * @param template          for the catalog snapshots
      * @param executor          runs the migration in autocommit mode
      * @param rollbackExecutor  runs the migration inside {@code BEGIN ... ROLLBACK}; null skips the rollback phase
+     * @param restart           restarts the database; null skips the restart phase (only Cedar's is used)
      */
     public record Database(NamedParameterJdbcTemplate template, MigrationExecutor executor, Liveness liveness,
-                           MigrationExecutor rollbackExecutor) {
+                           MigrationExecutor rollbackExecutor, Restart restart) {
+
+        public Database(NamedParameterJdbcTemplate template, MigrationExecutor executor, Liveness liveness,
+                        MigrationExecutor rollbackExecutor) {
+            this(template, executor, liveness, rollbackExecutor, null);
+        }
 
         public Database(NamedParameterJdbcTemplate template, MigrationExecutor executor, Liveness liveness) {
-            this(template, executor, liveness, null);
+            this(template, executor, liveness, null, null);
         }
 
         /** Without a liveness check, e.g. for unit tests. */
         public Database(NamedParameterJdbcTemplate template, MigrationExecutor executor) {
-            this(template, executor, Liveness.ALWAYS, null);
+            this(template, executor, Liveness.ALWAYS, null, null);
         }
     }
 
@@ -124,6 +150,8 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
             case MIGRATION -> postgres;
             case ROLLBACK -> postgresInTransaction;
             case SECOND_RUN -> postgresSecondRun;
+            // the restart runs no statement, the migration before it is the run that led to it
+            case RESTART -> postgres;
         };
     }
 
@@ -133,6 +161,7 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
             case MIGRATION -> cedar;
             case ROLLBACK -> cedarInTransaction;
             case SECOND_RUN -> cedarSecondRun;
+            case RESTART -> cedar;
         };
     }
 
@@ -202,7 +231,7 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
             if (!rollbackDiff.isEmpty()) {
                 // not back in the old state: the real run would start on a dirty database
                 return new Detection(results.postgres(), results.cedar(), diff, List.copyOf(signatures), null,
-                        results.postgres(), results.cedar(), null, null);
+                        results.postgres(), results.cedar(), null, null, false);
             }
             // the state after the rollback is the state before the real run (e.g. a sequence keeps its new value)
             postgresBefore = after.postgres();
@@ -240,7 +269,33 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
         signatures.addAll(migrationSignatures);
         diff = diff.plus(migrationDiff);
 
-        // 3. the same migration once more
+        // 3. restart Cedar: its state must survive a clean shutdown, as it does in PostgreSQL
+        boolean restarted = false;
+        if (RESTART_PHASE && cedar.restart() != null && afterMigration != null && migrationSignatures.isEmpty()) {
+            restarted = true;
+            crash = cedar.restart().restart();
+            if (crash == null) {
+                DatabaseState cedarAfterRestart = new DatabaseState(cedar.template());
+                crash = cedar.liveness().check();
+                if (crash == null) {
+                    // the whole state, not a delta: a delta only has the rows that are new, a lost row would be missing
+                    StateDiff restartDiff = cedarAfterRestart.diff(afterMigration.cedar());
+                    if (!restartDiff.isEmpty()) {
+                        signatures.addAll(inPhase(BugSignature.Phase.RESTART, BugSignature.fromDiff(restartDiff)));
+                        diff = diff.plus(restartDiff.withTablePrefix(BugSignature.Phase.RESTART.tablePrefix()));
+                        // the second run would start on another state than Postgres'
+                        return new Detection(postgresResult, cedarResult, diff, List.copyOf(signatures), null,
+                                postgresInTransaction, cedarInTransaction, null, null, true);
+                    }
+                }
+            }
+            if (crash != null) {
+                return crashed(BugSignature.Phase.RESTART, postgresResult, cedarResult, crash,
+                        postgresInTransaction, cedarInTransaction);
+            }
+        }
+
+        // 4. the same migration once more
         MigrationResult postgresSecondRun = null;
         MigrationResult cedarSecondRun = null;
         if (SECOND_RUN_PHASE && afterMigration != null && migrationSignatures.isEmpty()) {
@@ -274,7 +329,7 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
             signatures.addAll(inPhase(BugSignature.Phase.SECOND_RUN, secondSignatures));
         }
         return new Detection(postgresResult, cedarResult, diff, List.copyOf(signatures), null,
-                postgresInTransaction, cedarInTransaction, postgresSecondRun, cedarSecondRun);
+                postgresInTransaction, cedarInTransaction, postgresSecondRun, cedarSecondRun, restarted);
     }
 
     /**
@@ -351,7 +406,8 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
         return new Detection(postgresResult, cedarResult, StateDiff.EMPTY, List.of(signature), crash,
                 postgresInTransaction, cedarInTransaction,
                 phase == BugSignature.Phase.SECOND_RUN ? postgresResult : null,
-                phase == BugSignature.Phase.SECOND_RUN ? cedarResult : null);
+                phase == BugSignature.Phase.SECOND_RUN ? cedarResult : null,
+                phase == BugSignature.Phase.RESTART);
     }
 
     private static void requireAlive(Database postgres) {
@@ -369,6 +425,9 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
             phases.add(BugSignature.Phase.ROLLBACK.name().toLowerCase(Locale.ROOT));
         }
         phases.add(BugSignature.Phase.MIGRATION.name().toLowerCase(Locale.ROOT));
+        if (restarted) {
+            phases.add(BugSignature.Phase.RESTART.name().toLowerCase(Locale.ROOT));
+        }
         if (cedarSecondRun != null) {
             phases.add(BugSignature.Phase.SECOND_RUN.name().toLowerCase(Locale.ROOT));
         }

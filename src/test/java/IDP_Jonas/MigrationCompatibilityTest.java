@@ -36,6 +36,10 @@ import org.springframework.boot.convert.DurationStyle;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DelegatingDataSource;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import com.github.dockerjava.api.exception.NotModifiedException;
+import com.github.dockerjava.api.model.ExposedPort;
+import com.github.dockerjava.api.model.Ports;
+import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -74,6 +78,13 @@ class MigrationCompatibilityTest {
     private static final int LIVENESS_TIMEOUT_SECONDS = 20;
     /** Lines of the container log that go into the evidence of a crash. */
     private static final int CRASH_LOG_LINES = 30;
+    /**
+     * Restart phase: how long Cedar may take to shut down after SIGTERM before Docker kills it. Cedar normally stops
+     * within a second; a Cedar that needs longer did not shut down cleanly.
+     */
+    private static final int CEDAR_STOP_TIMEOUT_SECONDS = 60;
+    /** The log line of Cedar's final server, see the wait strategy of {@link #newCedarContainer()}. */
+    private static final Pattern CEDAR_LISTENING = Pattern.compile("Listening on ");
     /**
      * Memory limit of every Cedar container ({@code -Dcedar.memory}, e.g. {@code 2g} or {@code 1536m}). Cedar sizes its
      * buffers by it, and a Cedar that needs more is killed by Docker on its own, instead of the shared memory running
@@ -194,8 +205,75 @@ class MigrationCompatibilityTest {
     }
 
     private static String cedarBaseUrl(GenericContainer<?> cedarContainer) {
-        return "jdbc:postgresql://" + cedarContainer.getHost() + ":" + cedarContainer.getFirstMappedPort()
+        return "jdbc:postgresql://" + cedarContainer.getHost() + ":" + cedarPort(cedarContainer)
                 + "/postgres?user=postgres&password=" + DB_PASSWORD;
+    }
+
+    /**
+     * The host port of Cedar right now. Docker gives the container another random host port when it is started again
+     * (restart phase), while {@link GenericContainer#getFirstMappedPort()} keeps the port of the first start.
+     */
+    private static int cedarPort(GenericContainer<?> cedarContainer) {
+        try {
+            Ports.Binding[] bindings = cedarContainer.getCurrentContainerInfo().getNetworkSettings().getPorts()
+                    .getBindings().get(ExposedPort.tcp(5432));
+            if (bindings != null && bindings.length > 0) {
+                return Integer.parseInt(bindings[0].getHostPortSpec());
+            }
+        } catch (RuntimeException e) {
+            // stopped or removed: no current binding, the port of the start is as good as any
+        }
+        return cedarContainer.getFirstMappedPort();
+    }
+
+    /**
+     * Restart phase: shuts Cedar down cleanly ({@code docker stop}, SIGTERM) and starts the same container again, with
+     * its data (a Docker volume). Waits for the final server as at the first start, then points {@code connections} at
+     * the new port.
+     *
+     * @return null if Cedar is back, otherwise how the restart failed
+     */
+    static Detection.Crash restartCedarServer(GenericContainer<?> container, DatabaseConnections connections) {
+        var docker = DockerClientFactory.instance().client();
+        String id = container.getContainerId();
+        long listeningBefore = countListening(container);
+        try {
+            docker.stopContainerCmd(id).withTimeout(CEDAR_STOP_TIMEOUT_SECONDS).exec();
+        } catch (NotModifiedException e) {
+            return new Detection.Crash(Detection.Crash.CONTAINER_STOPPED, describeStopped(container));
+        }
+        var state = docker.inspectContainerCmd(id).exec().getState();
+        Long exitCode = state.getExitCodeLong();
+        if (exitCode == null || exitCode != 0) {
+            return new Detection.Crash(Detection.Crash.NO_CLEAN_SHUTDOWN, "docker stop (SIGTERM, killed after "
+                    + CEDAR_STOP_TIMEOUT_SECONDS + " s): exit code " + exitCode
+                    + (Boolean.TRUE.equals(state.getOOMKilled()) ? ", killed because it ran out of memory" : "")
+                    + lastLogLines(container));
+        }
+        docker.startContainerCmd(id).exec();
+        long deadline = System.nanoTime() + CEDAR_STARTUP_TIMEOUT.toNanos();
+        while (countListening(container) <= listeningBefore) {
+            if (!container.isRunning()) {
+                return new Detection.Crash(Detection.Crash.CONTAINER_STOPPED, "after the restart: "
+                        + describeStopped(container));
+            }
+            if (System.nanoTime() > deadline) {
+                return new Detection.Crash(Detection.Crash.NOT_RESPONDING, "not listening " + CEDAR_STARTUP_TIMEOUT
+                        .toSeconds() + " s after the restart" + lastLogLines(container));
+            }
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("interrupted while waiting for the restarted Cedar", e);
+            }
+        }
+        connections.retarget(cedarJdbcUrl(container), "postgres", DB_PASSWORD);
+        return checkAlive(container, cedarBaseUrl(container), "postgres", DB_PASSWORD);
+    }
+
+    private static long countListening(GenericContainer<?> container) {
+        return CEDAR_LISTENING.matcher(container.getLogs()).results().count();
     }
 
     private static DatabaseConnections postgresConnections(PostgreSQLContainer<?> container) {
@@ -388,7 +466,8 @@ class MigrationCompatibilityTest {
 
     /** Cedar of this test for {@link Detection#run}, with every phase. */
     private Detection.Database cedarDatabase() {
-        return new Detection.Database(cedarTemplate, cedarExecutor, this::checkCedarAlive, cedarRollbackExecutor);
+        return new Detection.Database(cedarTemplate, cedarExecutor, this::checkCedarAlive, cedarRollbackExecutor,
+                () -> restartCedarServer(slot.cedar, slot.cedarConnections));
     }
 
     /** Hands the containers back for the next test, or stops them. */
@@ -530,6 +609,7 @@ class MigrationCompatibilityTest {
         if (detection.cedarCrashed()) {
             slot.discard = true;
         }
+        progressNotes.add("phases: " + detection.phases());
         // the resetters took their baseline when the containers were started, while the databases were clean
         Resetters resetters = captureBaselineForAutoReduction();
         List<BugRegistry.Registration> registrations = registerBugs(sqlFilePath, sqlQuery, detection);
@@ -1078,14 +1158,16 @@ class MigrationCompatibilityTest {
      */
     private static String describeCrash(Detection detection) {
         MigrationResult cedarResult = detection.cedar();
-        String where = cedarResult.isSuccessful() ? "after every statement succeeded (during the catalog snapshot)"
-                : "at " + cedarResult.errorDescription();
         BugSignature.Phase phase = detection.signatures().isEmpty() ? BugSignature.Phase.MIGRATION
                 : detection.signatures().get(0).phase();
+        String where = phase == BugSignature.Phase.RESTART ? "(every statement had succeeded before)"
+                : cedarResult.isSuccessful() ? "after every statement succeeded (during the catalog snapshot)"
+                : "at " + cedarResult.errorDescription();
         String run = switch (phase) {
             case MIGRATION -> "";
             case ROLLBACK -> " in the run inside BEGIN ... ROLLBACK";
             case SECOND_RUN -> " in the second run";
+            case RESTART -> " when it was restarted after the migration";
         };
         return "CedarDB crashed (" + detection.cedarCrash().kind() + ")" + run + " " + where + "\n"
                 + detection.cedarCrash().detail();
@@ -1228,9 +1310,11 @@ class MigrationCompatibilityTest {
     private ReproducerOracle newOracle(BugRegistry.RegisteredBug bug, DatabaseResetter postgresResetter,
                                        DatabaseResetter cedarResetter) {
         return new ReproducerOracle(bug.kind(), bug.canonical(),
-                reductionDatabase(postgresTemplate, slot.postgresConnections.migrations(), this::checkPostgresAlive),
+                reductionDatabase(postgresTemplate, slot.postgresConnections.migrations(), this::checkPostgresAlive,
+                        null),
                 postgresResetter,
-                reductionDatabase(cedarTemplate, slot.cedarConnections.migrations(), this::checkCedarAlive),
+                reductionDatabase(cedarTemplate, slot.cedarConnections.migrations(), this::checkCedarAlive,
+                        () -> restartCedarServer(slot.cedar, slot.cedarConnections)),
                 cedarResetter);
     }
 
@@ -1252,11 +1336,12 @@ class MigrationCompatibilityTest {
      *                   state (SET ROLE, ...) must not reach the snapshots
      */
     private static Detection.Database reductionDatabase(NamedParameterJdbcTemplate template, DataSource migrations,
-                                                        Detection.Liveness liveness) {
+                                                        Detection.Liveness liveness, Detection.Restart restart) {
         return new Detection.Database(template,
                 new MigrationExecutor(migrations, TRANSACTION_MODE, REDUCTION_STATEMENT_TIMEOUT),
                 liveness,
-                new MigrationExecutor(migrations, MigrationExecutor.TransactionMode.ROLLBACK, REDUCTION_STATEMENT_TIMEOUT));
+                new MigrationExecutor(migrations, MigrationExecutor.TransactionMode.ROLLBACK, REDUCTION_STATEMENT_TIMEOUT),
+                restart);
     }
 
     /**
@@ -1275,10 +1360,11 @@ class MigrationCompatibilityTest {
                 ReproducerOracle freshOracle = new ReproducerOracle(bug.kind(), bug.canonical(),
                         reductionDatabase(postgresConnections.template(), postgresConnections.migrations(),
                                 () -> checkAlive(freshPostgres, freshPostgres.getJdbcUrl(),
-                                        freshPostgres.getUsername(), freshPostgres.getPassword())),
+                                        freshPostgres.getUsername(), freshPostgres.getPassword()), null),
                         new DatabaseResetter(postgresConnections.template()),
                         reductionDatabase(cedarConnections.template(), cedarConnections.migrations(),
-                                () -> checkAlive(freshCedar, cedarBaseUrl(freshCedar), "postgres", DB_PASSWORD)),
+                                () -> checkAlive(freshCedar, cedarBaseUrl(freshCedar), "postgres", DB_PASSWORD),
+                                () -> restartCedarServer(freshCedar, cedarConnections)),
                         new DatabaseResetter(cedarConnections.template()));
                 Reducer.Verdict verdict = freshOracle.test(reproducer);
                 return Reducer.accepts(reproducer, verdict) ? null
@@ -1311,6 +1397,7 @@ class MigrationCompatibilityTest {
             }
             case ROLLBACK -> sql.append("-- Run inside BEGIN ... ROLLBACK: afterwards the database must be as before\n");
             case SECOND_RUN -> sql.append("-- Run twice in a row: the difference shows up in the second run\n");
+            case RESTART -> sql.append("-- Run, then restart CedarDB (docker stop + docker start): the state must stay the same\n");
         }
         sql.append('\n');
         for (String statement : reproducer) {

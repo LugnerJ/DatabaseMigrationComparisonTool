@@ -104,6 +104,10 @@ public final class BugTriage {
             case STATE_MISMATCH -> "Both databases run every statement successfully, but the system catalog "
                     + "(pg_catalog / information_schema) differs afterwards.";
         }).append('\n');
+        BugSignature.Phase phase = BugSignature.Phase.of(evidence.canonical());
+        if (phase != BugSignature.Phase.MIGRATION) {
+            prompt.append("How the reproducer was run: ").append(phase.description()).append('\n');
+        }
         prompt.append("Signature: ").append(evidence.canonical()).append("\n\n");
         prompt.append("Minimal reproducer:\n").append(truncate(evidence.reproducerSql())).append('\n');
         if (evidence.errorMessage() != null) {
@@ -112,7 +116,10 @@ public final class BugTriage {
                     .append(truncate(evidence.errorMessage())).append('\n');
         }
         if (evidence.diff() != null) {
-            prompt.append("Catalog difference (postgres = expected, cedar = actual):\n")
+            prompt.append(phase == BugSignature.Phase.RESTART
+                            ? "Difference across the restart, both values from CedarDB (postgres = before the restart, "
+                                    + "cedar = after it):\n"
+                            : "Catalog difference (postgres = expected, cedar = actual):\n")
                     .append(truncate(evidence.diff())).append('\n');
         }
         return prompt.toString();

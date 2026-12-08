@@ -117,6 +117,88 @@ class DetectionTest {
         return new Detection.Database(template, executor, Detection.Liveness.ALWAYS, rollbackExecutor);
     }
 
+    /**
+     * A Cedar whose restart sets {@code restarted}; with {@code losesSchema}, the schema {@code app} of the snapshot
+     * (pgNamespace) is gone afterwards.
+     */
+    private static Detection.Database restartingCedar(java.util.concurrent.atomic.AtomicBoolean restarted,
+                                                      boolean losesSchema, Detection.Crash restartCrash) {
+        MigrationExecutor executor = mock(MigrationExecutor.class);
+        when(executor.execute(STATEMENTS)).thenReturn(SUCCESS);
+        NamedParameterJdbcTemplate template = mock(NamedParameterJdbcTemplate.class);
+        when(template.queryForList(anyString(), any(SqlParameterSource.class))).thenReturn(List.of());
+        when(template.queryForList(org.mockito.ArgumentMatchers.eq(IDP_Jonas.SystemCatalogQuery.PG_NAMESPACE.getSql()),
+                any(SqlParameterSource.class))).thenAnswer(invocation -> losesSchema && restarted.get()
+                ? List.of() : List.of(Map.of("nspname", "app")));
+        return new Detection.Database(template, executor, Detection.Liveness.ALWAYS, null, () -> {
+            restarted.set(true);
+            return restartCrash;
+        });
+    }
+
+    /** Postgres with the same schema {@code app} as {@link #restartingCedar}: the migration shows no difference. */
+    private static Detection.Database postgresWithSchema() {
+        NamedParameterJdbcTemplate postgresTemplate = mock(NamedParameterJdbcTemplate.class);
+        when(postgresTemplate.queryForList(anyString(), any(SqlParameterSource.class))).thenReturn(List.of());
+        when(postgresTemplate.queryForList(org.mockito.ArgumentMatchers.eq(
+                IDP_Jonas.SystemCatalogQuery.PG_NAMESPACE.getSql()), any(SqlParameterSource.class)))
+                .thenReturn(List.of(Map.of("nspname", "app")));
+        MigrationExecutor postgresExecutor = mock(MigrationExecutor.class);
+        when(postgresExecutor.execute(STATEMENTS)).thenReturn(SUCCESS);
+        return new Detection.Database(postgresTemplate, postgresExecutor);
+    }
+
+    @Test
+    void restartThatKeepsTheStateIsNoDifference() {
+        var restarted = new java.util.concurrent.atomic.AtomicBoolean();
+
+        Detection detection = Detection.run(STATEMENTS, postgresWithSchema(), EMPTY,
+                restartingCedar(restarted, false, null), EMPTY);
+
+        assertThat(restarted).isTrue();
+        assertThat(detection.restarted()).isTrue();
+        assertThat(detection.signatures()).isEmpty();
+        // the second run still happens after a restart without difference
+        assertThat(detection.phases()).isEqualTo("migration, restart, second_run");
+    }
+
+    @Test
+    void stateLostInTheRestartIsAMismatchOfTheRestartPhase() {
+        var restarted = new java.util.concurrent.atomic.AtomicBoolean();
+
+        Detection detection = Detection.run(STATEMENTS, postgresWithSchema(), EMPTY,
+                restartingCedar(restarted, true, null), EMPTY);
+
+        // a lost row is found although a delta only holds new rows: the restart compares the whole state
+        assertThat(detection.signatures()).extracting(BugSignature::canonical)
+                .containsExactly("STATE_MISMATCH|restart:pgNamespace|MISSING_ROWS|");
+        assertThat(detection.signatures().get(0).phase()).isEqualTo(BugSignature.Phase.RESTART);
+        assertThat(detection.cedar(BugSignature.Phase.RESTART)).isSameAs(SUCCESS);
+        // the second run would start on another state
+        assertThat(detection.cedarSecondRun()).isNull();
+    }
+
+    @Test
+    void cedarNotComingBackAfterTheRestartIsACrashOfTheRestartPhase() {
+        var restarted = new java.util.concurrent.atomic.AtomicBoolean();
+        Detection detection = Detection.run(STATEMENTS, postgresWithSchema(), EMPTY,
+                restartingCedar(restarted, false, STOPPED), EMPTY);
+
+        assertThat(detection.cedarCrash()).isEqualTo(STOPPED);
+        assertThat(detection.signatures()).extracting(BugSignature::canonical).containsExactly(
+                "CEDAR_CRASH|CRASH|AFTER RESTART: " + BugSignature.AFTER_MIGRATION + "|container stopped");
+    }
+
+    @Test
+    void noRestartWhenTheMigrationAlreadyDiffers() {
+        var restarted = new java.util.concurrent.atomic.AtomicBoolean();
+        Detection.run(STATEMENTS, database(SUCCESS, Detection.Liveness.ALWAYS), EMPTY,
+                restartingCedar(restarted, false, null), EMPTY);
+
+        // Cedar has the schema app, Postgres not: the migration differs, the restart would add nothing clear
+        assertThat(restarted).isFalse();
+    }
+
     @Test
     void cedarFailingOnlyInsideATransactionIsABugOfTheRollbackPhase() {
         MigrationResult failsInTransaction = new MigrationResult(STATEMENTS, 1,
