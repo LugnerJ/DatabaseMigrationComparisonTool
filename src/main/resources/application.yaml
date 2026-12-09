@@ -23,9 +23,6 @@ github:
   repo: "LugnerJ/DatabaseMigrationComparisonTool"
   # comma separated; a label for the kind of bug (cedar-error, catalog-mismatch, ...) is added automatically
   labels: "cedardb-bug"
-license:
-  key: "${MY_LICENSE_KEY}"
-
 migration:
   output-dir: "src/test/resources/migrations"
   generation-runs: 300

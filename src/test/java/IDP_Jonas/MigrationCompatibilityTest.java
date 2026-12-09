@@ -1369,9 +1369,27 @@ class MigrationCompatibilityTest {
     }
 
     // additional validation after each query
+    private static final String INVALID_INDEXES_SQL = """
+            SELECT c.relname AS index_name
+            FROM pg_index i
+            JOIN pg_class c ON i.indexrelid = c.oid
+            WHERE i.indisvalid = false
+            """;
+    private static final String PUBLIC_VIEWS_SQL = """
+            SELECT table_name
+            FROM information_schema.views
+            WHERE table_schema = 'public'
+            """;
+    private static final String HANGING_TRANSACTIONS_SQL = """
+            SELECT query
+            FROM pg_stat_activity
+            WHERE state = 'idle in transaction'
+              AND pid <> pg_backend_pid()
+            """;
+
     private void assertDatabaseStability(NamedParameterJdbcTemplate template, String dbName) {
         try {
-            String invalidIndexSql = SystemCatalogQuery.STABILITY_INVALID_INDEXES.getSql();
+            String invalidIndexSql = INVALID_INDEXES_SQL;
             List<String> invalidIndexes = template.queryForList(invalidIndexSql, Map.of(), String.class);
             assertThat(invalidIndexes)
                     .as(dbName + ": Invalid indexes found (e.g., due to an aborted CREATE INDEX CONCURRENTLY)")
@@ -1381,7 +1399,7 @@ class MigrationCompatibilityTest {
         }
 
         try {
-            String viewsSql = SystemCatalogQuery.STABILITY_PUBLIC_VIEWS.getSql();
+            String viewsSql = PUBLIC_VIEWS_SQL;
             List<String> views = template.queryForList(viewsSql, Map.of(), String.class);
             for (String view : views) {
                 try {
@@ -1397,7 +1415,7 @@ class MigrationCompatibilityTest {
         }
 
         try {
-            String txSql = SystemCatalogQuery.STABILITY_HANGING_TRANSACTIONS.getSql();
+            String txSql = HANGING_TRANSACTIONS_SQL;
             List<String> hangingTx = template.queryForList(txSql, Map.of(), String.class);
             assertThat(hangingTx)
                     .as(dbName + ": Hanging queries ('idle in transaction') found. A transaction was not closed properly!")

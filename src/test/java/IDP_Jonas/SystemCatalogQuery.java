@@ -881,29 +881,7 @@ public enum SystemCatalogQuery {
             LEFT JOIN pg_class tbl ON c.conrelid = tbl.oid
             WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
             ORDER BY schema_name, c.conname;
-            """, true, "schema_name", "conname", "table_name"),
-
-
-    //additional verifications, keep those disabled, are still used
-    STABILITY_INVALID_INDEXES("stabilityInvalidIndexes", """
-            SELECT c.relname AS index_name 
-            FROM pg_index i 
-            JOIN pg_class c ON i.indexrelid = c.oid 
-            WHERE i.indisvalid = false
-            """, true),
-
-    STABILITY_PUBLIC_VIEWS("stabilityPublicViews", """
-            SELECT table_name 
-            FROM information_schema.views 
-            WHERE table_schema = 'public'
-            """, true),
-
-    STABILITY_HANGING_TRANSACTIONS("stabilityHangingTransactions", """
-            SELECT query 
-            FROM pg_stat_activity 
-            WHERE state = 'idle in transaction' 
-              AND pid <> pg_backend_pid()
-            """, true);
+            """, true, "schema_name", "conname", "table_name");
 
 
 

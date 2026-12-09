@@ -1,36 +1,12 @@
-# Compiled class file
-*.class
-
-# Log file
+target/
+.idea/
 *.log
-
-# BlueJ files
-*.ctxt
-
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
-.idea
-
-# Package Files #
-*.jar
-*.war
-*.nar
-*.ear
-*.zip
-*.tar.gz
-*.rar
-
 .env
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
-
-target
-
-# Generated test-run reports
 Test Results*.xml
 
-# Bug registry lock (the registry itself is meant to be committed)
+# lock and temp files of the bug registry and the outcome store
 bug_registry/.lock
 bug_registry/*/*/meta.json.tmp
 results/outcomes.json.lock

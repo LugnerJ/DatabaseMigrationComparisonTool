@@ -29,9 +29,8 @@ public class DatabaseState {
         this.errors = new HashMap<>();
         MapSqlParameterSource params = new MapSqlParameterSource();
 
-        // the stability checks are not part of the state: they are checked once after the migration
         List<SystemCatalogQuery> queries = Arrays.stream(SystemCatalogQuery.values())
-                .filter(query -> query.isEnabled() && !query.name().startsWith("STABILITY_"))
+                .filter(SystemCatalogQuery::isEnabled)
                 .toList();
         for (int i = 0; i < queries.size(); i++) {
             SystemCatalogQuery query = queries.get(i);

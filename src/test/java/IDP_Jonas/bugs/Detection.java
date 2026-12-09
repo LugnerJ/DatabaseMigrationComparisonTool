@@ -66,8 +66,6 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
 
     @FunctionalInterface
     public interface Liveness {
-        Liveness ALWAYS = () -> null;
-
         Crash check();
     }
 
@@ -78,14 +76,6 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
         public Database(NamedParameterJdbcTemplate template, MigrationExecutor executor, Liveness liveness,
                         MigrationExecutor rollbackExecutor) {
             this(template, executor, liveness, rollbackExecutor, null);
-        }
-
-        public Database(NamedParameterJdbcTemplate template, MigrationExecutor executor, Liveness liveness) {
-            this(template, executor, liveness, null, null);
-        }
-
-        public Database(NamedParameterJdbcTemplate template, MigrationExecutor executor) {
-            this(template, executor, Liveness.ALWAYS, null, null);
         }
     }
 
