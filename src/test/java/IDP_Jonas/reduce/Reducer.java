@@ -10,21 +10,10 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * Mechanical reduction of a migration to a minimal reproducer of one bug signature (no LLM):
- * <ol type="a">
- *     <li>run the original twice; if the outcome differs it is {@link Status#FLAKY}</li>
- *     <li>drop everything after the statement where the bug appears</li>
- *     <li>remove halves, quarters, ... of the remaining statements (delta debugging); the bug statement is kept</li>
- *     <li>remove columns, constraints, column clauses and ALTER TABLE actions inside statements</li>
- * </ol>
- * c and d repeat until neither removes anything, because a removed column can make a whole statement unnecessary.
- * <p>
- * If a {@link CandidateProposer} (an LLM) is given, it is asked for smaller candidates once c and d stop shrinking
- * (step e). It gets up to {@code maxCalls} tries ({@link LlmLimits}). Every try is checked: the candidate has to be
- * smaller SQL (fewer characters) than the smallest reproducer found so far and has to reproduce the bug. A valid
- * candidate is shrunk mechanically again and is the new smallest one; the next try starts from it. After all tries
- * (or the time limit of the whole reduction) the smallest reproducer is picked. Already tested candidates are
- * answered from the cache.
+ * Shrinks a migration to a minimal reproducer of one signature:
+ * a) run twice, give up if flaky; b) cut after the bug statement; c) delta debugging over statements;
+ * d) shrink inside statements. c and d repeat, since removing a column can make a whole statement unnecessary.
+ * e) optionally ask a {@link CandidateProposer} (LLM) for something smaller, then shrink that again.
  */
 public final class Reducer {
 
@@ -43,26 +32,19 @@ public final class Reducer {
         Verdict test(List<String> statements);
     }
 
-    /** A proposal that was not accepted, fed back to the proposer so it doesn't repeat it. */
     public record Rejection(List<String> candidate, String reason) {
     }
 
-    /** Proposes a smaller candidate for the current reproducer, typically by asking an LLM. */
     @FunctionalInterface
     public interface CandidateProposer {
-        /** @param rejected earlier proposals that were not accepted, oldest first */
         List<String> propose(List<String> current, List<Rejection> rejected);
     }
 
-    /**
-     * @param maxCalls  number of tries the LLM gets to find a smaller reproducer
-     * @param timeLimit limit for the whole reduction of one bug; checked before every try
-     */
+    // timeLimit is for the whole reduction of one bug
     public record LlmLimits(int maxCalls, Duration timeLimit) {
         public static final LlmLimits DEFAULT = new LlmLimits(20, Duration.ofMinutes(60));
     }
 
-    /** What the LLM loop did; {@code stopReason} says which limit ended it. */
     public record LlmStats(int calls, int accepted, String stopReason) {
     }
 
@@ -98,12 +80,10 @@ public final class Reducer {
     private long deadline;
     private LlmStats llmStats;
 
-    /** Mechanical reduction only. */
     public Reducer(Oracle oracle, Consumer<String> logSink) {
         this(oracle, logSink, null, LlmLimits.DEFAULT);
     }
 
-    /** @param proposer null for mechanical reduction only */
     public Reducer(Oracle oracle, Consumer<String> logSink, CandidateProposer proposer, LlmLimits llmLimits) {
         this.oracle = oracle;
         this.logSink = logSink;
@@ -144,7 +124,6 @@ public final class Reducer {
         return result(Status.REDUCED, original, current, verified);
     }
 
-    /** Steps c and d, repeated until neither shrinks the reproducer. */
     private List<String> reduceMechanically(List<String> current) {
         for (int round = 1; round <= MAX_ROUNDS; round++) {
             int sizeBefore = totalLength(current);
@@ -166,10 +145,7 @@ public final class Reducer {
         return current;
     }
 
-    /**
-     * Step e: gives the proposer (LLM) up to {@code maxCalls} tries. Every try is checked for being smaller than the
-     * smallest reproducer so far and for still reproducing; at the end the smallest one is picked.
-     */
+    // e. LLM
     private List<String> reduceWithProposer(List<String> start) {
         List<String> smallest = start;
         List<Rejection> rejected = new ArrayList<>();
@@ -216,7 +192,7 @@ public final class Reducer {
         return smallest;
     }
 
-    /** @return null if the candidate is a smaller reproducer than {@code smallest}, otherwise why it is not */
+    // null if accepted, otherwise the reason
     private String rejectionReason(List<String> candidate, List<String> smallest) {
         if (candidate.isEmpty()) {
             return "empty answer";
@@ -296,7 +272,6 @@ public final class Reducer {
         return accepts(candidate, verdict(candidate));
     }
 
-    /** The verdict for this candidate, from the cache if it was tested before. */
     private Verdict verdict(List<String> candidate) {
         List<String> key = List.copyOf(candidate);
         Verdict verdict = cache.get(key);
@@ -307,7 +282,6 @@ public final class Reducer {
         return verdict;
     }
 
-    /** A failure has to happen in the last statement, otherwise the statements after it are dead weight. */
     public static boolean accepts(List<String> candidate, Verdict verdict) {
         return verdict.reproduces()
                 && (verdict.bugStatementIndex() < 0 || verdict.bugStatementIndex() == candidate.size() - 1);

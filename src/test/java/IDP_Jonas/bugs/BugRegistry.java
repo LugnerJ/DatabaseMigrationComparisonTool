@@ -23,15 +23,11 @@ import java.util.stream.Stream;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * One folder per bug signature: {@code <root>/<category>/<signature-id>/} with {@code meta.json},
- * {@code original.sql} and later {@code reproducer.sql}. The category separates failed executions
- * ({@value #EXECUTION_FAILURES_DIR}: Cedar or only Postgres fails) from system table mismatches
- * ({@value #STATE_MISMATCHES_DIR}: both succeed, catalog delta differs).
+ * One folder per signature: {@code <root>/<category>/<signature-id>/} with meta.json, original.sql and later
+ * reproducer.sql.
  * <p>
- * {@link Files#createDirectory} is the claim: only the first migration with a new signature creates the folder and
- * stores its SQL. Later hits only add their migration name to meta.json and increase the counter (each migration is
- * counted once, so reruns and repeated fills don't inflate it). All changes happen under a lock that is shared by all
- * threads of this JVM and, via a file lock, by other JVMs, so a later hit never sees a half-written folder.
+ * Whoever creates the folder first owns the signature, later hits only bump the counter in meta.json. Writes are
+ * guarded by a lock that works across threads and (via a file lock) across JVMs.
  */
 public class BugRegistry {
 
@@ -43,14 +39,12 @@ public class BugRegistry {
     /** Status of a bug that has not been reduced yet; afterwards meta.json holds the outcome, DONE on success. */
     public static final String STATUS_REGISTERED = "REGISTERED";
     public static final String STATUS_DONE = "DONE";
-    /** Parent folder of {@link BugSignature.Kind#CEDAR_FAILURE} and {@link BugSignature.Kind#POSTGRES_ONLY_FAILURE}. */
     public static final String EXECUTION_FAILURES_DIR = "execution_failures";
-    /** Parent folder of {@link BugSignature.Kind#STATE_MISMATCH}. */
     public static final String STATE_MISMATCHES_DIR = "state_mismatches";
     private static final List<String> CATEGORY_DIRS = List.of(EXECUTION_FAILURES_DIR, STATE_MISMATCHES_DIR);
     private static final String LOCK_FILE = ".lock";
 
-    /** FileLock is per process, so threads of the same JVM have to be serialized separately. */
+    // FileLock is per process, threads need their own lock
     private static final ReentrantLock JVM_LOCK = new ReentrantLock();
 
     private final Path root;
@@ -68,12 +62,10 @@ public class BugRegistry {
         return kind == BugSignature.Kind.STATE_MISMATCH ? STATE_MISMATCHES_DIR : EXECUTION_FAILURES_DIR;
     }
 
-    /** Folder of a signature, whether or not it is registered yet. */
     public Path directoryOf(BugSignature signature) {
         return root.resolve(categoryOf(signature.kind())).resolve(signature.id());
     }
 
-    /** Folder of a registered signature id, searched in all categories. */
     public Path directoryOf(String signatureId) {
         return CATEGORY_DIRS.stream()
                 .map(category -> root.resolve(category).resolve(signatureId))
@@ -82,18 +74,9 @@ public class BugRegistry {
                 .orElseThrow(() -> new IllegalArgumentException("Unknown bug " + signatureId + " in " + root));
     }
 
-    /**
-     * @param isNew    true if this call claimed the signature
-     * @param hitCount number of distinct migrations that hit this signature so far
-     */
     public record Registration(String signatureId, Path directory, boolean isNew, int hitCount) {
     }
 
-    /**
-     * @param migrationName file name of the migration, used to count each migration once
-     * @param sql           full migration, stored as original.sql if the signature is new
-     * @param details       human-readable evidence (error description or diff), stored for the first hit
-     */
     public Registration register(BugSignature signature, String migrationName, String sql, String details) {
         String id = signature.id();
         Path directory = directoryOf(signature);
@@ -146,12 +129,10 @@ public class BugRegistry {
         return new Registration(signature.id(), directory, false, migrations.size());
     }
 
-    /** A registered bug as stored on disk. */
     public record RegisteredBug(Path directory, String signatureId, BugSignature.Kind kind, String canonical,
                                 String firstMigration, String details, String status, String originalSql) {
     }
 
-    /** All registered bugs: execution failures first, then state mismatches, each sorted by signature id. */
     public List<RegisteredBug> list() {
         List<RegisteredBug> bugs = new ArrayList<>();
         for (String category : CATEGORY_DIRS) {
@@ -182,14 +163,7 @@ public class BugRegistry {
         }
     }
 
-    /**
-     * Stores the outcome of a reduction as {@code reduction} in meta.json, sets {@code status} and writes the
-     * reproducer. Only with status {@link #STATUS_DONE} it becomes reproducer.sql; any other status removes an older
-     * reproducer.sql and keeps the SQL, if given, as reproducer.unverified.sql.
-     *
-     * @param status        {@link #STATUS_DONE} once the reproducer passed the final check in fresh containers
-     * @param reproducerSql null if no reproducer was found (e.g. flaky)
-     */
+    // only STATUS_DONE writes reproducer.sql, anything else keeps the SQL as reproducer.unverified.sql
     public void storeReduction(Path directory, String status, String reproducerSql, Map<String, Object> reduction) {
         JVM_LOCK.lock();
         try (FileChannel channel = FileChannel.open(root.resolve(LOCK_FILE),
@@ -215,7 +189,6 @@ public class BugRegistry {
         }
     }
 
-    /** True if meta.json has a {@code refinement}, i.e. an LLM refinement ran before (whatever its outcome). */
     public boolean hasRefinement(Path directory) {
         try {
             return objectMapper.readTree(directory.resolve(META_FILE).toFile()).has("refinement");
@@ -224,11 +197,7 @@ public class BugRegistry {
         }
     }
 
-    /**
-     * Stores the outcome of an LLM refinement of an existing reproducer under {@code refinement} in meta.json. Unlike
-     * {@link #storeReduction}, it never deletes anything: reproducer.sql is only replaced if {@code reproducerSql} is
-     * given, i.e. if the refinement found a smaller reproducer that passed every check. The status stays as it is.
-     */
+    // unlike storeReduction this never deletes anything
     public void storeRefinement(Path directory, String reproducerSql, Map<String, Object> refinement) {
         JVM_LOCK.lock();
         try (FileChannel channel = FileChannel.open(root.resolve(LOCK_FILE),
@@ -249,7 +218,6 @@ public class BugRegistry {
         }
     }
 
-    /** meta.json of a registered bug, as stored on disk. */
     public JsonNode meta(Path directory) {
         try {
             return objectMapper.readTree(directory.resolve(META_FILE).toFile());
@@ -258,7 +226,6 @@ public class BugRegistry {
         }
     }
 
-    /** The stored triage, or null if the bug was not triaged yet. */
     public Triage triage(Path directory) {
         JsonNode node = meta(directory).path("triage");
         if (!node.isObject()) {
@@ -272,14 +239,12 @@ public class BugRegistry {
         return node.isTextual() && !node.asText().isBlank() ? node.asText() : null;
     }
 
-    /** Stores the triage under {@code triage} in meta.json. */
     public void storeTriage(Path directory, Triage triage) {
         ObjectNode node = objectMapper.valueToTree(triage.toMeta());
         node.put("triagedAt", Instant.now().toString());
         updateMeta(directory, "triage", node);
     }
 
-    /** Stores the GitHub issue (number, url, ...) or the outcome of the last issue run under {@code issue}. */
     public void storeIssue(Path directory, Map<String, Object> issue) {
         ObjectNode node = objectMapper.valueToTree(issue);
         node.put("updatedAt", Instant.now().toString());

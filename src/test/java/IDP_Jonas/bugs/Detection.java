@@ -17,38 +17,12 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
- * Outcome of running one migration on Postgres and Cedar, with the bug signatures of every divergence.
+ * Runs one migration on Postgres and Cedar in all phases (see {@link BugSignature.Phase}) and collects the
+ * signatures of everything that differs. Order: rollback, migration, restart, second run. A later phase is skipped
+ * as soon as an earlier one leaves Cedar in a different state.
  * <p>
- * The migration runs in up to four phases ({@link BugSignature.Phase}), each compared on its own:
- * <ol>
- *     <li>{@link BugSignature.Phase#ROLLBACK}: the whole migration inside {@code BEGIN ... ROLLBACK}; afterwards
- *     both databases must be exactly as before. Skipped for migrations with their own transaction control or with
- *     statements that can't run in a transaction block ({@link #canRunInTransaction}), and for databases without a
- *     rollback executor. If Cedar is not back in its old state, the other phases are skipped: they would run on a
- *     dirty database.</li>
- *     <li>{@link BugSignature.Phase#MIGRATION}: the migration itself in autocommit mode, as before.</li>
- *     <li>{@link BugSignature.Phase#SECOND_RUN}: the same migration once more, if the first run succeeded on both
- *     without any difference. Both must fail at the same statement (e.g. "already exists") or both succeed (e.g.
- *     with {@code IF NOT EXISTS}), and change the state in the same way.</li>
- *     <li>{@link BugSignature.Phase#RESTART}: if the migration succeeded on both without any difference, Cedar is
- *     shut down cleanly and started again with its data. Its whole state (catalog, table data, probes) must then be
- *     exactly as before the restart, as it is in PostgreSQL; so this is compared on Cedar alone. Runs before the
- *     second run; if the state changed, the second run is skipped, it would start on a different database.</li>
- * </ol>
- * Postgres and Cedar run each phase and each snapshot at the same time.
- *
- * @param postgres   the migration run on Postgres; after a crash, or a rollback that did not restore the state, the
- *                   run of that phase
- * @param cedar      the migration run on Cedar, same
- * @param diff       the state differences of all phases; the tables of the rollback and second run carry the phase's
- *                   prefix, e.g. {@code rollback:pg_class}
- * @param cedarCrash null, or how Cedar died during a run or a snapshot; then the only signature is a
- *                   {@link BugSignature.Kind#CEDAR_CRASH}
- * @param postgresInTransaction null if the rollback phase did not run
- * @param cedarInTransaction    null if the rollback phase did not run
- * @param postgresSecondRun     null if the second run did not happen
- * @param cedarSecondRun        null if the second run did not happen
- * @param restarted             true if Cedar was restarted (the restart phase ran)
+ * {@code postgres}/{@code cedar} are the runs of the phase where things went wrong (otherwise the migration run),
+ * the *InTransaction and *SecondRun results are null if that phase didn't run.
  */
 public record Detection(MigrationResult postgres, MigrationResult cedar, StateDiff diff, List<BugSignature> signatures,
                         Crash cedarCrash,
@@ -60,17 +34,11 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
         this(postgres, cedar, diff, signatures, cedarCrash, null, null, null, null, false);
     }
 
-    /** Check the migration inside a rolled back transaction first; {@code -Dcompare.rollback=false} turns it off. */
     public static final boolean ROLLBACK_PHASE = !"false".equalsIgnoreCase(System.getProperty("compare.rollback"));
-    /** Run the migration a second time; {@code -Dcompare.secondRun=false} turns it off. */
     public static final boolean SECOND_RUN_PHASE = !"false".equalsIgnoreCase(System.getProperty("compare.secondRun"));
-    /** Restart Cedar after the migration and compare its state; {@code -Dcompare.restart=false} turns it off. */
     public static final boolean RESTART_PHASE = !"false".equalsIgnoreCase(System.getProperty("compare.restart"));
 
-    /**
-     * Transaction control in the script itself, and statements PostgreSQL refuses inside a transaction block. A
-     * migration with one of them is not run in the rollback phase.
-     */
+    // scripts containing any of these skip the rollback phase
     private static final Pattern NOT_IN_TRANSACTION = Pattern.compile(
             "^\\s*(BEGIN|START\\s+TRANSACTION|COMMIT|END|ROLLBACK|ABORT|SAVEPOINT|RELEASE|PREPARE\\s+TRANSACTION"
                     + "|VACUUM|CLUSTER\\s*$|REINDEX\\s+(SYSTEM|DATABASE)|ALTER\\s+SYSTEM|CHECKPOINT"
@@ -78,50 +46,32 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
                     + "|CALL|DO)\\b"
                     + "|\\bCONCURRENTLY\\b",
             Pattern.CASE_INSENSITIVE | Pattern.MULTILINE);
-    /** SQLSTATE active_sql_transaction: "... cannot run inside a transaction block". */
+    // active_sql_transaction: "... cannot run inside a transaction block"
     private static final String CANNOT_RUN_IN_TRANSACTION = "25001";
 
     private static final ExecutorService PARALLEL = Executors.newVirtualThreadPerTaskExecutor();
 
-    /**
-     * A database that is no longer alive.
-     *
-     * @param kind   {@link #CONTAINER_STOPPED} or {@link #NOT_RESPONDING}; part of the bug signature
-     * @param detail what was observed, e.g. the exit code and the last lines of the log; only evidence
-     */
+    /** {@code kind} goes into the signature, {@code detail} (exit code, log) is only evidence. */
     public record Crash(String kind, String detail) {
         public static final String CONTAINER_STOPPED = "container stopped";
         public static final String NOT_RESPONDING = "server does not respond";
-        /** A restart: the server did not stop on its own within the timeout, or stopped with an error. */
         public static final String NO_CLEAN_SHUTDOWN = "no clean shutdown";
     }
 
-    /** Shuts a database down cleanly and starts it again with its data. */
     @FunctionalInterface
     public interface Restart {
-        /**
-         * Returns once the database answers again; connections opened before may be broken and are replaced.
-         *
-         * @return null if it is back, otherwise how it failed (didn't shut down cleanly, didn't come back)
-         */
+        /** null if the database is back. */
         Crash restart();
     }
 
-    /** Checks whether a database is still alive. */
     @FunctionalInterface
     public interface Liveness {
         Liveness ALWAYS = () -> null;
 
-        /** @return null if the database is alive, otherwise how it died */
         Crash check();
     }
 
-    /**
-     * @param template          for the catalog snapshots
-     * @param executor          runs the migration in autocommit mode
-     * @param rollbackExecutor  runs the migration inside {@code BEGIN ... ROLLBACK}; null skips the rollback phase
-     * @param restart           restarts the database; null skips the restart phase (only Cedar's is used)
-     */
+    // rollbackExecutor / restart may be null, then that phase is skipped
     public record Database(NamedParameterJdbcTemplate template, MigrationExecutor executor, Liveness liveness,
                            MigrationExecutor rollbackExecutor, Restart restart) {
 
@@ -134,7 +84,6 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
             this(template, executor, liveness, null, null);
         }
 
-        /** Without a liveness check, e.g. for unit tests. */
         public Database(NamedParameterJdbcTemplate template, MigrationExecutor executor) {
             this(template, executor, Liveness.ALWAYS, null, null);
         }
@@ -144,7 +93,6 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
         return cedarCrash != null;
     }
 
-    /** The run of Postgres in which {@code signature} showed up. */
     public MigrationResult postgres(BugSignature.Phase phase) {
         return switch (phase) {
             case MIGRATION -> postgres;
@@ -155,7 +103,6 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
         };
     }
 
-    /** The run of Cedar in which {@code signature} showed up. */
     public MigrationResult cedar(BugSignature.Phase phase) {
         return switch (phase) {
             case MIGRATION -> cedar;
@@ -165,22 +112,11 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
         };
     }
 
-    /**
-     * True if the script can run inside one transaction block: no transaction control of its own and no statement
-     * that refuses to run in a transaction (CREATE DATABASE, VACUUM, CREATE INDEX CONCURRENTLY, ...).
-     */
     public static boolean canRunInTransaction(List<String> statements) {
         return statements.stream().noneMatch(statement -> NOT_IN_TRANSACTION.matcher(statement).find());
     }
 
-    /**
-     * Runs the migration on both databases in every phase, checks that both are still alive after every run and
-     * snapshot, and compares the state deltas. A dead Cedar is a {@link BugSignature.Kind#CEDAR_CRASH}; a dead
-     * Postgres is a problem of the test setup and throws.
-     *
-     * @param postgresBefore catalog state of Postgres before the migration, the delta is computed against it
-     * @param cedarBefore    same for Cedar
-     */
+    // A dead Cedar becomes a CEDAR_CRASH signature, a dead Postgres means the test setup is broken and throws.
     public static Detection run(List<String> statements,
                                 Database postgres, DatabaseState postgresBefore,
                                 Database cedar, DatabaseState cedarBefore) {
@@ -332,11 +268,7 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
                 postgresInTransaction, cedarInTransaction, postgresSecondRun, cedarSecondRun, restarted);
     }
 
-    /**
-     * In the second run both have to fail at the same statement or both succeed. Otherwise the database that failed
-     * first is the one that behaves differently: Cedar failing at a statement Postgres ran is a Cedar failure, Postgres
-     * failing at a statement Cedar ran a Postgres-only failure.
-     */
+    // Second run: whoever fails first is the one that behaves differently.
     static List<BugSignature> secondRunFailures(MigrationResult postgres, MigrationResult cedar) {
         if (BugSignature.isLicenseLimitation(cedar) || BugSignature.isNotImplemented(cedar)) {
             return List.of();
@@ -356,11 +288,8 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
         return signatures.stream().map(signature -> signature.inPhase(phase)).toList();
     }
 
-    /**
-     * If the connection can't even be opened, the database died before the migration reached it (e.g. while the other
-     * database ran the migration). That is no bug of this migration and stays an error, but the error says how the
-     * database died, e.g. "container stopped, exit code 137, killed because it ran out of memory".
-     */
+    // If we can't even connect, the database died before this migration got to it. Not a bug of the migration,
+    // but the error should at least say how it died (e.g. OOM killed).
     private static MigrationResult execute(Database database, MigrationExecutor executor, List<String> statements,
                                            String name) {
         try {
@@ -376,7 +305,6 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
     private record Pair<T>(T postgres, T cedar) {
     }
 
-    /** Runs both at the same time; an exception of either is rethrown as it was. */
     private static <T> Pair<T> both(Supplier<T> postgres, Supplier<T> cedar) {
         CompletableFuture<T> cedarFuture = CompletableFuture.supplyAsync(cedar, PARALLEL);
         T postgresValue;
@@ -418,7 +346,6 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
         }
     }
 
-    /** For log lines: which phases ran. */
     public String phases() {
         List<String> phases = new ArrayList<>();
         if (cedarInTransaction != null) {

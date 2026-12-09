@@ -13,14 +13,11 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Brings a database back to the state it had when this resetter was created, without restarting the container.
+ * Resets a database to the baseline taken when the resetter was created, without restarting the container.
  * <p>
- * The reset drops everything a migration can add (databases, roles, schemas, extensions, objects in {@code public},
- * event triggers, publications), then takes a full catalog snapshot and compares it with the baseline snapshot; a
- * database that is still there counts as a difference too. If they
- * differ, it tries again with a hard reset that also recreates {@code public}. If that still differs, it restarts the
- * container (if a restart was given) and takes the fresh database as the new baseline; without a restart it throws, so
- * a candidate is never judged on a dirty database. The verified snapshot is returned and serves as the "before" state.
+ * Drops everything a migration can create and compares a full snapshot against the baseline. If something is left,
+ * tries a hard reset (recreates {@code public}), and if that doesn't help either, restarts the container. Without a
+ * restart callback it throws instead, so nothing is ever run on a dirty database.
  */
 public final class DatabaseResetter {
 
@@ -70,17 +67,11 @@ public final class DatabaseResetter {
     private int hardResets;
     private int restarts;
 
-    /** Captures the baseline; call this on a fresh database. A failed reset throws. */
     public DatabaseResetter(NamedParameterJdbcTemplate template) {
         this(template, null);
     }
 
-    /**
-     * Captures the baseline; call this on a fresh database.
-     *
-     * @param restart replaces the container with a freshly started one and points {@code template} at it; used when
-     *                even the hard reset does not restore the baseline. Null to throw instead.
-     */
+    // call on a fresh database; restart may be null
     public DatabaseResetter(NamedParameterJdbcTemplate template, Runnable restart) {
         this.template = template;
         this.jdbc = template.getJdbcTemplate();
@@ -100,7 +91,6 @@ public final class DatabaseResetter {
         baselinePublicComment = comment.isEmpty() ? null : comment.get(0);
     }
 
-    /** @return the verified catalog state after the reset, equal to the baseline */
     public DatabaseState reset() {
         resets++;
         List<String> errors = new ArrayList<>();
@@ -140,12 +130,10 @@ public final class DatabaseResetter {
         return resets;
     }
 
-    /** The verified state of the clean database: the "before" state of the next migration. */
     public DatabaseState baseline() {
         return baseline;
     }
 
-    /** Starts counting resets, hard resets and restarts from zero, e.g. for the next test on reused containers. */
     public void resetCounters() {
         resets = 0;
         hardResets = 0;
@@ -156,7 +144,6 @@ public final class DatabaseResetter {
         return hardResets;
     }
 
-    /** How often the container was restarted because even the hard reset failed. */
     public int restarts() {
         return restarts;
     }
@@ -241,12 +228,10 @@ public final class DatabaseResetter {
         return current;
     }
 
-    /** Catalog tables Cedar does not have simply count as empty. */
     private Set<String> names(String sql) {
         return new HashSet<>(strings(sql));
     }
 
-    /** Null values are left out. */
     private List<String> strings(String sql) {
         try {
             List<String> values = new ArrayList<>(jdbc.queryForList(sql, String.class));

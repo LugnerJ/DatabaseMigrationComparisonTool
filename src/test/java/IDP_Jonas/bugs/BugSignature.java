@@ -44,7 +44,6 @@ public record BugSignature(Kind kind,
      * phase's prefix (e.g. {@code IN TRANSACTION: CREATE INDEX} or {@code rollback:pg_class}).
      */
     public enum Phase {
-        /** The migration itself, every statement in autocommit mode. */
         MIGRATION("", "", "Each statement runs in autocommit mode on a fresh database."),
         /**
          * Before the real run: the whole migration inside {@code BEGIN ... ROLLBACK}. Afterwards the database must be
@@ -85,12 +84,10 @@ public record BugSignature(Kind kind,
             return tablePrefix;
         }
 
-        /** How the reproducer is run in this phase, for the issue. */
         public String description() {
             return description;
         }
 
-        /** The phase of a signature, from its canonical form. */
         public static Phase of(String canonical) {
             String[] parts = canonical == null ? new String[0] : canonical.split("\\|", -1);
             boolean mismatch = parts.length > 0 && Kind.STATE_MISMATCH.name().equals(parts[0]);
@@ -107,7 +104,6 @@ public record BugSignature(Kind kind,
 
     /** SQLSTATE field of a {@link Kind#CEDAR_CRASH}: the connection's error differs with the timing of the crash. */
     public static final String CRASH_STATE = "CRASH";
-    /** Statement type of a crash after every statement succeeded, e.g. during the catalog snapshot. */
     public static final String AFTER_MIGRATION = "after the migration";
 
     private static final String LICENSE_ERROR = "requires an enterprise license";
@@ -132,11 +128,6 @@ public record BugSignature(Kind kind,
         return failure(Kind.CEDAR_FAILURE, cedarResult);
     }
 
-    /**
-     * @param cedarResult the migration on Cedar: the failed statement is the one Cedar died at; if it succeeded, Cedar
-     *                    died afterwards
-     * @param crashKind   e.g. {@link Detection.Crash#CONTAINER_STOPPED}
-     */
     public static BugSignature cedarCrash(MigrationResult cedarResult, String crashKind) {
         String statementType = cedarResult.isSuccessful() ? AFTER_MIGRATION : StatementType.of(cedarResult.failedStatement());
         return new BugSignature(Kind.CEDAR_CRASH, CRASH_STATE, crashKind, statementType, null, null, List.of());
@@ -161,7 +152,6 @@ public record BugSignature(Kind kind,
         return new BugSignature(Kind.STATE_MISMATCH, null, null, null, table, diffKind, List.copyOf(columns));
     }
 
-    /** The same signature, found in {@code phase}: its statement type (or table) gets the phase's prefix. */
     public BugSignature inPhase(Phase phase) {
         if (phase == Phase.MIGRATION) {
             return this;
@@ -207,7 +197,6 @@ public record BugSignature(Kind kind,
         return signatures;
     }
 
-    /** The part of {@code diff} that belongs to this (state mismatch) signature, as human-readable evidence. */
     public String evidence(StateDiff diff) {
         if (kind != Kind.STATE_MISMATCH) {
             throw new IllegalStateException("Only state mismatches have diff evidence");
@@ -219,10 +208,7 @@ public record BugSignature(Kind kind,
                 .orElse(diff.describe());
     }
 
-    /**
-     * All bug signatures for one migration. Empty if both databases behave the same, and also if both fail
-     * (the migration itself is invalid then).
-     */
+    // empty if both behave the same, or if both fail (then the migration itself is broken)
     public static List<BugSignature> detect(MigrationResult postgres, MigrationResult cedar, StateDiff diff) {
         if (isLicenseLimitation(cedar) || isNotImplemented(cedar)) {
             return List.of();
@@ -249,19 +235,12 @@ public record BugSignature(Kind kind,
                 && (diffKind == StateDiff.DiffKind.MISSING_ROWS || diffKind == StateDiff.DiffKind.EXTRA_ROWS);
     }
 
-    /**
-     * Cedar without MY_LICENSE_KEY rejects GRANT, REVOKE, ... with "requires an enterprise license". That is a
-     * limitation of the test setup, not a bug.
-     */
+    // without MY_LICENSE_KEY Cedar rejects GRANT/REVOKE etc. with "requires an enterprise license"
     public static boolean isLicenseLimitation(MigrationResult cedar) {
         return !cedar.isSuccessful() && cedar.errorMessage() != null
                 && cedar.errorMessage().contains(LICENSE_ERROR);
     }
 
-    /**
-     * Cedar reports a feature it does not implement yet ("generated columns not implemented yet", "gin index method
-     * not yet implemented", ...). That is a known gap, not a bug, so it gets no signature and no reproducer.
-     */
     public static boolean isNotImplemented(MigrationResult cedar) {
         return !cedar.isSuccessful() && isNotImplementedMessage(cedar.errorMessage());
     }
@@ -286,7 +265,6 @@ public record BugSignature(Kind kind,
         return WHITESPACE.matcher(normalized).replaceAll(" ").strip();
     }
 
-    /** Full identity of the signature; equal canonical strings mean the same bug. */
     public String canonical() {
         if (kind == Kind.STATE_MISMATCH) {
             return String.join("|", kind.name(), table, diffKind.name(), String.join(",", columns));
@@ -294,7 +272,7 @@ public record BugSignature(Kind kind,
         return String.join("|", kind.name(), sqlState, statementType, messagePattern);
     }
 
-    /** Readable, file-system safe id, unique through a hash of {@link #canonical()}. */
+    // readable and file-system safe, the hash keeps it unique
     public String id() {
         List<String> parts = new ArrayList<>();
         parts.add(kind.name());

@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 
 /**
  * Snapshot of all enabled {@link SystemCatalogQuery} results, keyed by {@link SystemCatalogQuery#getKey()}.
@@ -28,7 +30,7 @@ public class DatabaseState {
         MapSqlParameterSource params = new MapSqlParameterSource();
 
         // the stability checks are not part of the state: they are checked once after the migration
-        List<SystemCatalogQuery> queries = java.util.Arrays.stream(SystemCatalogQuery.values())
+        List<SystemCatalogQuery> queries = Arrays.stream(SystemCatalogQuery.values())
                 .filter(query -> query.isEnabled() && !query.name().startsWith("STABILITY_"))
                 .toList();
         for (int i = 0; i < queries.size(); i++) {
@@ -61,7 +63,7 @@ public class DatabaseState {
         }
         List<Map<String, Object>> result = new ArrayList<>(rows.size());
         for (Map<String, Object> row : rows) {
-            Map<String, Object> copy = new java.util.LinkedHashMap<>(row);
+            Map<String, Object> copy = new LinkedHashMap<>(row);
             for (String column : columns) {
                 copy.computeIfPresent(column, (name, value) -> ExpressionNormalizer.normalize(value));
             }

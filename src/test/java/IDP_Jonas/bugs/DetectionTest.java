@@ -18,6 +18,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import java.util.concurrent.atomic.AtomicBoolean;
+import static org.mockito.ArgumentMatchers.eq;
+import IDP_Jonas.SystemCatalogQuery;
 
 class DetectionTest {
 
@@ -121,13 +124,13 @@ class DetectionTest {
      * A Cedar whose restart sets {@code restarted}; with {@code losesSchema}, the schema {@code app} of the snapshot
      * (pgNamespace) is gone afterwards.
      */
-    private static Detection.Database restartingCedar(java.util.concurrent.atomic.AtomicBoolean restarted,
+    private static Detection.Database restartingCedar(AtomicBoolean restarted,
                                                       boolean losesSchema, Detection.Crash restartCrash) {
         MigrationExecutor executor = mock(MigrationExecutor.class);
         when(executor.execute(STATEMENTS)).thenReturn(SUCCESS);
         NamedParameterJdbcTemplate template = mock(NamedParameterJdbcTemplate.class);
         when(template.queryForList(anyString(), any(SqlParameterSource.class))).thenReturn(List.of());
-        when(template.queryForList(org.mockito.ArgumentMatchers.eq(IDP_Jonas.SystemCatalogQuery.PG_NAMESPACE.getSql()),
+        when(template.queryForList(eq(SystemCatalogQuery.PG_NAMESPACE.getSql()),
                 any(SqlParameterSource.class))).thenAnswer(invocation -> losesSchema && restarted.get()
                 ? List.of() : List.of(Map.of("nspname", "app")));
         return new Detection.Database(template, executor, Detection.Liveness.ALWAYS, null, () -> {
@@ -140,8 +143,8 @@ class DetectionTest {
     private static Detection.Database postgresWithSchema() {
         NamedParameterJdbcTemplate postgresTemplate = mock(NamedParameterJdbcTemplate.class);
         when(postgresTemplate.queryForList(anyString(), any(SqlParameterSource.class))).thenReturn(List.of());
-        when(postgresTemplate.queryForList(org.mockito.ArgumentMatchers.eq(
-                IDP_Jonas.SystemCatalogQuery.PG_NAMESPACE.getSql()), any(SqlParameterSource.class)))
+        when(postgresTemplate.queryForList(eq(
+                SystemCatalogQuery.PG_NAMESPACE.getSql()), any(SqlParameterSource.class)))
                 .thenReturn(List.of(Map.of("nspname", "app")));
         MigrationExecutor postgresExecutor = mock(MigrationExecutor.class);
         when(postgresExecutor.execute(STATEMENTS)).thenReturn(SUCCESS);
@@ -150,7 +153,7 @@ class DetectionTest {
 
     @Test
     void restartThatKeepsTheStateIsNoDifference() {
-        var restarted = new java.util.concurrent.atomic.AtomicBoolean();
+        var restarted = new AtomicBoolean();
 
         Detection detection = Detection.run(STATEMENTS, postgresWithSchema(), EMPTY,
                 restartingCedar(restarted, false, null), EMPTY);
@@ -164,7 +167,7 @@ class DetectionTest {
 
     @Test
     void stateLostInTheRestartIsAMismatchOfTheRestartPhase() {
-        var restarted = new java.util.concurrent.atomic.AtomicBoolean();
+        var restarted = new AtomicBoolean();
 
         Detection detection = Detection.run(STATEMENTS, postgresWithSchema(), EMPTY,
                 restartingCedar(restarted, true, null), EMPTY);
@@ -180,7 +183,7 @@ class DetectionTest {
 
     @Test
     void cedarNotComingBackAfterTheRestartIsACrashOfTheRestartPhase() {
-        var restarted = new java.util.concurrent.atomic.AtomicBoolean();
+        var restarted = new AtomicBoolean();
         Detection detection = Detection.run(STATEMENTS, postgresWithSchema(), EMPTY,
                 restartingCedar(restarted, false, STOPPED), EMPTY);
 
@@ -191,7 +194,7 @@ class DetectionTest {
 
     @Test
     void noRestartWhenTheMigrationAlreadyDiffers() {
-        var restarted = new java.util.concurrent.atomic.AtomicBoolean();
+        var restarted = new AtomicBoolean();
         Detection.run(STATEMENTS, database(SUCCESS, Detection.Liveness.ALWAYS), EMPTY,
                 restartingCedar(restarted, false, null), EMPTY);
 
