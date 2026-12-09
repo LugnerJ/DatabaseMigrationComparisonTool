@@ -6,6 +6,7 @@ import IDP_Jonas.bugs.StatementType;
 import IDP_Jonas.bugs.Triage;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Title and Markdown body of the GitHub issue for one bug: summary, reproducer, the error (or catalog difference) it
@@ -213,7 +214,7 @@ public record IssueReport(String title, String body) {
             case STATE_MISMATCH -> List.of("catalog-mismatch");
             case CEDAR_CRASH -> List.of("cedar-crash", CRITICAL);
         };
-        return java.util.stream.Stream.concat(configured.stream(), kindLabels.stream())
+        return Stream.concat(configured.stream(), kindLabels.stream())
                 .filter(label -> !label.isBlank())
                 .distinct()
                 .toList();

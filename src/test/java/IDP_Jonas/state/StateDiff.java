@@ -13,6 +13,8 @@ import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.function.Function;
+import java.util.function.BiPredicate;
+import java.util.IdentityHashMap;
 
 /**
  * Every system table whose delta differs between Postgres (expected) and Cedar (actual).
@@ -36,15 +38,8 @@ public record StateDiff(List<TableDiff> tables) {
         QUERY_FAILED
     }
 
-    /**
-     * A column in which Cedar may be stricter than Postgres without that being a bug. Cedar can sometimes guarantee
-     * NOT NULL where Postgres can't (e.g. for the columns of {@code CREATE TABLE ... AS SELECT}), so Postgres
-     * {@code postgresValue} and Cedar {@code cedarValue} is no difference. The opposite direction still is one.
-     *
-     * @param column        lower-cased column name
-     * @param postgresValue the weaker value in Postgres, compared as text, e.g. {@code false} or {@code YES}
-     * @param cedarValue    the stricter value in Cedar, compared as text, e.g. {@code true} or {@code NO}
-     */
+    // Cedar sometimes knows a column is NOT NULL where Postgres doesn't (CREATE TABLE ... AS SELECT). Postgres
+    // postgresValue vs. Cedar cedarValue is then not a difference; the other way round still is.
     public record StricterInCedar(String column, String postgresValue, String cedarValue) {
 
         boolean tolerates(Map<String, Object> expected, Map<String, Object> actual) {
@@ -62,19 +57,10 @@ public record StateDiff(List<TableDiff> tables) {
         }
     }
 
-    /**
-     * Two different values of a column that still count as the same, e.g. the time of {@code DEFAULT now()}, which
-     * differs between the databases by the seconds between their runs.
-     *
-     * @param column     lower-cased column name
-     * @param equivalent whether the Postgres value and the Cedar value count as the same
-     */
-    public record Tolerance(String column, java.util.function.BiPredicate<Object, Object> equivalent) {
+    // e.g. DEFAULT now(), which differs by the seconds between the two runs
+    public record Tolerance(String column, BiPredicate<Object, Object> equivalent) {
     }
 
-    /**
-     * @param columns lower-cased names of the columns whose values differ
-     */
     public record RowValueDiff(Map<String, Object> expected, Map<String, Object> actual, SortedSet<String> columns) {
     }
 
@@ -162,7 +148,6 @@ public record StateDiff(List<TableDiff> tables) {
         return tables.isEmpty();
     }
 
-    /** The same differences with {@code prefix} in front of every table name, e.g. {@code rollback:pg_class}. */
     public StateDiff withTablePrefix(String prefix) {
         if (prefix.isEmpty()) {
             return this;
@@ -173,7 +158,6 @@ public record StateDiff(List<TableDiff> tables) {
                 .toList());
     }
 
-    /** The differences of both, e.g. of two runs of a migration whose tables carry different prefixes. */
     public StateDiff plus(StateDiff other) {
         if (other.isEmpty()) {
             return this;
@@ -197,21 +181,13 @@ public record StateDiff(List<TableDiff> tables) {
         return sb.toString();
     }
 
-    /**
-     * @param expected   Postgres rows per table
-     * @param actual     Cedar rows per table
-     * @param keyColumns key columns per table; rows with equal keys are reported as {@link DiffKind#VALUE_DIFF}
-     */
+    // expected = Postgres, actual = Cedar
     public static StateDiff compute(Map<String, List<Map<String, Object>>> expected,
                                     Map<String, List<Map<String, Object>>> actual,
                                     Function<String, List<String>> keyColumns) {
         return compute(expected, Map.of(), actual, Map.of(), keyColumns);
     }
 
-    /**
-     * @param expectedErrors tables whose catalog query failed in Postgres, with the error
-     * @param actualErrors   same for Cedar; a table that failed in both databases is not compared and not a difference
-     */
     public static StateDiff compute(Map<String, List<Map<String, Object>>> expected,
                                     Map<String, String> expectedErrors,
                                     Map<String, List<Map<String, Object>>> actual,
@@ -220,10 +196,6 @@ public record StateDiff(List<TableDiff> tables) {
         return compute(expected, expectedErrors, actual, actualErrors, keyColumns, table -> List.of());
     }
 
-    /**
-     * @param stricterInCedar per table the columns in which a stricter Cedar value is no difference; only applies to
-     *                        rows paired by their key columns
-     */
     public static StateDiff compute(Map<String, List<Map<String, Object>>> expected,
                                     Map<String, String> expectedErrors,
                                     Map<String, List<Map<String, Object>>> actual,
@@ -234,10 +206,6 @@ public record StateDiff(List<TableDiff> tables) {
                 table -> List.of());
     }
 
-    /**
-     * @param tolerances per table the columns whose different values can still count as the same; only applies to
-     *                   rows paired by their key columns
-     */
     public static StateDiff compute(Map<String, List<Map<String, Object>>> expected,
                                     Map<String, String> expectedErrors,
                                     Map<String, List<Map<String, Object>>> actual,
@@ -311,7 +279,7 @@ public record StateDiff(List<TableDiff> tables) {
             for (Map<String, Object> row : extra) {
                 extraByKey.computeIfAbsent(key(row, keyColumns), k -> new ArrayList<>()).add(row);
             }
-            Set<Map<String, Object>> paired = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            Set<Map<String, Object>> paired = Collections.newSetFromMap(new IdentityHashMap<>());
             Iterator<Map<String, Object>> missingIterator = missing.iterator();
             while (missingIterator.hasNext()) {
                 Map<String, Object> expectedRow = missingIterator.next();

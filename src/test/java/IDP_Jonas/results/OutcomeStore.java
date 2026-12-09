@@ -22,14 +22,11 @@ import java.util.TreeMap;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
- * Result of the last compatibility run per migration, in one JSON file ({@code results/outcomes.json} by default).
- * The migrations themselves stay where they are; this file says which ones were tested and how they ended, so runs
- * can select e.g. only untested migrations or only known limitations (after a Cedar update).
- * <p>
- * Entries are sorted by migration name, so a run changes only the lines of the migrations it ran. Writes are
- * serialized across threads and, via a file lock, across JVMs.
+ * Last outcome per migration (results/outcomes.json). Sorted by name so a run only touches the lines it changed,
+ * which keeps the git diffs small.
  */
 public final class OutcomeStore {
 
@@ -48,11 +45,6 @@ public final class OutcomeStore {
         ERROR
     }
 
-    /**
-     * @param signatures   bug registry ids this migration hit
-     * @param detail       short reason, e.g. the error or the known-limitation rule
-     * @param cedarVersion {@code SELECT version()} on Cedar, null if unknown
-     */
     public record Entry(Outcome outcome, List<String> signatures, String detail, String cedarVersion, String testedAt) {
         public Entry {
             signatures = signatures == null ? List.of() : List.copyOf(signatures);
@@ -74,7 +66,6 @@ public final class OutcomeStore {
         return file;
     }
 
-    /** All entries, sorted by migration name; empty if the file does not exist yet. */
     public TreeMap<String, Entry> readAll() {
         if (!Files.exists(file)) {
             return new TreeMap<>();
@@ -90,7 +81,6 @@ public final class OutcomeStore {
         putAll(Map.of(migration, new Entry(outcome, signatures, detail, cedarVersion, Instant.now().toString())));
     }
 
-    /** Adds or replaces entries in one write. */
     public void putAll(Map<String, Entry> entries) {
         JVM_LOCK.lock();
         try {
@@ -127,11 +117,11 @@ public final class OutcomeStore {
         Set<Outcome> outcomes = parts.stream()
                 .filter(part -> !part.equals("UNTESTED"))
                 .flatMap(part -> switch (part) {
-                    case "FAILED" -> java.util.stream.Stream.of(Outcome.BUG, Outcome.ERROR);
-                    case "LIMITATIONS", "LIMITATION" -> java.util.stream.Stream.of(Outcome.KNOWN_LIMITATION);
+                    case "FAILED" -> Stream.of(Outcome.BUG, Outcome.ERROR);
+                    case "LIMITATIONS", "LIMITATION" -> Stream.of(Outcome.KNOWN_LIMITATION);
                     default -> {
                         try {
-                            yield java.util.stream.Stream.of(Outcome.valueOf(part));
+                            yield Stream.of(Outcome.valueOf(part));
                         } catch (IllegalArgumentException e) {
                             throw new IllegalArgumentException("Unknown migrations.select value '" + part
                                     + "', expected untested, all, failed or one of " + Arrays.toString(Outcome.values()));

@@ -61,6 +61,13 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.BlockingDeque;
+import java.util.concurrent.LinkedBlockingDeque;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.Statement;
+import java.sql.SQLException;
 
 @Execution(ExecutionMode.CONCURRENT)
 class MigrationCompatibilityTest {
@@ -69,66 +76,45 @@ class MigrationCompatibilityTest {
     private static final Duration STATEMENT_TIMEOUT = Duration.ofSeconds(120);
     private static final Duration REDUCTION_STATEMENT_TIMEOUT = Duration.ofSeconds(30);
     private static final Duration CEDAR_STARTUP_TIMEOUT = Duration.ofMinutes(2);
-    /**
-     * Socket timeout of the Cedar connections, longer than any statement timeout: only a server that hangs (and ignores
-     * the cancel of the statement timeout) runs into it, then the liveness check reports it as not responding.
-     */
+    // longer than the statement timeout, so only a server that hangs and ignores the cancel runs into it
     private static final Duration SOCKET_TIMEOUT = STATEMENT_TIMEOUT.plusMinutes(1);
-    /** Connect, login and query timeout of the liveness check ({@code SELECT 1}). */
     private static final int LIVENESS_TIMEOUT_SECONDS = 20;
-    /** Lines of the container log that go into the evidence of a crash. */
     private static final int CRASH_LOG_LINES = 30;
-    /**
-     * Restart phase: how long Cedar may take to shut down after SIGTERM before Docker kills it. Cedar normally stops
-     * within a second; a Cedar that needs longer did not shut down cleanly.
-     */
+    // Cedar normally stops within a second after SIGTERM, anything above this is not a clean shutdown
     private static final int CEDAR_STOP_TIMEOUT_SECONDS = 60;
-    /** The log line of Cedar's final server, see the wait strategy of {@link #newCedarContainer()}. */
     private static final Pattern CEDAR_LISTENING = Pattern.compile("Listening on ");
-    /**
-     * Memory limit of every Cedar container ({@code -Dcedar.memory}, e.g. {@code 2g} or {@code 1536m}). Cedar sizes its
-     * buffers by it, and a Cedar that needs more is killed by Docker on its own, instead of the shared memory running
-     * out and the OOM killer hitting a container of another test.
-     */
+    // Without a limit a Cedar that grows too much eats the shared Docker memory and the OOM killer
+    // hits a container of some other test instead.
     private static final long CEDAR_MEMORY_BYTES = parseMemory(System.getProperty("cedar.memory", "2g"));
-    /** Reduce a new bug right after it was found; {@code -DbugRegistry.autoReduce=false} turns it off. */
     private static final boolean AUTO_REDUCE =
             !"false".equalsIgnoreCase(System.getProperty("bugRegistry.autoReduce", "true"));
-    private static final BugRegistry BUG_REGISTRY =new BugRegistry(Paths.get(System.getProperty("bugRegistry.dir", "bug_registry")));
-    /** All migrations; the test never moves them, their outcome goes to {@link #OUTCOMES}. */
+    private static final boolean AUTO_ISSUE = Boolean.getBoolean("bugRegistry.autoIssue");
+    private static final BugRegistry BUG_REGISTRY =
+            new BugRegistry(Paths.get(System.getProperty("bugRegistry.dir", "bug_registry")));
     private static final Path MIGRATIONS_DIR =
             Paths.get(System.getProperty("migrations.dir", "src/test/resources/migrations"));
     private static final OutcomeStore OUTCOMES =
             new OutcomeStore(Paths.get(System.getProperty("migrations.outcomes", "results/outcomes.json")));
+    private static final KnownLimitations KNOWN_LIMITATIONS = KnownLimitations.load();
 
-    /** Progress lines ([delta 12/2153 finished] ...) and a heartbeat per run; grep for the name in brackets. */
     private static final Progress DELTA_PROGRESS = new Progress("delta");
     private static final Progress REDUCE_PROGRESS = new Progress("reduce");
     private static final Progress REFINE_PROGRESS = new Progress("refine");
     private static final Progress ISSUE_PROGRESS = new Progress("issue");
-    /** Triage and file an issue for a new bug right after its auto reduction; {@code -DbugRegistry.autoIssue=true}. */
-    private static final boolean AUTO_ISSUE = Boolean.getBoolean("bugRegistry.autoIssue");
-    private static final KnownLimitations KNOWN_LIMITATIONS = KnownLimitations.load();
-    /** Serializes the filing of issues, so two bugs of one group never both create an issue. */
-    private static final java.util.concurrent.locks.ReentrantLock ISSUE_LOCK = new java.util.concurrent.locks.ReentrantLock();
-    /** What the running test found (signatures, auto reductions), for its progress line; one instance per test. */
+
+    // two bugs of the same group running in parallel must not both open an issue
+    private static final ReentrantLock ISSUE_LOCK = new ReentrantLock();
     private final List<String> progressNotes = new ArrayList<>();
 
     private static final String DB_PASSWORD = System.getenv().getOrDefault("CEDAR_PASSWORD", "iAmAHighlySecure!Password!1");
     private static final String LICENSE_KEY = System.getenv("MY_LICENSE_KEY");
-    /**
-     * How many tests one pair of containers serves before it is replaced by a freshly started one
-     * ({@code -Dcontainers.reuse}, default 1: every test gets a new pair, so nothing an earlier migration left behind,
-     * e.g. Cedar's memory, can affect it). With more, both databases are reset between two tests and the reset is
-     * verified with a full snapshot (see {@link DatabaseResetter}); a pair whose reset fails is restarted.
-     */
+    // Tests per container pair. Default 1 so nothing left over from an earlier migration (e.g. Cedar's
+    // memory usage) can influence the next one. With more, DatabaseResetter resets and verifies in between.
     private static final int CONTAINER_REUSE = Math.max(1, Integer.getInteger("containers.reuse", 1));
-    /** Container pairs no test is using right now; a test takes one and hands it back afterwards. */
-    private static final java.util.concurrent.BlockingDeque<Slot> IDLE_SLOTS = new java.util.concurrent.LinkedBlockingDeque<>();
-    /** Lines of the Cedar log that are left out of the crash evidence: they contain the license holder and key. */
+    private static final BlockingDeque<Slot> IDLE_SLOTS = new LinkedBlockingDeque<>();
+    // these lines contain the license holder and key, keep them out of crash reports
     private static final Pattern LICENSE_LOG_LINE = Pattern.compile("(?i)license (registered to|\\.key)|license\\.key=");
 
-    /** One Postgres and one Cedar container with their connections and resetters, reused by several tests. */
     private static final class Slot {
         PostgreSQLContainer<?> postgres;
         GenericContainer<?> cedar;
@@ -137,7 +123,6 @@ class MigrationCompatibilityTest {
         DatabaseResetter postgresResetter;
         DatabaseResetter cedarResetter;
         int uses;
-        /** Stop the containers instead of handing them back, e.g. after a crash or an error of the test. */
         boolean discard;
 
         void stop() {
@@ -187,7 +172,7 @@ class MigrationCompatibilityTest {
                         .withMemory(CEDAR_MEMORY_BYTES).withMemorySwap(CEDAR_MEMORY_BYTES));
     }
 
-    /** {@code 2g}, {@code 1536m}, {@code 512k} or plain bytes. */
+    // 2g, 1536m, 512k or plain bytes
     static long parseMemory(String value) {
         String text = value.strip().toLowerCase(Locale.ROOT);
         long factor = switch (text.isEmpty() ? ' ' : text.charAt(text.length() - 1)) {
@@ -209,10 +194,7 @@ class MigrationCompatibilityTest {
                 + "/postgres?user=postgres&password=" + DB_PASSWORD;
     }
 
-    /**
-     * The host port of Cedar right now. Docker gives the container another random host port when it is started again
-     * (restart phase), while {@link GenericContainer#getFirstMappedPort()} keeps the port of the first start.
-     */
+    // getFirstMappedPort() keeps returning the port of the first start, but Docker assigns a new one on restart
     private static int cedarPort(GenericContainer<?> cedarContainer) {
         try {
             Ports.Binding[] bindings = cedarContainer.getCurrentContainerInfo().getNetworkSettings().getPorts()
@@ -226,13 +208,7 @@ class MigrationCompatibilityTest {
         return cedarContainer.getFirstMappedPort();
     }
 
-    /**
-     * Restart phase: shuts Cedar down cleanly ({@code docker stop}, SIGTERM) and starts the same container again, with
-     * its data (a Docker volume). Waits for the final server as at the first start, then points {@code connections} at
-     * the new port.
-     *
-     * @return null if Cedar is back, otherwise how the restart failed
-     */
+    /** docker stop + start on the same container. Returns null if Cedar came back, otherwise what went wrong. */
     static Detection.Crash restartCedarServer(GenericContainer<?> container, DatabaseConnections connections) {
         var docker = DockerClientFactory.instance().client();
         String id = container.getContainerId();
@@ -284,7 +260,6 @@ class MigrationCompatibilityTest {
         return new DatabaseConnections(cedarJdbcUrl(container), "postgres", DB_PASSWORD);
     }
 
-    /** Liveness of the current Cedar container of this test; it can be replaced by a restart. */
     private Detection.Crash checkCedarAlive() {
         return checkAlive(slot.cedar, cedarBaseUrl(slot.cedar), "postgres", DB_PASSWORD);
     }
@@ -294,12 +269,7 @@ class MigrationCompatibilityTest {
                 slot.postgres.getPassword());
     }
 
-    /**
-     * A database is alive if its container runs and it answers {@code SELECT 1} within
-     * {@value #LIVENESS_TIMEOUT_SECONDS} seconds.
-     *
-     * @return null if alive, otherwise how it died, with the exit code and the last lines of the log as evidence
-     */
+    /** null if the container runs and answers SELECT 1, otherwise how it died. */
     private static Detection.Crash checkAlive(GenericContainer<?> container, String jdbcUrl, String user,
                                               String password) {
         if (!container.isRunning()) {
@@ -308,12 +278,12 @@ class MigrationCompatibilityTest {
         int timeout = LIVENESS_TIMEOUT_SECONDS;
         String probeUrl = jdbcUrl + (jdbcUrl.contains("?") ? "&" : "?")
                 + "connectTimeout=" + timeout + "&socketTimeout=" + timeout + "&loginTimeout=" + timeout;
-        try (java.sql.Connection connection = java.sql.DriverManager.getConnection(probeUrl, user, password);
-             java.sql.Statement statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection(probeUrl, user, password);
+             Statement statement = connection.createStatement()) {
             statement.setQueryTimeout(timeout);
             statement.execute("SELECT 1");
             return null;
-        } catch (java.sql.SQLException e) {
+        } catch (SQLException e) {
             if (!container.isRunning()) {
                 // the container was still shutting down at the first check
                 return new Detection.Crash(Detection.Crash.CONTAINER_STOPPED, describeStopped(container));
@@ -335,7 +305,6 @@ class MigrationCompatibilityTest {
         return state + lastLogLines(container);
     }
 
-    /** The end of the container log, without the lines that name the license holder or show the key. */
     static String lastLogLines(GenericContainer<?> container) {
         try {
             return lastLogLines(container.getLogs());
@@ -350,10 +319,6 @@ class MigrationCompatibilityTest {
                 + String.join("\n", lines.subList(Math.max(0, lines.size() - CRASH_LOG_LINES), lines.size()));
     }
 
-    /**
-     * Takes a pair of containers: a reused one, reset to its clean state, or a freshly started one. The verified clean
-     * state is the "before" state of the migration, so no extra snapshot is needed.
-     */
     @BeforeEach
     void setUpDatabases() {
         Slot taken = IDLE_SLOTS.pollFirst();
@@ -371,7 +336,6 @@ class MigrationCompatibilityTest {
         bind(taken);
     }
 
-    /** Starts both containers and takes the baseline of their clean databases. */
     private Slot startSlot() {
         Slot started = new Slot();
         started.postgres = newPostgresContainer();
@@ -392,11 +356,6 @@ class MigrationCompatibilityTest {
         return started;
     }
 
-    /**
-     * Brings a reused pair back to its clean state, both at the same time.
-     *
-     * @return false if a database is no longer alive; the pair is replaced then
-     */
     private boolean prepareForReuse(Slot reused) {
         if (checkAlive(reused.postgres, reused.postgres.getJdbcUrl(), reused.postgres.getUsername(),
                 reused.postgres.getPassword()) != null
@@ -414,7 +373,6 @@ class MigrationCompatibilityTest {
         }
     }
 
-    /** Makes {@code taken} the containers of this test. */
     private void bind(Slot taken) {
         slot = taken;
         slot.uses++;
@@ -432,7 +390,7 @@ class MigrationCompatibilityTest {
         cedarClean = slot.cedarResetter.baseline();
     }
 
-    /** Replaces the Postgres container with a fresh one; used by the resetter when even a hard reset fails. */
+    // used by the resetters when even a hard reset doesn't get the database clean again
     private static void restartPostgres(Slot target) {
         target.postgres.stop();
         target.postgres = newPostgresContainer();
@@ -441,7 +399,6 @@ class MigrationCompatibilityTest {
                 target.postgres.getPassword());
     }
 
-    /** Replaces the Cedar container with a fresh one; used by the resetter when even a hard reset fails. */
     private static void restartCedar(Slot target) {
         target.cedar.stop();
         target.cedar = newCedarContainer();
@@ -449,7 +406,6 @@ class MigrationCompatibilityTest {
         target.cedarConnections.retarget(cedarJdbcUrl(target.cedar), "postgres", DB_PASSWORD);
     }
 
-    /** The resetters of this test's containers; their baseline is the clean database of the freshly started pair. */
     private Resetters newResetters() {
         return new Resetters(slot.postgresResetter, slot.cedarResetter);
     }
@@ -458,19 +414,16 @@ class MigrationCompatibilityTest {
         return new MigrationExecutor(dataSource, TRANSACTION_MODE, STATEMENT_TIMEOUT);
     }
 
-    /** Postgres of this test for {@link Detection#run}, with every phase. */
     private Detection.Database postgresDatabase() {
         return new Detection.Database(postgresTemplate, postgresExecutor, this::checkPostgresAlive,
                 postgresRollbackExecutor);
     }
 
-    /** Cedar of this test for {@link Detection#run}, with every phase. */
     private Detection.Database cedarDatabase() {
         return new Detection.Database(cedarTemplate, cedarExecutor, this::checkCedarAlive, cedarRollbackExecutor,
                 () -> restartCedarServer(slot.cedar, slot.cedarConnections));
     }
 
-    /** Hands the containers back for the next test, or stops them. */
     @AfterEach
     void tearDownContainers() {
         if (slot == null) {
@@ -540,11 +493,7 @@ class MigrationCompatibilityTest {
         }
     }
 
-    /**
-     * Runs the selected migrations ({@code -Dmigrations.select}, default {@code untested}) on both databases, registers
-     * every divergence in the bug registry and stores the outcome per migration in {@link #OUTCOMES}. The migration
-     * files are never moved. BUG fails the test, KNOWN_LIMITATION, LICENSE_MISSING and BOTH_FAIL skip it.
-     */
+    // main test, see README for the outcomes and -Dmigrations.select
     @ParameterizedTest(name = "Compare state DELTA for {0}", allowZeroInvocations = true)
     @MethodSource("provideDeltaFiles")
     void testSqlStatementDeltaAgainstBothDatabases(Path sqlFilePath) throws Exception {
@@ -587,7 +536,6 @@ class MigrationCompatibilityTest {
         }
     }
 
-    /** How one migration ended, with the bug registry ids it hit and a short reason. */
     private record Classification(OutcomeStore.Outcome outcome, List<String> signatures, String detail) {
     }
 
@@ -622,10 +570,7 @@ class MigrationCompatibilityTest {
         }
     }
 
-    /**
-     * Known limitations are recognized like in the issue triage: Cedar's "not implemented" errors, the
-     * {@link KnownLimitations} rules, and bugs whose stored triage (LLM or manual) says KNOWN_LIMITATION.
-     */
+    // known limitations are detected the same way as in the issue triage
     private Classification classify(String sql, Detection detection, List<String> signatureIds) {
         MigrationResult postgresResult = detection.postgres();
         MigrationResult cedarResult = detection.cedar();
@@ -681,7 +626,6 @@ class MigrationCompatibilityTest {
         return new Classification(OutcomeStore.Outcome.SUCCESS, List.of(), "");
     }
 
-    /** True if every bug was triaged (by LLM or by hand) as a known limitation. */
     private static boolean triagedAsKnownLimitation(List<String> signatureIds) {
         return !signatureIds.isEmpty() && signatureIds.stream().allMatch(id -> {
             Triage triage = BUG_REGISTRY.triage(BUG_REGISTRY.directoryOf(id));
@@ -689,14 +633,10 @@ class MigrationCompatibilityTest {
         });
     }
 
-    /** Both resetters, or null if auto reduction is off. */
     private record Resetters(DatabaseResetter postgres, DatabaseResetter cedar) {
     }
 
-    /**
-     * New bugs are reduced right after the test that found them, unless {@code -DbugRegistry.autoReduce=false}.
-     * The resetters have to take their baseline before the migration runs, while the databases are still clean.
-     */
+    // must be called before the migration runs, the baseline has to be the clean database
     private Resetters captureBaselineForAutoReduction() {
         if (!AUTO_REDUCE) {
             return null;
@@ -704,10 +644,7 @@ class MigrationCompatibilityTest {
         return newResetters();
     }
 
-    /**
-     * Reduces every bug this migration registered first, on the same containers. A failing reduction is logged and
-     * stored in meta.json, but never hides the outcome of the compatibility test itself.
-     */
+    // a failed reduction is only logged, it must not change the result of the test itself
     private void autoReduceNewBugs(List<BugRegistry.Registration> registrations, Resetters resetters) {
         if (resetters == null) {
             return;
@@ -736,24 +673,13 @@ class MigrationCompatibilityTest {
         }
     }
 
-    /** Runs the migration on both databases and computes the bug signatures of every divergence. */
     private Detection runAndDetect(String sqlQuery) {
         // the clean state of the reset (or of the fresh start) is the state before the migration
         return Detection.run(SqlScriptSplitter.splitIntoStatements(sqlQuery),
                 postgresDatabase(), postgresClean, cedarDatabase(), cedarClean);
     }
 
-    /**
-     * Reduces every registered bug without reproducer.sql to a minimal reproducer: oracle + mechanical reduction,
-     * optionally followed by the LLM loop, then a final check in fresh containers. Only a reproducer that passes the
-     * final check is written as reproducer.sql with status DONE.
-     * Run with {@code mvn test -Dtest='MigrationCompatibilityTest#reduceRegisteredBug' -DbugRegistry.reduce=true},
-     * optionally {@code -DbugRegistry.only=<part of the signature id>}, {@code -DbugRegistry.reduceAll=true} to
-     * redo bugs that already have a reproducer, {@code -DbugRegistry.llm=true} to enable the LLM loop (provider and
-     * model from application.yaml, overridable with e.g. {@code -Dllm.provider=openrouter}),
-     * {@code -DbugRegistry.llmCalls=20} for the number of LLM calls and {@code -DbugRegistry.timeLimit=60m} for the
-     * time limit per bug.
-     */
+    // Shrinks every registered bug without reproducer.sql. Options: see README.
     @ParameterizedTest(name = "Reduce {0}", allowZeroInvocations = true)
     @MethodSource("provideBugsToReduce")
     @EnabledIfSystemProperty(named = "bugRegistry.reduce", matches = "true")
@@ -784,18 +710,9 @@ class MigrationCompatibilityTest {
         }
     }
 
-    /**
-     * Second pass with the LLM for bugs whose reproducer is still large after the mechanical reduction, typically
-     * because the bug sits inside a long expression that the mechanical steps cannot shrink. Starts from the existing
-     * reproducer.sql (not from the original migration), runs the mechanical steps and the LLM loop on it and replaces
-     * reproducer.sql only if the result is smaller and passes every check, including the one in fresh containers.
-     * Otherwise the existing reproducer stays untouched. The outcome is stored under {@code refinement} in meta.json.
-     * <p>
-     * Run with {@code mvn test -Dtest='MigrationCompatibilityTest#refineReproducerWithLlm' -DbugRegistry.refine=true},
-     * plus the LLM settings of {@link #reduceRegisteredBug} (e.g. {@code -Dllm.provider=openrouter}).
-     * {@code -DbugRegistry.refineMinLength=300} sets from which reproducer size (characters of SQL) a bug is refined,
-     * {@code -DbugRegistry.refineAgain=true} includes bugs that were refined before.
-     */
+    // The mechanical steps can't shrink inside an expression, so some reproducers stay long (huge INSERT ... WITH,
+    // long GRANT lists). This runs the LLM loop again starting from reproducer.sql and only replaces it if the
+    // result is smaller and still passes the fresh-container check.
     @ParameterizedTest(name = "Refine {0}", allowZeroInvocations = true)
     @MethodSource("provideBugsToRefine")
     @EnabledIfSystemProperty(named = "bugRegistry.refine", matches = "true")
@@ -853,19 +770,8 @@ class MigrationCompatibilityTest {
         }
     }
 
-    /**
-     * Triages a reduced bug and creates a GitHub issue for it if it is a real bug. The reproducer runs once more on
-     * fresh containers, so the issue shows the error of the reproducer itself (not of the original migration) and no
-     * issue is created for a bug the current Cedar image no longer has. Known limitations ("feature xy not supported
-     * yet") are filtered by {@link KnownLimitations} rules and, where those don't decide, by the LLM.
-     * <p>
-     * Run with {@code GITHUB_TOKEN=... mvn test -Dtest='MigrationCompatibilityTest#createGithubIssue'
-     * -DbugRegistry.issues=true}. Without {@code GITHUB_TOKEN}, or with {@code -Dgithub.dryRun=true}, only issue.md
-     * is written into the bug folder. Further options: {@code -DbugRegistry.only=...}, {@code -Dgithub.repo=owner/name},
-     * {@code -DbugRegistry.retriage=true} (triage again, except manual verdicts), {@code -DbugRegistry.issueUnsure=true}
-     * (also file UNSURE verdicts), {@code -DbugRegistry.triageLlm=false} (rules only), plus the LLM settings of
-     * {@link #reduceRegisteredBug}.
-     */
+    // The reproducer is run again on fresh containers first, so the issue shows its own error and bugs that the
+    // current Cedar image no longer has are not filed.
     @ParameterizedTest(name = "Issue for {0}", allowZeroInvocations = true)
     @MethodSource("provideBugsForIssues")
     @EnabledIfSystemProperty(named = "bugRegistry.issues", matches = "true")
@@ -891,11 +797,7 @@ class MigrationCompatibilityTest {
         }
     }
 
-    /**
-     * @param outcome CREATED, EXISTING, LINKED (to the issue of a bug of its group), DUPLICATE (added to an issue the
-     *                LLM found to have the same cause), GROUPED, DRY_RUN, KNOWN_LIMITATION, UNSURE or NOT_REPRODUCED
-     * @param filed   true if an issue exists (or would, in a dry run)
-     */
+    // outcome: CREATED, EXISTING, LINKED, DUPLICATE, GROUPED, DRY_RUN, KNOWN_LIMITATION, UNSURE or NOT_REPRODUCED
     private record IssueOutcome(String outcome, String detail, boolean filed) {
     }
 
@@ -978,10 +880,6 @@ class MigrationCompatibilityTest {
         }
     }
 
-    /**
-     * True if the reproducer of {@code other} produces the signature {@code canonical} too. A bug without reproducer
-     * (not reduced yet) can't be checked and doesn't count.
-     */
     private boolean reproducesToo(BugRegistry.RegisteredBug other, String canonical, Resetters resetters) {
         if (!Files.exists(other.directory().resolve(BugRegistry.REPRODUCER_FILE))) {
             return false;
@@ -993,13 +891,7 @@ class MigrationCompatibilityTest {
         return detection.signatures().stream().anyMatch(signature -> signature.canonical().equals(canonical));
     }
 
-    /**
-     * Creates the issue, unless this bug or one of its group already has one or the LLM finds it to be a duplicate of
-     * an open issue. Then the bug is only linked to that issue in its meta.json; existing issues are never commented on.
-     * A bug of the group counts only if it shares a specific signature with this one ({@code linkable}); a shared
-     * generic signature ({@link BugSignature#isGeneric()}) leaves the decision to the duplicate check.
-     * The issue is stored in the meta.json of every bug it covers.
-     */
+    // Existing issues are never commented on, a bug that belongs to one is only linked in meta.json.
     private IssueOutcome fileIssue(BugRegistry.RegisteredBug bug, BugEvidence evidence, List<BugEvidence> related,
                                    List<BugEvidence> linkable, Triage triage, IssueReport report) {
         Path directory = bug.directory();
@@ -1072,13 +964,11 @@ class MigrationCompatibilityTest {
         return new IssueOutcome("CREATED", issue.url() + (related.isEmpty() ? "" : ", groups " + related.size() + " more"), true);
     }
 
-    /** Without GITHUB_TOKEN or with {@code -Dgithub.dryRun=true} only issue.md is written. */
     private static boolean isDryRun() {
         String token = System.getenv("GITHUB_TOKEN");
         return token == null || token.isBlank() || Boolean.getBoolean("github.dryRun");
     }
 
-    /** The issue a bug is linked to in meta.json, or found by its marker on GitHub. */
     private static Optional<GithubIssues.Issue> issueOf(String signatureId, GithubIssues github,
                                                         List<GithubIssues.TrackedIssue> tracked) {
         JsonNode issue = BUG_REGISTRY.meta(BUG_REGISTRY.directoryOf(signatureId)).path("issue");
@@ -1088,10 +978,6 @@ class MigrationCompatibilityTest {
         return github.findBySignature(signatureId, tracked);
     }
 
-    /**
-     * Links the bug to the issue in its meta.json, and the bugs of its group that are not linked to an issue yet
-     * ({@code GROUPED}, with {@code groupedWith}).
-     */
     private static void storeIssueFor(GithubIssues github, GithubIssues.Issue issue, String status, String title,
                                       String signatureId, List<BugEvidence> related, String reason) {
         Map<String, Object> meta = new LinkedHashMap<>();
@@ -1116,7 +1002,6 @@ class MigrationCompatibilityTest {
         }
     }
 
-    /** The LLM duplicate check, unless {@code -DbugRegistry.duplicateCheck=false} or the LLM can't be created. */
     private static Optional<DuplicateCheck> newDuplicateCheck() {
         if ("false".equalsIgnoreCase(System.getProperty("bugRegistry.duplicateCheck"))) {
             return Optional.empty();
@@ -1152,10 +1037,6 @@ class MigrationCompatibilityTest {
                 cedarVersion, migrations);
     }
 
-    /**
-     * How Cedar died: at which statement (with the error the connection reported) or after the migration, plus the
-     * exit code and the end of the container log.
-     */
     private static String describeCrash(Detection detection) {
         MigrationResult cedarResult = detection.cedar();
         BugSignature.Phase phase = detection.signatures().isEmpty() ? BugSignature.Phase.MIGRATION
@@ -1181,8 +1062,6 @@ class MigrationCompatibilityTest {
         }
     }
 
-    /** Rules plus the configured LLM, unless {@code -DbugRegistry.triageLlm=false} or the LLM can't be created. */
-    /** The catalog diff of a state mismatch, or the error and statement of a failure (which has no diff). */
     private static String describeDifference(BugEvidence evidence) {
         if (evidence.diff() != null) {
             return evidence.diff().strip();
@@ -1204,10 +1083,7 @@ class MigrationCompatibilityTest {
         }
     }
 
-    /**
-     * Reduced bugs (status DONE) without a GitHub issue. Bugs already triaged as KNOWN_LIMITATION are skipped without
-     * starting containers, unless {@code -DbugRegistry.retriage=true} (manual verdicts are always respected).
-     */
+    // bugs already triaged as KNOWN_LIMITATION are skipped here, so no containers are started for them
     static Stream<String> provideBugsForIssues() {
         String only = System.getProperty("bugRegistry.only", "");
         boolean retriage = Boolean.getBoolean("bugRegistry.retriage");
@@ -1224,7 +1100,6 @@ class MigrationCompatibilityTest {
                 .map(BugRegistry.RegisteredBug::signatureId));
     }
 
-    /** Short summary of a reduction for the progress lines. */
     private static String describe(Reducer.Result result) {
         if (result.reproducer() == null) {
             return result.log().isEmpty() ? "" : Progress.firstLine(result.log().get(result.log().size() - 1));
@@ -1239,12 +1114,11 @@ class MigrationCompatibilityTest {
         return text;
     }
 
-    /** Length of the SQL, measured like {@link Reducer.Result#toMeta()} does. */
+    // same measure as Reducer.Result#toMeta()
     private static int sqlLength(List<String> statements) {
         return String.join(";\n", statements).length();
     }
 
-    /** The statements of reproducer.sql, without the comment header. */
     private static List<String> reproducerStatements(BugRegistry.RegisteredBug bug) {
         try {
             String sql = Files.readString(bug.directory().resolve(BugRegistry.REPRODUCER_FILE));
@@ -1267,15 +1141,10 @@ class MigrationCompatibilityTest {
         return text;
     }
 
-    /** @param status what was stored in meta.json, {@link BugRegistry#STATUS_DONE} on success */
     private record ReductionOutcome(Reducer.Result result, String status, Map<String, Object> meta) {
     }
 
-    /**
-     * Reduces one registered bug and stores the outcome (and the reproducer, if any) in its folder.
-     *
-     * @param postgresResetter must have taken its baseline on a clean database
-     */
+    // the resetters must have taken their baseline on a clean database
     private ReductionOutcome reduceAndStore(BugRegistry.RegisteredBug bug, DatabaseResetter postgresResetter,
                                             DatabaseResetter cedarResetter) {
         String signatureId = bug.signatureId();
@@ -1318,7 +1187,6 @@ class MigrationCompatibilityTest {
                 cedarResetter);
     }
 
-    /** LLM provider and model from application.yaml, overridable with system properties. */
     private static Reducer.CandidateProposer newLlmProposer(BugRegistry.RegisteredBug bug) {
         LlmClient client = LlmClients.fromConfiguration();
         return new LlmCandidateProposer(client, client.defaultModel(), bug.kind(), bug.canonical(), bug.details());
@@ -1331,10 +1199,7 @@ class MigrationCompatibilityTest {
                         DurationStyle.SIMPLE.print(Reducer.LlmLimits.DEFAULT.timeLimit()))));
     }
 
-    /**
-     * @param migrations connections for the candidates, never the pool of {@code template}: a candidate's session
-     *                   state (SET ROLE, ...) must not reach the snapshots
-     */
+    // migrations must not be the pool of template, otherwise SET ROLE etc. of a candidate leaks into the snapshots
     private static Detection.Database reductionDatabase(NamedParameterJdbcTemplate template, DataSource migrations,
                                                         Detection.Liveness liveness, Detection.Restart restart) {
         return new Detection.Database(template,
@@ -1344,12 +1209,8 @@ class MigrationCompatibilityTest {
                 restart);
     }
 
-    /**
-     * Final check: runs the reproducer once in newly started containers, so it can't depend on anything the reset
-     * left behind.
-     *
-     * @return null if it reproduces the signature there, otherwise what happened instead
-     */
+    // Final check in new containers, so the reproducer can't depend on leftovers of the reset.
+    // Returns null if it reproduces.
     private String checkInFreshContainers(BugRegistry.RegisteredBug bug, List<String> reproducer) {
         try (PostgreSQLContainer<?> freshPostgres = newPostgresContainer();
              GenericContainer<?> freshCedar = newCedarContainer()) {
@@ -1382,7 +1243,6 @@ class MigrationCompatibilityTest {
         return text;
     }
 
-    /** @param origin how the reproducer was reduced, written after "Reduced from &lt;first migration&gt;: " */
     private static String renderReproducer(BugRegistry.RegisteredBug bug, List<String> reproducer, String origin) {
         StringBuilder sql = new StringBuilder()
                 .append("-- Reproducer for ").append(bug.signatureId()).append('\n')
@@ -1416,7 +1276,6 @@ class MigrationCompatibilityTest {
                 .map(BugRegistry.RegisteredBug::signatureId));
     }
 
-    /** Bugs with a reproducer.sql of at least refineMinLength characters of SQL, by default not refined before. */
     static Stream<String> provideBugsToRefine() {
         String only = System.getProperty("bugRegistry.only", "");
         int minLength = Integer.getInteger("bugRegistry.refineMinLength", 300);
@@ -1492,7 +1351,6 @@ class MigrationCompatibilityTest {
         assertNoDiff(cedarTotalDelta.diff(pgTotalDelta));
     }
 
-    /** The migrations selected by {@code -Dmigrations.select} (default {@code untested}), sorted by name. */
     static Stream<Path> provideSqlFiles() throws IOException {
         var selected = OUTCOMES.selection(System.getProperty("migrations.select", "untested"));
         return sqlFilesIn(MIGRATIONS_DIR)

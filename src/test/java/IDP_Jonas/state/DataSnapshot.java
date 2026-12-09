@@ -24,28 +24,22 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.time.Duration;
 import java.util.stream.Collectors;
+import java.util.function.BiPredicate;
+import java.util.regex.Matcher;
+import java.time.LocalDate;
+import java.time.DateTimeException;
 
 /**
- * What the catalog can't show: the rows in the user tables, and whether privileges and constraints are enforced.
- * Part of every {@link DatabaseState}, so the delta, the diff and the bug signatures work as for the catalog queries.
- *
+ * Things the catalog doesn't show, stored as extra "tables" in {@link DatabaseState} so they go through the same
+ * delta/diff/signature logic:
  * <ul>
- *     <li>{@value #TABLE_DATA}: one row per cell of every user table: schema, table, row key (the primary key, or the
- *     whole row for a table without one), column, and the value under the name of its type (e.g. {@code numeric}), so
- *     the signature of a different value is the type, e.g. {@code tableData / VALUE_DIFF / [numeric]}. Floats and JSON
- *     are compared by value, not by text. A table with more than {@link #maxRowsPerTable} rows is compared by its row
- *     count only.</li>
- *     <li>{@value #PRIVILEGE_ENFORCEMENT}: for every role that is no superuser and every user table (and view):
- *     {@code SET ROLE}, a {@code SELECT count(*)}, and an {@code INSERT}, {@code UPDATE} and {@code DELETE} that touch
- *     no row ({@code WHERE false}), each {@code allowed}, {@code denied} (42501) or {@code unclear} (another error,
- *     no difference). Only with a Cedar license, see {@link #PRIVILEGE_PROBES}.</li>
- *     <li>{@value #CONSTRAINT_ENFORCEMENT}: for every table with rows, in a transaction that is rolled back: one of its
- *     rows inserted again ({@code duplicate_row}, a primary key or unique constraint must reject it), and per column
- *     a copy of a row with NULL in that column ({@code null_value}, NOT NULL must reject it). The SQLSTATE or
- *     {@code ok}. All values are copied (identity columns with {@code OVERRIDING SYSTEM VALUE}), so no sequence
- *     advances.</li>
+ *     <li>{@value #TABLE_DATA}: one row per cell. The value is stored under its type name, so a mismatch gives a
+ *     signature like {@code tableData / VALUE_DIFF / [numeric]}. Large tables are only compared by row count.</li>
+ *     <li>{@value #PRIVILEGE_ENFORCEMENT}: per non-superuser role and table, SET ROLE and try SELECT/INSERT/UPDATE/DELETE
+ *     ({@code WHERE false} for the writes).</li>
+ *     <li>{@value #CONSTRAINT_ENFORCEMENT}: re-insert an existing row and copies with one NULL column, inside a
+ *     transaction that is rolled back.</li>
  * </ul>
- * {@code -Dcompare.data=false} and {@code -Dcompare.probes=false} turn the parts off.
  */
 public final class DataSnapshot {
 
@@ -55,10 +49,7 @@ public final class DataSnapshot {
 
     static final boolean DATA_ENABLED = !"false".equalsIgnoreCase(System.getProperty("compare.data"));
     static final boolean PROBES_ENABLED = !"false".equalsIgnoreCase(System.getProperty("compare.probes"));
-    /**
-     * CedarDB without a license (Community Edition) neither grants nor checks privileges, so the privilege probes
-     * only run with {@code MY_LICENSE_KEY}; {@code -Dcompare.privileges=true|false} decides explicitly.
-     */
+    // Cedar community edition doesn't check privileges at all
     static final boolean PRIVILEGE_PROBES = PROBES_ENABLED && Boolean.parseBoolean(System.getProperty(
             "compare.privileges", String.valueOf(!isBlank(System.getenv("MY_LICENSE_KEY")))));
     static int maxRowsPerTable = Integer.getInteger("compare.maxRowsPerTable", 1000);
@@ -115,21 +106,14 @@ public final class DataSnapshot {
         };
     }
 
-    /**
-     * Cedar can guarantee NOT NULL where PostgreSQL can't (see {@code SystemCatalogQuery.stricterInCedarFor}), so a
-     * NULL that only Cedar rejects is no difference.
-     */
-    /**
-     * Types whose values differ between the databases although both are right: the time of {@code DEFAULT now()} (the
-     * runs are seconds apart) and {@code gen_random_uuid()}. They are not part of the row key, and their values count as
-     * the same if they are at most {@link #TIME_TOLERANCE} apart (times) or both not null (UUIDs).
-     */
+    // now() and gen_random_uuid() legitimately differ between the two runs. Columns of these types are not part of
+    // the row key; times count as equal within TIME_TOLERANCE, UUIDs if both are non-null.
     static final Set<String> VOLATILE_TYPES = Set.of("timestamp", "timestamptz", "time", "timetz", "uuid");
     static final Duration TIME_TOLERANCE = Duration.ofMinutes(15);
 
     public static List<StateDiff.Tolerance> tolerancesFor(String key) {
         if (PRIVILEGE_ENFORCEMENT.equals(key)) {
-            java.util.function.BiPredicate<Object, Object> eitherUnclear = (postgres, cedar) -> unclear(postgres) || unclear(cedar);
+            BiPredicate<Object, Object> eitherUnclear = (postgres, cedar) -> unclear(postgres) || unclear(cedar);
             return List.of(new StateDiff.Tolerance("select", eitherUnclear), new StateDiff.Tolerance("insert", eitherUnclear),
                     new StateDiff.Tolerance("update", eitherUnclear), new StateDiff.Tolerance("delete", eitherUnclear));
         }
@@ -147,7 +131,6 @@ public final class DataSnapshot {
     private static final Pattern DATE_TIME = Pattern.compile(
             "(?:(\\d{4,})-(\\d{2})-(\\d{2})[ T])?(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,9}))?([+-]\\d{2}(?::?\\d{2})?)?( BC)?");
 
-    /** Two times (or timestamps) at most {@link #TIME_TOLERANCE} apart; for times of day around midnight too. */
     static boolean closeInTime(Object postgres, Object cedar) {
         if (postgres == null || cedar == null) {
             return false;
@@ -165,9 +148,8 @@ public final class DataSnapshot {
         return difference <= TIME_TOLERANCE.toSeconds();
     }
 
-    /** Seconds since the epoch (or since midnight for a time of day), ignoring fractions; null if unparsable. */
     private static Long seconds(String text) {
-        java.util.regex.Matcher matcher = DATE_TIME.matcher(text.strip());
+        Matcher matcher = DATE_TIME.matcher(text.strip());
         if (!matcher.matches()) {
             return null;
         }
@@ -182,15 +164,16 @@ public final class DataSnapshot {
         }
         if (matcher.group(1) != null) {
             try {
-                seconds += java.time.LocalDate.of(Integer.parseInt(matcher.group(1)), Integer.parseInt(matcher.group(2)),
+                seconds += LocalDate.of(Integer.parseInt(matcher.group(1)), Integer.parseInt(matcher.group(2)),
                         Integer.parseInt(matcher.group(3))).toEpochDay() * 86_400;
-            } catch (java.time.DateTimeException e) {
+            } catch (DateTimeException e) {
                 return null;
             }
         }
         return seconds;
     }
 
+    // Cedar can guarantee NOT NULL where PostgreSQL can't, so a NULL only Cedar rejects is fine
     public static List<StateDiff.StricterInCedar> stricterInCedarFor(String key) {
         if (CONSTRAINT_ENFORCEMENT.equals(key)) {
             return List.of(new StateDiff.StricterInCedar("null_value", "ok", "23502"),
@@ -205,18 +188,9 @@ public final class DataSnapshot {
         }
     }
 
-    /**
-     * @param insertable    not a generated column
-     * @param identityAlways {@code GENERATED ALWAYS AS IDENTITY}: an INSERT with a value for it needs
-     *                       {@code OVERRIDING SYSTEM VALUE}
-     */
     record Column(String name, boolean insertable, boolean identityAlways) {
     }
 
-    /**
-     * Adds the rows of every enabled part to {@code data}; a part that fails goes to {@code errors} instead, like a
-     * failing catalog query.
-     */
     static void capture(NamedParameterJdbcTemplate template, Map<String, List<Map<String, Object>>> data,
                         Map<String, String> errors) {
         if (!DATA_ENABLED && !PROBES_ENABLED) {
@@ -349,7 +323,7 @@ public final class DataSnapshot {
         return cell;
     }
 
-    /** Floats by their value (the text depends on extra_float_digits), JSON by its content (not its formatting). */
+    // float text depends on extra_float_digits, JSON formatting differs
     static String normalizeValue(String type, String value) {
         if (value == null || type == null) {
             return value;
@@ -436,11 +410,7 @@ public final class DataSnapshot {
         return row;
     }
 
-    /**
-     * {@code allowed}, {@code denied} (insufficient privilege) or {@code unclear <SQLSTATE>} for any other error: it
-     * may come before the privilege check (Cedar checks NOT NULL on {@code INSERT ... SELECT NULL WHERE false} before
-     * the privilege), so it says nothing about the privilege and is no difference (see {@link #tolerancesFor}).
-     */
+    // Any other error is "unclear": Cedar e.g. checks NOT NULL before the privilege, so it says nothing about it.
     private static String probe(Connection connection, String sql) {
         try (Statement statement = connection.createStatement()) {
             statement.setQueryTimeout(PROBE_TIMEOUT_SECONDS);
@@ -457,7 +427,6 @@ public final class DataSnapshot {
         return value != null && value.toString().startsWith(UNCLEAR);
     }
 
-    /** SET ROLE itself: {@code allowed} or its SQLSTATE. */
     private static String setRole(Connection connection, String role) {
         try (Statement statement = connection.createStatement()) {
             statement.setQueryTimeout(PROBE_TIMEOUT_SECONDS);
@@ -521,7 +490,6 @@ public final class DataSnapshot {
         return row;
     }
 
-    /** {@code ok} or the SQLSTATE; the statement never stays, it runs in a transaction that is rolled back. */
     private static String inRolledBackTransaction(Connection connection, String sql) throws SQLException {
         connection.setAutoCommit(false);
         try (Statement statement = connection.createStatement()) {
