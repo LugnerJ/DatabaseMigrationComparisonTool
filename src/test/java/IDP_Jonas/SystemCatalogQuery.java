@@ -18,7 +18,7 @@ public enum SystemCatalogQuery {
             JOIN pg_namespace n ON n.oid = c.relnamespace
             WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
             ORDER BY schema_name, c.relname;
-            """, true, "schema_name", "relname"),
+            """, "schema_name", "relname"),
 
     PG_ROLES("pg_roles", """
             SELECT rolname, rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin, rolreplication,
@@ -26,7 +26,7 @@ public enum SystemCatalogQuery {
             FROM pg_roles
             WHERE rolname NOT LIKE 'pg_%'
             ORDER BY rolname;
-            """, true, "rolname"),
+            """, "rolname"),
 
     // ACLs (here and in pg_class, pg_attribute, pg_proc, pg_type) are compared as sorted entries like
     // app_reader=U/postgres: Cedar writes the same entries, but sometimes in another order
@@ -35,13 +35,13 @@ public enum SystemCatalogQuery {
                    (SELECT array_agg(acl::text ORDER BY acl::text) FROM unnest(nspacl) AS acl)::text AS nspacl
             FROM pg_namespace
             ORDER BY nspname
-            """, true, "nspname"),
+            """, "nspname"),
 
     PG_AM("pg_am", """
             SELECT amname, amhandler, amtype
             FROM pg_am
             ORDER BY amname
-            """, true, "amname"),
+            """, "amname"),
 
     PG_AUTHID("pg_Authid", """
             SELECT
@@ -59,7 +59,7 @@ public enum SystemCatalogQuery {
                 pg_authid
             ORDER BY
                 rolname ASC;
-            """, true, "rolname"),
+            """, "rolname"),
 
     PG_COLLATION("pg_Collation", """
                 SELECT collname,
@@ -74,7 +74,7 @@ public enum SystemCatalogQuery {
             FROM pg_collation
             ORDER BY collprovider,
                 collname;
-            """, true, "collname", "collencoding"),
+            """, "collname", "collencoding"),
 
     PG_OPCLASS("pg_Opclass", """
             SELECT opcname,
@@ -83,7 +83,7 @@ public enum SystemCatalogQuery {
             ORDER BY
             opcdefault DESC,
                    opcname;
-            """, true, "opcname"),
+            """, "opcname"),
 
     // seqmax: Cedar's default maximum of a bigint sequence is 2^63-2, PostgreSQL's 2^63-1
     PG_SEQUENCE("pg_Sequence", """
@@ -100,7 +100,7 @@ public enum SystemCatalogQuery {
             JOIN pg_class c ON c.oid = s.seqrelid
             JOIN pg_namespace n ON n.oid = c.relnamespace
             ORDER BY n.nspname, c.relname;
-            """, true, "schema_name", "sequence_name"),
+            """, "schema_name", "sequence_name"),
 
     // comments with the object they belong to (kind, schema, name, column); objects of other catalogs only by their
     // catalog, user objects only (oid >= 16384, the first oid PostgreSQL gives to user objects)
@@ -141,7 +141,7 @@ public enum SystemCatalogQuery {
             WHERE d.objoid >= 16384
               AND d.classoid NOT IN ('pg_class'::regclass, 'pg_proc'::regclass, 'pg_namespace'::regclass,
                                      'pg_type'::regclass, 'pg_constraint'::regclass)
-            """, true, "object_kind", "schema_name", "object_name", "column_name"),
+            """, "object_kind", "schema_name", "object_name", "column_name"),
 
     // comments on roles and databases
     PG_SHDESCRIPTION("PgShDescription", """
@@ -152,7 +152,7 @@ public enum SystemCatalogQuery {
             SELECT 'database', db.datname, s.description
             FROM pg_shdescription s
             JOIN pg_database db ON s.classoid = 'pg_database'::regclass AND db.oid = s.objoid
-            """, true, "object_kind", "object_name"),
+            """, "object_kind", "object_name"),
 
     // role memberships (GRANT role TO user); applicable_roles and enabled_roles only show the roles of the current user
     PG_AUTH_MEMBERS("pgAuthMembers", """
@@ -163,7 +163,7 @@ public enum SystemCatalogQuery {
             JOIN pg_roles m ON m.oid = am.member
             LEFT JOIN pg_roles g ON g.oid = am.grantor
             ORDER BY role_name, member_name
-            """, true, "role_name", "member_name", "grantor_name"),
+            """, "role_name", "member_name", "grantor_name"),
 
     // ALTER DEFAULT PRIVILEGES; the privileges as sorted entries like in relacl
     PG_DEFAULT_ACL("pgDefaultAcl", """
@@ -173,7 +173,7 @@ public enum SystemCatalogQuery {
             JOIN pg_roles r ON r.oid = d.defaclrole
             LEFT JOIN pg_namespace n ON n.oid = d.defaclnamespace
             ORDER BY role_name, schema_name, d.defaclobjtype
-            """, true, "role_name", "schema_name", "defaclobjtype"),
+            """, "role_name", "schema_name", "defaclobjtype"),
 
     // ALTER DATABASE ... SET and ALTER ROLE ... [IN DATABASE ...] SET
     PG_DB_ROLE_SETTING("pgDbRoleSetting", """
@@ -183,20 +183,20 @@ public enum SystemCatalogQuery {
             LEFT JOIN pg_database d ON d.oid = s.setdatabase
             LEFT JOIN pg_roles r ON r.oid = s.setrole
             ORDER BY database_name, role_name
-            """, true, "database_name", "role_name"),
+            """, "database_name", "role_name"),
 
     // which tables and columns a view uses; the view definition itself is formatted differently by Cedar
     INFO_SCHEMA_VIEW_TABLE_USAGE("infoSchemaViewTableUsage", """
             SELECT view_schema, view_name, table_schema, table_name
             FROM information_schema.view_table_usage
             WHERE view_schema NOT IN ('pg_catalog', 'information_schema')
-            """, true),
+            """),
 
     INFO_SCHEMA_VIEW_COLUMN_USAGE("infoSchemaViewColumnUsage", """
             SELECT view_schema, view_name, table_schema, table_name, column_name
             FROM information_schema.view_column_usage
             WHERE view_schema NOT IN ('pg_catalog', 'information_schema')
-            """, true),
+            """),
 
     // the current value of every sequence: nextval in the migration (also through serial and identity columns)
     PG_SEQUENCES_STATE("pgSequencesState", """
@@ -204,7 +204,7 @@ public enum SystemCatalogQuery {
             FROM pg_sequences
             WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
             ORDER BY schemaname, sequencename
-            """, true, "schemaname", "sequencename"),
+            """, "schemaname", "sequencename"),
 
     // the CHECK expressions, normalized (see ExpressionNormalizer): Cedar adds no casts and fewer parentheses
     PG_CHECK_CONSTRAINTS("pgCheckConstraints", """
@@ -216,12 +216,12 @@ public enum SystemCatalogQuery {
             WHERE c.contype = 'c'
               AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
             ORDER BY schema_name, table_name, c.conname
-            """, true, "schema_name", "table_name", "conname"),
+            """, "schema_name", "table_name", "conname"),
 
     INFO_SCHEMA("infoSchema", """
             SELECT * FROM information_schema.tables
             ORDER BY table_schema, table_type, table_name;
-            """, true, "table_schema", "table_name"),
+            """, "table_schema", "table_name"),
 
     INFO_SCHEMA_COLUMNS("infoSchemaColumns", """
             SELECT 
@@ -270,58 +270,52 @@ public enum SystemCatalogQuery {
             FROM information_schema.columns 
             WHERE table_schema = 'public' 
             ORDER BY table_name, ordinal_position;
-            """, true, "table_schema", "table_name", "column_name"),
+            """, "table_schema", "table_name", "column_name"),
 
 
     INFO_SCHEMA_CATALOG_NAME("infoSchemaCatalogName", """
             SELECT * FROM information_schema.information_schema_catalog_name
-            """, true),
+            """),
 
     INFO_SCHEMA_ADMINISTRABLE_ROLE_AUTHORIZATIONS("infoSchemaAdministrableRoleAuthorizations", """
             SELECT * FROM information_schema.administrable_role_authorizations
-            """, true, "grantee", "role_name"),
+            """, "grantee", "role_name"),
 
     INFO_SCHEMA_APPLICABLE_ROLES("infoSchemaApplicableRoles", """
             SELECT * FROM information_schema.applicable_roles
             ORDER BY role_name, grantee
-            """, true, "grantee", "role_name"),
+            """, "grantee", "role_name"),
 
     INFO_SCHEMA_CHARACTER_SETS("infoSchemaCharacterSets", """
             SELECT * FROM information_schema.character_sets
-            """, true, "character_set_name"),
-
-    //different brackets that result in semantically equivalent result
-    INFO_SCHEMA_CHECK_CONSTRAINTS("infoSchemaCheckConstraints", """
-            SELECT check_clause, constraint_catalog, constraint_schema FROM information_schema.check_constraints
-            ORDER BY check_clause, constraint_schema
-            """, false),
+            """, "character_set_name"),
 
     INFO_SCHEMA_COLLATIONS("infoSchemaCollations", """
             SELECT * FROM information_schema.collations
-            """, true, "collation_schema", "collation_name"),
+            """, "collation_schema", "collation_name"),
 
     INFO_SCHEMA_CHARACTER_SET_APPLICABILITY("infoSchemaCharacterSetApplicability", """
             SELECT * FROM information_schema.collation_character_set_applicability
-            """, true, "collation_schema", "collation_name"),
+            """, "collation_schema", "collation_name"),
 
     INFO_SCHEMA_COLUMN_UDT_USAGE("infoSchemaColumnUdtUsage", """
             SELECT * FROM information_schema.column_udt_usage
             ORDER BY column_name, table_name
-            """, true, "table_schema", "table_name", "column_name"),
+            """, "table_schema", "table_name", "column_name"),
     INFO_SCHEMA_COLUMN_USAGE("infoSchemaConstraintColumnUsage", """
             SELECT * FROM information_schema.constraint_column_usage
             ORDER BY   constraint_name, table_name, table_schema, column_name
-            """, true, "constraint_schema", "constraint_name", "table_name", "column_name"),
+            """, "constraint_schema", "constraint_name", "table_name", "column_name"),
     INFO_SCHEMA_CONSTRAINS_TABLE_USAGE("infoSchemaConstraintTableUsage", """
             SELECT * FROM information_schema.constraint_table_usage
             ORDER BY constraint_name, table_name
-            """, true, "constraint_schema", "constraint_name", "table_name"),
+            """, "constraint_schema", "constraint_name", "table_name"),
     //remove object_name because it has different id at the end
     INFO_SCHEMA_DATA_TYPE_PRIVILEGES("infoSchemaDataTypePrivileges", """
             SELECT object_catalog, object_schema, object_type, dtd_identifier
             FROM information_schema.data_type_privileges
             ORDER BY dtd_identifier, object_schema
-            """, true),
+            """),
     INFO_SCHEMA_ELEMENT_TYPES("InfoSchemaElementTypes", """
             SELECT object_catalog,
                    object_schema,
@@ -353,11 +347,11 @@ public enum SystemCatalogQuery {
                    dtd_identifier
             FROM information_schema.element_types
             ORDER BY dtd_identifier, object_name
-            """, true, "object_schema", "object_name", "object_type", "collection_type_identifier"),
+            """, "object_schema", "object_name", "object_type", "collection_type_identifier"),
     INFO_SCHEMA_ENABLED_ROLES("infoSchemaEnabledRoles", """
             SELECT * FROM information_schema.enabled_roles
             ORDER BY role_name
-            """, true, "role_name"),
+            """, "role_name"),
     INFO_SCHEMA_KEY_COLUMN_USAGE("infoSchemaKeyColumnUsage", """
             SELECT\s
                 constraint_catalog,\s
@@ -371,7 +365,7 @@ public enum SystemCatalogQuery {
                 position_in_unique_constraint
             FROM information_schema.key_column_usage
             ORDER BY column_name, constraint_name;
-            """, true, "constraint_schema", "constraint_name", "column_name"),
+            """, "constraint_schema", "constraint_name", "column_name"),
     INFO_SCHEMA_PARAMETERS("infoSchemaParameters", """
             SELECT
                    as_locator,
@@ -405,7 +399,7 @@ public enum SystemCatalogQuery {
                    udt_catalog,
                    udt_name,
                    udt_schema
-               FROM information_schema.parameters;""", true),
+               FROM information_schema.parameters;"""),
     INFO_SCHEMA_REFERENTIAL_CONSTRAINTS("infoSchemaReferentialConstraints", """
             SELECT\s
                 constraint_catalog,\s
@@ -419,7 +413,7 @@ public enum SystemCatalogQuery {
                 delete_rule
             FROM information_schema.referential_constraints
             ORDER BY constraint_name;
-            """, true, "constraint_schema", "constraint_name"),
+            """, "constraint_schema", "constraint_name"),
     INFO_SCHEMA_ROLE_USAGE_GRANTS("infoSchemaRoleUsageGrants", """
             SELECT\s
              grantor,
@@ -432,7 +426,7 @@ public enum SystemCatalogQuery {
              is_grantable
              FROM information_schema.role_usage_grants
              ORDER BY object_name, grantee;
-            """, true, "grantee", "object_schema", "object_name", "object_type", "privilege_type"),
+            """, "grantee", "object_schema", "object_name", "object_type", "privilege_type"),
     // every column except specific_name, which contains the oid of the function
     INFO_SCHEMA_ROUTINES("infoSchemaRoutines", """
             SELECT specific_catalog,
@@ -516,11 +510,11 @@ public enum SystemCatalogQuery {
                                           result_cast_scope_name,
                                           result_cast_maximum_cardinality,
                                           result_cast_dtd_identifier
-                                      FROM information_schema.routines;""", true, "routine_schema", "routine_name"),
+                                      FROM information_schema.routines;""", "routine_schema", "routine_name"),
     INFO_SCHEMA_SCHEMATA("infoSchemaSchemata", """
             SELECT * FROM information_schema.schemata
             ORDER BY schema_name
-            """, true, "schema_name"),
+            """, "schema_name"),
     INFO_SCHEMA_SEQUENCES("infoSchemaSequences", """
             SELECT\s
                 sequence_catalog,\s
@@ -537,7 +531,7 @@ public enum SystemCatalogQuery {
                 cycle_option
             FROM information_schema.sequences
             ORDER BY sequence_name;
-            """, true, "sequence_schema", "sequence_name"),
+            """, "sequence_schema", "sequence_name"),
 
     INFO_SCHEMA_TABLE_CONSTRAINTS("infoSchemaTableConstraints", """
             SELECT\s
@@ -557,20 +551,20 @@ public enum SystemCatalogQuery {
             -- the oids differ per database, NOT NULL itself is compared by infoSchemaColumns.is_nullable
             WHERE NOT (constraint_type = 'CHECK' AND constraint_name LIKE '%_not_null')
             ORDER BY constraint_name;
-            """, true, "constraint_schema", "constraint_name"),
+            """, "constraint_schema", "constraint_name"),
     // without view_definition: Cedar formats the query text differently
     INFO_SCHEMA_VIEWS("infoSchemaViews", """
             SELECT table_catalog, table_schema, table_name, check_option, is_updatable, is_insertable_into,
                    is_trigger_updatable, is_trigger_deletable, is_trigger_insertable_into
             FROM information_schema.views
-            """, true, "table_schema", "table_name"),
+            """, "table_schema", "table_name"),
 
 
     PG_GROUP("getPGGroup", """
             SELECT groname
             FROM pg_group
             ORDER BY groname
-            """, true, "groname"),
+            """, "groname"),
 
     ROLES("getRoles", """
             SELECT 
@@ -590,7 +584,7 @@ public enum SystemCatalogQuery {
                 pg_roles
             ORDER BY 
                 rolname ASC;
-            """, true, "rolname"),
+            """, "rolname"),
     // without definition: Cedar formats the query text very differently
     PG_VIEWS("getPGViews", """
             SELECT 
@@ -602,7 +596,7 @@ public enum SystemCatalogQuery {
             ORDER BY 
                 schemaname ASC,
                 viewname ASC;
-            """, true, "schemaname", "viewname"),
+            """, "schemaname", "viewname"),
 
     PG_SHADOW("getPgShadow", """
             SELECT 
@@ -617,7 +611,7 @@ public enum SystemCatalogQuery {
                 pg_shadow
             ORDER BY 
                 usename ASC; 
-            """, true, "usename"),
+            """, "usename"),
 
     PG_TABLES("getPgTables", """
             SELECT 
@@ -633,7 +627,7 @@ public enum SystemCatalogQuery {
             ORDER BY 
                 schemaname ASC,
                 tablename ASC; 
-            """, true, "schemaname", "tablename"),
+            """, "schemaname", "tablename"),
 
     PG_TIMEZONE_ABBREVS("getPgTimezoneAbbrevs", """
             SELECT 
@@ -644,7 +638,7 @@ public enum SystemCatalogQuery {
                 pg_timezone_abbrevs
             ORDER BY 
                 abbrev ASC;
-            """, true, "abbrev"),
+            """, "abbrev"),
 
     PG_TIMEZONE_NAMES("getPgTimezoneNames", """
             SELECT
@@ -656,7 +650,7 @@ public enum SystemCatalogQuery {
                 pg_timezone_names
             ORDER BY
                 name ASC
-            """, true, "name"),
+            """, "name"),
 
     //no valuntil because infintty in null in cedar and something very large in pg
     PG_USER("getPgUser", """
@@ -671,7 +665,7 @@ public enum SystemCatalogQuery {
                 pg_user
             ORDER BY 
                 usename ASC;
-            """, true, "usename"),
+            """, "usename"),
 
     // Every column that is not an id (attrelid, atttypid, attcollation are oids), except:
     // - attlen, attbyval, attalign, attstorage: physical storage of Cedar's own engine, differ for almost every column
@@ -707,34 +701,8 @@ public enum SystemCatalogQuery {
                  WHERE a.attnum > 0\s
                    AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
                  ORDER BY n.nspname, c.relname, a.attnum;
-            """, true, "nspname", "relname", "attnum"),
+            """, "nspname", "relname", "attnum"),
 
-
-    // do we actually support this since delta is always []
-    PG_SETTINGS("getPgSettings", """
-            SELECT 
-                name,
-                setting,
-                unit,
-                category,
-                short_desc,
-                extra_desc,
-                context,
-                vartype,
-                source,
-                min_val,
-                max_val,
-                enumvals,
-                boot_val,
-                reset_val,
-                sourcefile,
-                sourceline,
-                pending_restart
-            FROM 
-                pg_settings
-            ORDER BY 
-                name ASC;
-            """, false, "name"),
 
     // the DEFAULT expressions, normalized (see ExpressionNormalizer): Cedar formats them differently, e.g.
     // 'abc'::varchar instead of 'abc'::character varying, or pg_catalog.now() instead of now()
@@ -746,7 +714,7 @@ public enum SystemCatalogQuery {
             JOIN pg_attribute a ON a.attrelid = d.adrelid AND a.attnum = d.adnum
             WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
             ORDER BY n.nspname, c.relname, a.attname
-            """, true, "nspname", "relname", "attname"),
+            """, "nspname", "relname", "attname"),
 
 
     PG_INDEXES_ALL("getPGIndexes", """
@@ -759,7 +727,7 @@ public enum SystemCatalogQuery {
                 replace(replace(indexdef, ' ON public.', ' ON '), '"', '') AS indexdef
             FROM pg_indexes
             ORDER BY indexname, tablename
-            """, true, "schemaname", "indexname"),
+            """, "schemaname", "indexname"),
 
     // without the planner estimates procost, prorows and proparallel and the internal node trees proargdefaults and
     // prosqlbody; the arguments are compared by information_schema.parameters
@@ -785,7 +753,7 @@ public enum SystemCatalogQuery {
             JOIN pg_namespace n ON n.oid = p.pronamespace
             WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
             ORDER BY n.nspname, p.proname, p.pronargs;
-            """, true, "nspname", "proname", "pronargs"),
+            """, "nspname", "proname", "pronargs"),
 
 
     // identified by index name; indkey are the column numbers; without indexprs and indpred (internal node trees)
@@ -816,7 +784,7 @@ public enum SystemCatalogQuery {
             -- pg_toast: PostgreSQL's internal indexes of TOAST tables (out-of-line storage), Cedar has none
             WHERE n.nspname NOT IN ('pg_toast', 'pg_catalog', 'information_schema')
             ORDER BY n.nspname, ic.relname;
-            """, true, "schema_name", "index_name"),
+            """, "schema_name", "index_name"),
 
 
     // CREATE / ALTER / DROP DATABASE; without encoding and collation (a new database copies them from its template,
@@ -831,7 +799,7 @@ public enum SystemCatalogQuery {
             FROM pg_database d
             LEFT JOIN pg_roles r ON r.oid = d.datdba
             ORDER BY d.datname
-            """, true, "datname"),
+            """, "datname"),
 
     // Without the array types (PostgreSQL creates one for every table and view, Cedar doesn't) and the row types of
     // views (PostgreSQL only); without the physical storage typlen, typbyval, typalign, typstorage and the internal
@@ -858,14 +826,14 @@ public enum SystemCatalogQuery {
               AND t.typcategory <> 'A'
               AND (t.typtype <> 'c' OR c.relkind IN ('r', 'p', 'c'))
             ORDER BY n.nspname, t.typname;
-            """, true, "nspname", "typname"),
+            """, "nspname", "typname"),
     PG_ENUM("pgEnum", """
             SELECT n.nspname, t.typname, e.enumlabel, e.enumsortorder
             FROM pg_enum e
             JOIN pg_type t ON t.oid = e.enumtypid
             JOIN pg_namespace n ON n.oid = t.typnamespace
             ORDER BY n.nspname, t.typname, e.enumsortorder;
-            """, true, "nspname", "typname", "enumlabel"),
+            """, "nspname", "typname", "enumlabel"),
 
     // without conbin (internal node tree) and connoinherit (Cedar has no table inheritance and reports every CHECK as
     // NO INHERIT); conkey/confkey are column numbers
@@ -881,27 +849,24 @@ public enum SystemCatalogQuery {
             LEFT JOIN pg_class tbl ON c.conrelid = tbl.oid
             WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
             ORDER BY schema_name, c.conname;
-            """, true, "schema_name", "conname", "table_name");
+            """, "schema_name", "conname", "table_name");
 
 
 
     private final String key;
     private final String sql;
-    private final boolean enabled;
     /**
      * Columns that identify a row (like a primary key). Used to pair a Postgres row with a Cedar row so that the
      * diff reports a value difference instead of one missing and one extra row. Empty if the rows have no identity.
      */
     private final List<String> keyColumns;
 
-    SystemCatalogQuery(String key, String sql, boolean enabled, String... keyColumns) {
+    SystemCatalogQuery(String key, String sql, String... keyColumns) {
         this.key = key;
         this.sql = sql;
-        this.enabled = enabled;
         this.keyColumns = List.of(keyColumns);
     }
 
-    /** Key columns of a catalog query or of a part of the {@link IDP_Jonas.state.DataSnapshot}. */
     public static List<String> keyColumnsFor(String key) {
         for (SystemCatalogQuery query : values()) {
             if (query.key.equals(key)) {
@@ -911,10 +876,6 @@ public enum SystemCatalogQuery {
         return IDP_Jonas.state.DataSnapshot.keyColumnsFor(key);
     }
 
-    /**
-     * Columns holding an SQL expression that both databases format differently; they are compared after
-     * {@link IDP_Jonas.state.ExpressionNormalizer#normalize}.
-     */
     public List<String> normalizedColumns() {
         return switch (this) {
             case PG_ATTR_DEF -> List.of("default_expression");
@@ -923,12 +884,6 @@ public enum SystemCatalogQuery {
         };
     }
 
-    /**
-     * Columns in which a stricter Cedar value is no bug: Cedar can sometimes guarantee NOT NULL where Postgres can't
-     * (e.g. {@code CREATE TABLE ... AS SELECT}). Cedar NOT NULL where Postgres is nullable is accepted, a column that is
-     * NOT NULL in Postgres but nullable in Cedar is still a difference. Covers every enabled query with nullability:
-     * {@code pg_attribute.attnotnull} and {@code information_schema.columns.is_nullable}, which is derived from it.
-     */
     public static List<StateDiff.StricterInCedar> stricterInCedarFor(String key) {
         if (PG_ATTRIBUTE.key.equals(key)) {
             return List.of(new StateDiff.StricterInCedar("attnotnull", "false", "true"));

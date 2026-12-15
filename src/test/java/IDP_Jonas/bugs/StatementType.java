@@ -1,8 +1,9 @@
 package IDP_Jonas.bugs;
 
-import java.util.ArrayList;
+import IDP_Jonas.SqlTokens;
+import IDP_Jonas.SqlTokens.Token;
+
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -13,13 +14,10 @@ import java.util.Set;
  */
 public final class StatementType {
 
-    private static final int MAX_TOKENS = 40;
-
     private static final Set<String> CREATE_MODIFIERS = Set.of(
             "OR", "REPLACE", "UNIQUE", "TEMP", "TEMPORARY", "UNLOGGED", "GLOBAL", "LOCAL", "RECURSIVE",
             "TRUSTED", "PROCEDURAL", "CONSTRAINT");
 
-    /** first word of an object type -> allowed second words */
     private static final Map<String, Set<String>> TWO_WORD_OBJECTS = Map.of(
             "MATERIALIZED", Set.of("VIEW"),
             "FOREIGN", Set.of("TABLE", "DATA", "SERVER"),
@@ -36,7 +34,6 @@ public final class StatementType {
     private static final Set<String> CONSTRAINT_STARTS = Set.of(
             "CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK", "EXCLUDE");
 
-    /** ALTER actions whose next word is part of the statement type, e.g. {@code ALTER TABLE ENABLE ROW}. */
     private static final Map<String, Set<String>> ACTION_QUALIFIERS = Map.of(
             "SET", Set.of("SCHEMA", "TABLESPACE", "LOGGED", "UNLOGGED", "ACCESS", "WITHOUT", "DEFAULT", "NOT", "DATA",
                     "STATISTICS"),
@@ -56,15 +53,15 @@ public final class StatementType {
     }
 
     public static String of(String sql) {
-        List<Token> tokens = tokenize(sql);
+        List<Token> tokens = sql == null ? List.of() : SqlTokens.tokenize(sql);
         if (tokens.isEmpty()) {
             return "UNKNOWN";
         }
-        String first = tokens.get(0).upper();
+        String first = word(tokens, 0).isEmpty() ? tokens.get(0).text() : word(tokens, 0);
         switch (first) {
             case "CREATE": {
                 int i = 1;
-                while (i < tokens.size() && CREATE_MODIFIERS.contains(tokens.get(i).upper())) {
+                while (i < tokens.size() && CREATE_MODIFIERS.contains(word(tokens, i))) {
                     i++;
                 }
                 return "CREATE " + objectType(tokens, i).name;
@@ -127,7 +124,6 @@ public final class StatementType {
             case "ALTER":
                 return prefix + " " + alterColumn(tokens, i + 1);
             default:
-                // SET SCHEMA, OWNER TO, ENABLE ROW, ATTACH PARTITION, ...
                 Set<String> qualifiers = ACTION_QUALIFIERS.get(action);
                 if (qualifiers != null && qualifiers.contains(next)) {
                     return prefix + " " + action + " " + next;
@@ -136,7 +132,6 @@ public final class StatementType {
         }
     }
 
-    /** {@code ALTER [COLUMN] name <sub action>} inside ALTER TABLE. */
     private static String alterColumn(List<Token> tokens, int i) {
         String next = word(tokens, i);
         if (next.equals("CONSTRAINT")) {
@@ -167,7 +162,7 @@ public final class StatementType {
 
     private static String grant(String verb, List<Token> tokens) {
         for (int i = 1; i < tokens.size(); i++) {
-            String word = tokens.get(i).upper();
+            String word = word(tokens, i);
             if (word.equals("TO") || word.equals("FROM")) {
                 return verb + " ROLE";
             }
@@ -200,14 +195,12 @@ public final class StatementType {
         String name = first + " " + second;
         int end = i + 2;
         if (name.equals("FOREIGN DATA") || name.equals("TEXT SEARCH")) {
-            // FOREIGN DATA WRAPPER, TEXT SEARCH CONFIGURATION / DICTIONARY / PARSER / TEMPLATE
             name = name + " " + word(tokens, end);
             end++;
         }
         return new ObjectType(name.trim(), end);
     }
 
-    /** Skips {@code [IF EXISTS] [ONLY] schema.name [*]} and returns the index after it. */
     private static int skipName(List<Token> tokens, int i) {
         if (word(tokens, i).equals("IF") && word(tokens, i + 1).equals("EXISTS")) {
             i += 2;
@@ -218,97 +211,20 @@ public final class StatementType {
         if (i < tokens.size()) {
             i++;
         }
-        while (i + 1 < tokens.size() && tokens.get(i).text.equals(".")) {
+        while (i + 1 < tokens.size() && tokens.get(i).text().equals(".")) {
             i += 2;
         }
-        if (i < tokens.size() && tokens.get(i).text.equals("*")) {
+        if (i < tokens.size() && tokens.get(i).text().equals("*")) {
             i++;
         }
         return i;
     }
 
-    /** Upper-cased unquoted word at {@code i}, or "" if there is none. */
     private static String word(List<Token> tokens, int i) {
-        if (i < 0 || i >= tokens.size() || tokens.get(i).kind != Kind.WORD) {
+        if (i < 0 || i >= tokens.size()) {
             return "";
         }
-        return tokens.get(i).upper();
-    }
-
-    private enum Kind { WORD, QUOTED_IDENTIFIER, LITERAL, SYMBOL }
-
-    private record Token(Kind kind, String text) {
-        String upper() {
-            return kind == Kind.WORD ? text.toUpperCase(Locale.ROOT) : text;
-        }
-    }
-
-    private static List<Token> tokenize(String sql) {
-        List<Token> tokens = new ArrayList<>();
-        if (sql == null) {
-            return tokens;
-        }
-        int i = 0;
-        int n = sql.length();
-        while (i < n && tokens.size() < MAX_TOKENS) {
-            char c = sql.charAt(i);
-            if (Character.isWhitespace(c)) {
-                i++;
-            } else if (c == '-' && i + 1 < n && sql.charAt(i + 1) == '-') {
-                int end = sql.indexOf('\n', i);
-                i = end < 0 ? n : end + 1;
-            } else if (c == '/' && i + 1 < n && sql.charAt(i + 1) == '*') {
-                int end = sql.indexOf("*/", i + 2);
-                i = end < 0 ? n : end + 2;
-            } else if (c == '"') {
-                int end = sql.indexOf('"', i + 1);
-                end = end < 0 ? n : end;
-                tokens.add(new Token(Kind.QUOTED_IDENTIFIER, sql.substring(i + 1, end)));
-                i = end + 1;
-            } else if (c == '\'') {
-                int end = i + 1;
-                while (end < n) {
-                    if (sql.charAt(end) == '\'') {
-                        if (end + 1 < n && sql.charAt(end + 1) == '\'') {
-                            end += 2;
-                            continue;
-                        }
-                        break;
-                    }
-                    end++;
-                }
-                tokens.add(new Token(Kind.LITERAL, "'"));
-                i = end + 1;
-            } else if (c == '$') {
-                int tagEnd = sql.indexOf('$', i + 1);
-                String tag = tagEnd < 0 ? null : sql.substring(i, tagEnd + 1);
-                if (tag != null && tag.matches("\\$[A-Za-z_]*\\$")) {
-                    int end = sql.indexOf(tag, tagEnd + 1);
-                    tokens.add(new Token(Kind.LITERAL, "$$"));
-                    i = end < 0 ? n : end + tag.length();
-                } else {
-                    tokens.add(new Token(Kind.SYMBOL, "$"));
-                    i++;
-                }
-            } else if (Character.isLetter(c) || c == '_') {
-                int end = i + 1;
-                while (end < n && (Character.isLetterOrDigit(sql.charAt(end)) || sql.charAt(end) == '_' || sql.charAt(end) == '$')) {
-                    end++;
-                }
-                tokens.add(new Token(Kind.WORD, sql.substring(i, end)));
-                i = end;
-            } else if (Character.isDigit(c)) {
-                int end = i + 1;
-                while (end < n && (Character.isDigit(sql.charAt(end)) || sql.charAt(end) == '.')) {
-                    end++;
-                }
-                tokens.add(new Token(Kind.LITERAL, sql.substring(i, end)));
-                i = end;
-            } else {
-                tokens.add(new Token(Kind.SYMBOL, String.valueOf(c)));
-                i++;
-            }
-        }
-        return tokens;
+        String keyword = tokens.get(i).keyword();
+        return keyword == null ? "" : keyword;
     }
 }

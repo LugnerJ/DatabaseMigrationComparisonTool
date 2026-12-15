@@ -1,5 +1,7 @@
 package IDP_Jonas;
 
+import lombok.extern.slf4j.Slf4j;
+
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -12,11 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * Progress of a parameterized test run that runs its cases in parallel. Prints one line when a case starts, one when
- * it finishes (with its outcome and the totals so far) and, while cases are running, a heartbeat every minute with
- * the totals and the cases that are still running. All lines start with {@code [name ...]}, so they can be grepped.
- */
+@Slf4j
 final class Progress {
 
     private static final Duration HEARTBEAT = Duration.ofMinutes(1);
@@ -26,9 +24,7 @@ final class Progress {
     private final AtomicInteger total = new AtomicInteger(-1);
     private final AtomicInteger started = new AtomicInteger();
     private final AtomicInteger finished = new AtomicInteger();
-    /** outcome -> count, sorted by outcome */
     private final Map<String, AtomicInteger> outcomes = new ConcurrentSkipListMap<>();
-    /** case -> System.nanoTime() of its start */
     private final Map<String, Long> running = new ConcurrentHashMap<>();
     private volatile long startNanos;
     private ScheduledExecutorService heartbeat;
@@ -37,11 +33,10 @@ final class Progress {
         this.name = name;
     }
 
-    /** Collects the cases of the run, so the total is known before the first case starts. */
     <T> Stream<T> track(Stream<T> cases) {
         List<T> list = cases.toList();
         total.set(list.size());
-        System.out.println("[" + name + "] " + list.size() + " cases to run");
+        log.info("[{}] {} cases to run", name, list.size());
         return list.stream();
     }
 
@@ -51,27 +46,22 @@ final class Progress {
             startHeartbeat();
         }
         running.put(testCase, System.nanoTime());
-        System.out.println("[" + name + " " + started.get() + "/" + totalText() + " started] " + testCase);
+        log.info("[{} {}/{} started] {}", name, started.get(), totalText(), testCase);
     }
 
-    /**
-     * @param outcome short category that is counted, e.g. SUCCESS or DONE
-     * @param detail  free text for this case only, may be empty
-     */
     void finish(String testCase, String outcome, String detail) {
         Long caseStart = running.remove(testCase);
         int done = finished.incrementAndGet();
         outcomes.computeIfAbsent(outcome, key -> new AtomicInteger()).incrementAndGet();
         String duration = caseStart == null ? "?" : format(Duration.ofNanos(System.nanoTime() - caseStart));
-        System.out.println("[" + name + " " + done + "/" + totalText() + " finished] " + outcome + " " + testCase
-                + " (" + duration + ")" + (detail == null || detail.isBlank() ? "" : ": " + detail)
-                + "\n[" + name + "] " + summary());
+        log.info("[{} {}/{} finished] {} {} ({}){}", name, done, totalText(), outcome, testCase, duration,
+                detail == null || detail.isBlank() ? "" : ": " + detail);
+        log.info("[{}] {}", name, summary());
         if (done == total.get()) {
             stopHeartbeat();
         }
     }
 
-    /** e.g. "12/45 finished, 8 running | DONE 9, FLAKY 1, NOT_VERIFIED 2 | elapsed 23m10s, ETA ~41m" */
     String summary() {
         int done = finished.get();
         String counts = outcomes.entrySet().stream()
@@ -117,8 +107,8 @@ final class Progress {
                 .limit(MAX_RUNNING_SHOWN)
                 .map(entry -> entry.getKey() + " (" + format(Duration.ofNanos(now - entry.getValue())) + ")")
                 .collect(Collectors.joining(", "));
-        System.out.println("[" + name + " heartbeat] " + summary() + "\n[" + name + " heartbeat] running: "
-                + longestRunning + (running.size() > MAX_RUNNING_SHOWN ? ", ..." : ""));
+        log.info("[{} heartbeat] {}", name, summary());
+        log.info("[{} heartbeat] running: {}{}", name, longestRunning, running.size() > MAX_RUNNING_SHOWN ? ", ..." : "");
     }
 
     static String format(Duration duration) {
@@ -132,12 +122,7 @@ final class Progress {
         return seconds / 3600 + "h" + String.format("%02d", seconds % 3600 / 60) + "m";
     }
 
-    /** First line of a message, at most 160 characters, for the finish line. */
     static String firstLine(String message) {
-        if (message == null) {
-            return "";
-        }
-        String line = message.strip().lines().findFirst().orElse("");
-        return line.length() > 160 ? line.substring(0, 157) + "..." : line;
+        return Texts.abbreviate(Texts.firstLine(message), 160);
     }
 }

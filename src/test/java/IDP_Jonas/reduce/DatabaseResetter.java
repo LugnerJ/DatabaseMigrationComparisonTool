@@ -1,6 +1,8 @@
 package IDP_Jonas.reduce;
 
+import IDP_Jonas.Texts;
 import IDP_Jonas.state.DatabaseState;
+import lombok.extern.slf4j.Slf4j;
 import IDP_Jonas.state.StateDiff;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -19,6 +21,7 @@ import java.util.Set;
  * tries a hard reset (recreates {@code public}), and if that doesn't help either, restarts the container. Without a
  * restart callback it throws instead, so nothing is ever run on a dirty database.
  */
+@Slf4j
 public final class DatabaseResetter {
 
     public static final class ResetFailedException extends IllegalStateException {
@@ -63,7 +66,6 @@ public final class DatabaseResetter {
     private Set<String> baselinePublications;
     /** Comment on {@code public} in the baseline: Postgres has "standard public schema", Cedar has none. */
     private String baselinePublicComment;
-    private int resets;
     private int hardResets;
     private int restarts;
 
@@ -92,7 +94,6 @@ public final class DatabaseResetter {
     }
 
     public DatabaseState reset() {
-        resets++;
         List<String> errors = new ArrayList<>();
         softReset(errors);
         DatabaseState state = new DatabaseState(template);
@@ -119,15 +120,11 @@ public final class DatabaseResetter {
         }
 
         // a freshly started container is clean by definition, so it becomes the new baseline
-        System.out.println("Restarting the container, reset failed: " + failure.lines().limit(3).toList());
+        log.warn("Restarting the container, reset failed: {}", failure.lines().limit(3).toList());
         restarts++;
         restart.run();
         captureBaseline();
         return baseline;
-    }
-
-    public int resets() {
-        return resets;
     }
 
     public DatabaseState baseline() {
@@ -135,7 +132,6 @@ public final class DatabaseResetter {
     }
 
     public void resetCounters() {
-        resets = 0;
         hardResets = 0;
         restarts = 0;
     }
@@ -155,19 +151,19 @@ public final class DatabaseResetter {
         }
         Set<String> newRoles = added(NAMES_OF_ROLES, baselineRoles);
         for (String role : newRoles) {
-            execute("DROP OWNED BY " + quote(role) + " CASCADE", errors);
+            execute("DROP OWNED BY " + Texts.quoteIdentifier(role) + " CASCADE", errors);
         }
         for (String trigger : added(NAMES_OF_EVENT_TRIGGERS, baselineEventTriggers)) {
-            execute("DROP EVENT TRIGGER IF EXISTS " + quote(trigger) + " CASCADE", errors);
+            execute("DROP EVENT TRIGGER IF EXISTS " + Texts.quoteIdentifier(trigger) + " CASCADE", errors);
         }
         for (String publication : added(NAMES_OF_PUBLICATIONS, baselinePublications)) {
-            execute("DROP PUBLICATION IF EXISTS " + quote(publication) + " CASCADE", errors);
+            execute("DROP PUBLICATION IF EXISTS " + Texts.quoteIdentifier(publication) + " CASCADE", errors);
         }
         for (String schema : added(NAMES_OF_SCHEMAS, baselineSchemas)) {
-            execute("DROP SCHEMA IF EXISTS " + quote(schema) + " CASCADE", errors);
+            execute("DROP SCHEMA IF EXISTS " + Texts.quoteIdentifier(schema) + " CASCADE", errors);
         }
         for (String extension : added(NAMES_OF_EXTENSIONS, baselineExtensions)) {
-            execute("DROP EXTENSION IF EXISTS " + quote(extension) + " CASCADE", errors);
+            execute("DROP EXTENSION IF EXISTS " + Texts.quoteIdentifier(extension) + " CASCADE", errors);
         }
         for (Map<String, Object> relation : rows(PUBLIC_RELATIONS)) {
             String keyword = switch (String.valueOf(relation.get("kind"))) {
@@ -178,18 +174,18 @@ public final class DatabaseResetter {
                 case "c" -> "TYPE";
                 default -> "TABLE";
             };
-            execute("DROP " + keyword + " IF EXISTS public." + quote(relation.get("name")) + " CASCADE", errors);
+            execute("DROP " + keyword + " IF EXISTS public." + Texts.quoteIdentifier(relation.get("name")) + " CASCADE", errors);
         }
         for (Map<String, Object> routine : rows(PUBLIC_ROUTINES)) {
-            execute("DROP ROUTINE IF EXISTS public." + quote(routine.get("name"))
+            execute("DROP ROUTINE IF EXISTS public." + Texts.quoteIdentifier(routine.get("name"))
                     + "(" + routine.get("arguments") + ") CASCADE", errors);
         }
         for (Map<String, Object> type : rows(PUBLIC_TYPES)) {
             String keyword = "d".equals(String.valueOf(type.get("kind"))) ? "DOMAIN" : "TYPE";
-            execute("DROP " + keyword + " IF EXISTS public." + quote(type.get("name")) + " CASCADE", errors);
+            execute("DROP " + keyword + " IF EXISTS public." + Texts.quoteIdentifier(type.get("name")) + " CASCADE", errors);
         }
         for (String role : newRoles) {
-            execute("DROP ROLE IF EXISTS " + quote(role), errors);
+            execute("DROP ROLE IF EXISTS " + Texts.quoteIdentifier(role), errors);
         }
     }
 
@@ -201,7 +197,7 @@ public final class DatabaseResetter {
         // settings for new sessions (ALTER DATABASE / ALTER ROLE ... SET) would carry over to the next migration
         List<String> database = strings("SELECT current_database()");
         if (!database.isEmpty()) {
-            execute("ALTER DATABASE " + quote(database.get(0)) + " RESET ALL", errors);
+            execute("ALTER DATABASE " + Texts.quoteIdentifier(database.get(0)) + " RESET ALL", errors);
         }
         execute("ALTER ROLE CURRENT_USER RESET ALL", errors);
         execute("DROP SCHEMA IF EXISTS public CASCADE", errors);
@@ -212,13 +208,12 @@ public final class DatabaseResetter {
                 ? "NULL" : "'" + baselinePublicComment.replace("'", "''") + "'"), errors);
     }
 
-    /** FORCE ends open sessions on the database; plain DROP DATABASE is the fallback if FORCE is rejected. */
     private void dropDatabase(String database, List<String> errors) {
         List<String> forceErrors = new ArrayList<>();
-        execute("DROP DATABASE IF EXISTS " + quote(database) + " WITH (FORCE)", forceErrors);
+        execute("DROP DATABASE IF EXISTS " + Texts.quoteIdentifier(database) + " WITH (FORCE)", forceErrors);
         if (!forceErrors.isEmpty()) {
             errors.addAll(forceErrors);
-            execute("DROP DATABASE IF EXISTS " + quote(database), errors);
+            execute("DROP DATABASE IF EXISTS " + Texts.quoteIdentifier(database), errors);
         }
     }
 
@@ -256,9 +251,5 @@ public final class DatabaseResetter {
         } catch (RuntimeException e) {
             errors.add(sql + " -> " + e.getMessage());
         }
-    }
-
-    private static String quote(Object identifier) {
-        return '"' + String.valueOf(identifier).replace("\"", "\"\"") + '"';
     }
 }

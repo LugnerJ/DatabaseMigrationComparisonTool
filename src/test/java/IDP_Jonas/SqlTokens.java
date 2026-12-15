@@ -1,4 +1,4 @@
-package IDP_Jonas.reduce;
+package IDP_Jonas;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,18 +9,17 @@ import java.util.Locale;
  * commas inside it never split the outer list. Comments are skipped; string literals, quoted identifiers and
  * dollar-quoted bodies are single tokens.
  */
-final class SqlTokens {
+public final class SqlTokens {
 
-    enum Type { WORD, QUOTED_IDENTIFIER, STRING, GROUP, COMMA, OTHER }
+    public enum Type { WORD, QUOTED_IDENTIFIER, STRING, GROUP, COMMA, OTHER }
 
-    record Token(Type type, int start, int end, String text) {
+    public record Token(Type type, int start, int end, String text) {
 
-        boolean isWord(String word) {
+        public boolean isWord(String word) {
             return type == Type.WORD && text.equalsIgnoreCase(word);
         }
 
-        /** Upper-cased text of a word, otherwise null. */
-        String keyword() {
+        public String keyword() {
             return type == Type.WORD ? text.toUpperCase(Locale.ROOT) : null;
         }
     }
@@ -28,11 +27,11 @@ final class SqlTokens {
     private SqlTokens() {
     }
 
-    static List<Token> tokenize(String sql) {
+    public static List<Token> tokenize(String sql) {
         return tokenize(sql, 0, sql.length());
     }
 
-    static List<Token> tokenize(String sql, int from, int to) {
+    public static List<Token> tokenize(String sql, int from, int to) {
         List<Token> tokens = new ArrayList<>();
         int position = skipTrivia(sql, from, to);
         while (position < to) {
@@ -43,18 +42,15 @@ final class SqlTokens {
         return tokens;
     }
 
-    /** Tokens inside a {@link Type#GROUP} token, without the parentheses. */
-    static List<Token> inner(String sql, Token group) {
+    public static List<Token> inner(String sql, Token group) {
         return tokenize(sql, group.start() + 1, innerEnd(sql, group));
     }
 
-    /** Offset of the closing parenthesis of a group (or its end if unterminated). */
-    static int innerEnd(String sql, Token group) {
+    public static int innerEnd(String sql, Token group) {
         return sql.charAt(group.end() - 1) == ')' && group.end() - 1 > group.start() ? group.end() - 1 : group.end();
     }
 
-    /** Splits tokens at top-level commas; empty segments are dropped. */
-    static List<List<Token>> splitOnCommas(List<Token> tokens) {
+    public static List<List<Token>> splitOnCommas(List<Token> tokens) {
         List<List<Token>> segments = new ArrayList<>();
         List<Token> current = new ArrayList<>();
         for (Token token : tokens) {
@@ -73,8 +69,7 @@ final class SqlTokens {
         return segments;
     }
 
-    /** Original text from the first to the last token, including the whitespace and comments in between. */
-    static String text(String sql, List<Token> tokens) {
+    public static String text(String sql, List<Token> tokens) {
         return sql.substring(tokens.get(0).start(), tokens.get(tokens.size() - 1).end());
     }
 

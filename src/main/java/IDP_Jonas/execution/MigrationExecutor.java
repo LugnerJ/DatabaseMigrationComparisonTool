@@ -14,14 +14,7 @@ import java.util.List;
 public class MigrationExecutor {
 
     public enum TransactionMode {
-        /** psql-like: every statement commits on its own, BEGIN/COMMIT in the script are honoured. */
         AUTOCOMMIT,
-        /** Flyway-like: the whole script runs in one transaction that is rolled back on the first error. */
-        SINGLE_TRANSACTION,
-        /**
-         * The whole script runs in one transaction that is always rolled back at the end, also if every statement
-         * succeeded. Afterwards the database must be in exactly the state it had before.
-         */
         ROLLBACK
     }
 
@@ -48,19 +41,13 @@ public class MigrationExecutor {
                     statement.setQueryTimeout((int) statementTimeout.toSeconds());
                     statement.execute(statements.get(statementIndex));
                 } catch (SQLException e) {
-                    if (transactionMode != TransactionMode.AUTOCOMMIT) {
+                    if (transactionMode == TransactionMode.ROLLBACK) {
                         connection.rollback();
                     }
                     return MigrationResult.failure(statements, statementIndex, e);
                 }
             }
-            if (transactionMode == TransactionMode.SINGLE_TRANSACTION) {
-                try {
-                    connection.commit();
-                } catch (SQLException e) {
-                    return MigrationResult.failure(statements, statements.size(), e);
-                }
-            } else if (transactionMode == TransactionMode.ROLLBACK) {
+            if (transactionMode == TransactionMode.ROLLBACK) {
                 try {
                     connection.rollback();
                 } catch (SQLException e) {

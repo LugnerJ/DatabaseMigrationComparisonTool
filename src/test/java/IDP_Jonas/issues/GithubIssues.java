@@ -1,5 +1,6 @@
 package IDP_Jonas.issues;
 
+import IDP_Jonas.Texts;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -36,7 +37,6 @@ public final class GithubIssues {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    /** @param repository {@code owner/name} */
     public GithubIssues(String repository, String token) {
         if (!repository.matches("[\\w.-]+/[\\w.-]+")) {
             throw new IllegalArgumentException("github.repo must be owner/name, not '" + repository + "'");
@@ -49,7 +49,6 @@ public final class GithubIssues {
         return repository;
     }
 
-    /** An issue of this tool: its body contains at least one bug marker. */
     public record TrackedIssue(int number, String url, String title, String body, boolean open) {
         public Issue issue() {
             return new Issue(number, url);
@@ -62,18 +61,11 @@ public final class GithubIssues {
      */
     public List<TrackedIssue> trackedIssues() {
         List<TrackedIssue> issues = new ArrayList<>();
-        for (int page = 1; page <= 50; page++) {
-            JsonNode items = send(HttpRequest.newBuilder(URI.create(API + "/repos/" + repository
-                    + "/issues?state=all&per_page=100&page=" + page)).GET(), 200);
-            for (JsonNode item : items) {
-                String body = item.path("body").asText("");
-                if (!item.has("pull_request") && body.contains(IssueReport.MARKER_PREFIX)) {
-                    issues.add(new TrackedIssue(item.path("number").asInt(), item.path("html_url").asText(),
-                            item.path("title").asText(), body, "open".equals(item.path("state").asText())));
-                }
-            }
-            if (items.size() < 100) {
-                break;
+        for (JsonNode item : listAll("/repos/" + repository + "/issues?state=all&", 50)) {
+            String body = item.path("body").asText("");
+            if (!item.has("pull_request") && body.contains(IssueReport.MARKER_PREFIX)) {
+                issues.add(new TrackedIssue(item.path("number").asInt(), item.path("html_url").asText(),
+                        item.path("title").asText(), body, "open".equals(item.path("state").asText())));
             }
         }
         return issues;
@@ -104,19 +96,21 @@ public final class GithubIssues {
     }
 
     private boolean commentsContain(int number, String text) {
-        for (int page = 1; page <= 10; page++) {
-            JsonNode comments = send(HttpRequest.newBuilder(URI.create(API + "/repos/" + repository + "/issues/"
-                    + number + "/comments?per_page=100&page=" + page)).GET(), 200);
-            for (JsonNode comment : comments) {
-                if (comment.path("body").asText("").contains(text)) {
-                    return true;
-                }
-            }
-            if (comments.size() < 100) {
-                return false;
+        return listAll("/repos/" + repository + "/issues/" + number + "/comments?", 10).stream()
+                .anyMatch(comment -> comment.path("body").asText("").contains(text));
+    }
+
+    private List<JsonNode> listAll(String pathAndQuery, int maxPages) {
+        List<JsonNode> items = new ArrayList<>();
+        for (int page = 1; page <= maxPages; page++) {
+            JsonNode batch = send(HttpRequest.newBuilder(URI.create(API + pathAndQuery + "per_page=100&page=" + page))
+                    .GET(), 200);
+            batch.forEach(items::add);
+            if (batch.size() < 100) {
+                break;
             }
         }
-        return false;
+        return items;
     }
 
     /** Creates the issue; if GitHub rejects the labels (no push access), it is created without them. */
@@ -187,12 +181,8 @@ public final class GithubIssues {
         private final int status;
 
         GithubException(int status, String body) {
-            super("GitHub answered " + status + ": " + (body.length() > 500 ? body.substring(0, 500) + "..." : body));
+            super("GitHub answered " + status + ": " + Texts.abbreviate(body, 500));
             this.status = status;
-        }
-
-        public int status() {
-            return status;
         }
     }
 }

@@ -1,5 +1,7 @@
 package IDP_Jonas.bugs;
 
+import IDP_Jonas.LockedFiles;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -8,13 +10,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.channels.FileChannel;
-import java.nio.channels.FileLock;
-import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,21 +19,12 @@ import java.util.Map;
 import java.util.stream.Stream;
 import java.util.concurrent.locks.ReentrantLock;
 
-/**
- * One folder per signature: {@code <root>/<category>/<signature-id>/} with meta.json, original.sql and later
- * reproducer.sql.
- * <p>
- * Whoever creates the folder first owns the signature, later hits only bump the counter in meta.json. Writes are
- * guarded by a lock that works across threads and (via a file lock) across JVMs.
- */
 public class BugRegistry {
 
     public static final String META_FILE = "meta.json";
     public static final String ORIGINAL_FILE = "original.sql";
     public static final String REPRODUCER_FILE = "reproducer.sql";
-    /** Reduced, but did not reproduce in fresh containers; kept for debugging, never counts as a reproducer. */
     public static final String UNVERIFIED_REPRODUCER_FILE = "reproducer.unverified.sql";
-    /** Status of a bug that has not been reduced yet; afterwards meta.json holds the outcome, DONE on success. */
     public static final String STATUS_REGISTERED = "REGISTERED";
     public static final String STATUS_DONE = "DONE";
     public static final String EXECUTION_FAILURES_DIR = "execution_failures";
@@ -44,7 +32,6 @@ public class BugRegistry {
     private static final List<String> CATEGORY_DIRS = List.of(EXECUTION_FAILURES_DIR, STATE_MISMATCHES_DIR);
     private static final String LOCK_FILE = ".lock";
 
-    // FileLock is per process, threads need their own lock
     private static final ReentrantLock JVM_LOCK = new ReentrantLock();
 
     private final Path root;
@@ -52,10 +39,6 @@ public class BugRegistry {
 
     public BugRegistry(Path root) {
         this.root = root;
-    }
-
-    public Path root() {
-        return root;
     }
 
     public static String categoryOf(BugSignature.Kind kind) {
@@ -80,53 +63,30 @@ public class BugRegistry {
     public Registration register(BugSignature signature, String migrationName, String sql, String details) {
         String id = signature.id();
         Path directory = directoryOf(signature);
-        JVM_LOCK.lock();
-        try {
-            Files.createDirectories(directory.getParent());
-            try (FileChannel channel = FileChannel.open(root.resolve(LOCK_FILE),
-                    StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-                 FileLock ignored = channel.lock()) {
-                try {
-                    Files.createDirectory(directory);
-                } catch (FileAlreadyExistsException e) {
-                    return recordHit(signature, directory, migrationName, sql, details);
-                }
+        return locked("Could not register bug " + id, () -> {
+            Files.createDirectories(directory);
+            if (!Files.exists(directory.resolve(META_FILE))) {
                 Files.writeString(directory.resolve(ORIGINAL_FILE), sql);
                 writeMeta(directory, newMeta(signature, migrationName, details));
                 return new Registration(id, directory, true, 1);
             }
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not register bug " + id, e);
-        } finally {
-            JVM_LOCK.unlock();
-        }
-    }
-
-    private Registration recordHit(BugSignature signature, Path directory, String migrationName, String sql,
-                                   String details) throws IOException {
-        Path metaFile = directory.resolve(META_FILE);
-        if (!Files.exists(metaFile)) {
-            // folder left over from an interrupted run: take it over
-            Files.writeString(directory.resolve(ORIGINAL_FILE), sql);
-            writeMeta(directory, newMeta(signature, migrationName, details));
-            return new Registration(signature.id(), directory, true, 1);
-        }
-        ObjectNode meta = (ObjectNode) objectMapper.readTree(metaFile.toFile());
-        ArrayNode migrations = meta.withArray("migrations");
-        boolean alreadyCounted = false;
-        for (var migration : migrations) {
-            if (migration.asText().equals(migrationName)) {
-                alreadyCounted = true;
-                break;
+            ObjectNode meta = readMeta(directory);
+            ArrayNode migrations = meta.withArray("migrations");
+            boolean alreadyCounted = false;
+            for (var migration : migrations) {
+                if (migration.asText().equals(migrationName)) {
+                    alreadyCounted = true;
+                    break;
+                }
             }
-        }
-        if (!alreadyCounted) {
-            migrations.add(migrationName);
-            meta.put("hitCount", migrations.size());
-            meta.put("lastSeen", Instant.now().toString());
-            writeMeta(directory, meta);
-        }
-        return new Registration(signature.id(), directory, false, migrations.size());
+            if (!alreadyCounted) {
+                migrations.add(migrationName);
+                meta.put("hitCount", migrations.size());
+                meta.put("lastSeen", Instant.now().toString());
+                writeMeta(directory, meta);
+            }
+            return new Registration(id, directory, false, migrations.size());
+        });
     }
 
     public record RegisteredBug(Path directory, String signatureId, BugSignature.Kind kind, String canonical,
@@ -153,7 +113,7 @@ public class BugRegistry {
 
     public RegisteredBug read(Path directory) {
         try {
-            JsonNode meta = objectMapper.readTree(directory.resolve(META_FILE).toFile());
+            JsonNode meta = readMeta(directory);
             return new RegisteredBug(directory, meta.path("signatureId").asText(),
                     BugSignature.Kind.valueOf(meta.path("kind").asText()), meta.path("canonical").asText(),
                     meta.path("firstMigration").asText(), meta.path("details").asText(""),
@@ -163,12 +123,8 @@ public class BugRegistry {
         }
     }
 
-    // only STATUS_DONE writes reproducer.sql, anything else keeps the SQL as reproducer.unverified.sql
     public void storeReduction(Path directory, String status, String reproducerSql, Map<String, Object> reduction) {
-        JVM_LOCK.lock();
-        try (FileChannel channel = FileChannel.open(root.resolve(LOCK_FILE),
-                StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-             FileLock ignored = channel.lock()) {
+        updateMeta(directory, "reduction", meta -> {
             Path reproducer = directory.resolve(REPRODUCER_FILE);
             Path unverified = directory.resolve(UNVERIFIED_REPRODUCER_FILE);
             Files.deleteIfExists(reproducer);
@@ -176,51 +132,27 @@ public class BugRegistry {
             if (reproducerSql != null) {
                 Files.writeString(STATUS_DONE.equals(status) ? reproducer : unverified, reproducerSql);
             }
-            ObjectNode meta = (ObjectNode) objectMapper.readTree(directory.resolve(META_FILE).toFile());
             meta.put("status", status);
-            ObjectNode node = objectMapper.valueToTree(reduction);
-            node.put("reducedAt", Instant.now().toString());
-            meta.set("reduction", node);
-            writeMeta(directory, meta);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not store reduction of " + directory, e);
-        } finally {
-            JVM_LOCK.unlock();
-        }
+            meta.set("reduction", timestamped(reduction, "reducedAt"));
+        });
     }
 
     public boolean hasRefinement(Path directory) {
-        try {
-            return objectMapper.readTree(directory.resolve(META_FILE).toFile()).has("refinement");
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not read " + directory.resolve(META_FILE), e);
-        }
+        return meta(directory).has("refinement");
     }
 
-    // unlike storeReduction this never deletes anything
     public void storeRefinement(Path directory, String reproducerSql, Map<String, Object> refinement) {
-        JVM_LOCK.lock();
-        try (FileChannel channel = FileChannel.open(root.resolve(LOCK_FILE),
-                StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-             FileLock ignored = channel.lock()) {
+        updateMeta(directory, "refinement", meta -> {
             if (reproducerSql != null) {
                 Files.writeString(directory.resolve(REPRODUCER_FILE), reproducerSql);
             }
-            ObjectNode meta = (ObjectNode) objectMapper.readTree(directory.resolve(META_FILE).toFile());
-            ObjectNode node = objectMapper.valueToTree(refinement);
-            node.put("refinedAt", Instant.now().toString());
-            meta.set("refinement", node);
-            writeMeta(directory, meta);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not store refinement of " + directory, e);
-        } finally {
-            JVM_LOCK.unlock();
-        }
+            meta.set("refinement", timestamped(refinement, "refinedAt"));
+        });
     }
 
     public JsonNode meta(Path directory) {
         try {
-            return objectMapper.readTree(directory.resolve(META_FILE).toFile());
+            return readMeta(directory);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read " + directory.resolve(META_FILE), e);
         }
@@ -240,30 +172,43 @@ public class BugRegistry {
     }
 
     public void storeTriage(Path directory, Triage triage) {
-        ObjectNode node = objectMapper.valueToTree(triage.toMeta());
-        node.put("triagedAt", Instant.now().toString());
-        updateMeta(directory, "triage", node);
+        updateMeta(directory, "triage", meta -> meta.set("triage", timestamped(triage.toMeta(), "triagedAt")));
     }
 
     public void storeIssue(Path directory, Map<String, Object> issue) {
-        ObjectNode node = objectMapper.valueToTree(issue);
-        node.put("updatedAt", Instant.now().toString());
-        updateMeta(directory, "issue", node);
+        updateMeta(directory, "issue", meta -> meta.set("issue", timestamped(issue, "updatedAt")));
     }
 
-    private void updateMeta(Path directory, String field, JsonNode value) {
-        JVM_LOCK.lock();
-        try (FileChannel channel = FileChannel.open(root.resolve(LOCK_FILE),
-                StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-             FileLock ignored = channel.lock()) {
-            ObjectNode meta = (ObjectNode) objectMapper.readTree(directory.resolve(META_FILE).toFile());
-            meta.set(field, value);
+    @FunctionalInterface
+    private interface MetaChange {
+        void apply(ObjectNode meta) throws IOException;
+    }
+
+    private void updateMeta(Path directory, String field, MetaChange change) {
+        locked("Could not store " + field + " of " + directory, () -> {
+            ObjectNode meta = readMeta(directory);
+            change.apply(meta);
             writeMeta(directory, meta);
+            return null;
+        });
+    }
+
+    private <T> T locked(String failure, LockedFiles.IoAction<T> action) {
+        try {
+            return LockedFiles.withLock(JVM_LOCK, root.resolve(LOCK_FILE), action);
         } catch (IOException e) {
-            throw new UncheckedIOException("Could not store " + field + " of " + directory, e);
-        } finally {
-            JVM_LOCK.unlock();
+            throw new UncheckedIOException(failure, e);
         }
+    }
+
+    private ObjectNode timestamped(Map<String, Object> values, String timestampField) {
+        ObjectNode node = objectMapper.valueToTree(values);
+        node.put(timestampField, Instant.now().toString());
+        return node;
+    }
+
+    private ObjectNode readMeta(Path directory) throws IOException {
+        return (ObjectNode) objectMapper.readTree(directory.resolve(META_FILE).toFile());
     }
 
     private ObjectNode newMeta(BugSignature signature, String migrationName, String details) {
@@ -294,8 +239,6 @@ public class BugRegistry {
     }
 
     private void writeMeta(Path directory, ObjectNode meta) throws IOException {
-        Path tmp = directory.resolve(META_FILE + ".tmp");
-        objectMapper.writeValue(tmp.toFile(), meta);
-        Files.move(tmp, directory.resolve(META_FILE), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        LockedFiles.writeJsonAtomically(objectMapper, directory.resolve(META_FILE), meta);
     }
 }

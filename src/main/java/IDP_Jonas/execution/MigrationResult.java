@@ -4,8 +4,6 @@ import java.sql.SQLException;
 import java.util.List;
 
 /**
- * Outcome of running a migration statement by statement.
- *
  * @param failedStatementIndex index of the failing statement, {@code statements.size()} if the final commit failed,
  *                             -1 on success
  */

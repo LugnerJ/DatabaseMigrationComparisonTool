@@ -1,5 +1,6 @@
 package IDP_Jonas.bugs;
 
+import IDP_Jonas.Texts;
 import IDP_Jonas.execution.MigrationResult;
 import IDP_Jonas.state.StateDiff;
 
@@ -45,22 +46,12 @@ public record BugSignature(Kind kind,
      */
     public enum Phase {
         MIGRATION("", "", "Each statement runs in autocommit mode on a fresh database."),
-        /**
-         * Before the real run: the whole migration inside {@code BEGIN ... ROLLBACK}. Afterwards the database must be
-         * exactly as before. Only migrations without their own transaction control and without statements that can't
-         * run in a transaction block.
-         */
         ROLLBACK("IN TRANSACTION: ", "rollback:",
                 "The whole script runs in one transaction (`BEGIN` ... `ROLLBACK`) on a fresh database; afterwards the "
                         + "database must be exactly as before."),
-        /** After the real run: the same migration once more, every statement in autocommit mode. */
         SECOND_RUN("SECOND RUN: ", "secondRun:",
                 "The script runs twice in a row in autocommit mode on a fresh database; the difference shows up in "
                         + "the second run."),
-        /**
-         * After the real run: CedarDB is shut down cleanly and started again with its data. Afterwards its state must
-         * be exactly as before the restart, as in PostgreSQL. Compared on Cedar alone.
-         */
         RESTART("AFTER RESTART: ", "restart:",
                 "The script runs in autocommit mode on a fresh database, then CedarDB is shut down cleanly and "
                         + "started again (`docker stop` + `docker start`); afterwards the database must be exactly as "
@@ -102,12 +93,10 @@ public record BugSignature(Kind kind,
         }
     }
 
-    /** SQLSTATE field of a {@link Kind#CEDAR_CRASH}: the connection's error differs with the timing of the crash. */
     public static final String CRASH_STATE = "CRASH";
     public static final String AFTER_MIGRATION = "after the migration";
 
     private static final String LICENSE_ERROR = "requires an enterprise license";
-    /** "not implemented yet", "not yet implemented", "has not been implemented", "is not yet implemented", ... */
     private static final Pattern NOT_IMPLEMENTED =
             Pattern.compile("(?i)\\bnot\\s+(?:yet\\s+)?(?:been\\s+)?implemented\\b");
     private static final int MAX_SLUG_LENGTH = 100;
@@ -168,16 +157,10 @@ public record BugSignature(Kind kind,
         return Phase.of(canonical());
     }
 
-    /**
-     * One signature per type of mismatch: per differing table, one for missing rows, one for extra rows and one per
-     * differing column. A table can therefore yield several signatures, but a column that differs in many rows (or
-     * together with other columns) is still a single signature, so every mismatch type gets exactly one reproducer.
-     */
     public static List<BugSignature> fromDiff(StateDiff diff) {
         List<BugSignature> signatures = new ArrayList<>();
         for (StateDiff.TableDiff tableDiff : diff.tables()) {
             if (tableDiff.queryFailure() != null) {
-                // "cedar: ERROR: ..." -> "cedar: <normalized error>"
                 String[] databaseAndError = tableDiff.queryFailure().split(": ", 2);
                 String failure = databaseAndError.length < 2 ? normalizeMessage(tableDiff.queryFailure())
                         : databaseAndError[0] + ": " + normalizeMessage(databaseAndError[1]);
@@ -249,16 +232,8 @@ public record BugSignature(Kind kind,
         return message != null && NOT_IMPLEMENTED.matcher(message).find();
     }
 
-    /**
-     * First line of the error without the "ERROR:" prefix; quoted names, literals and numbers replaced by {@code ?}.
-     * e.g. {@code relation "public.orders" does not exist} -> {@code relation "?" does not exist}
-     */
     public static String normalizeMessage(String message) {
-        if (message == null) {
-            return "";
-        }
-        String firstLine = message.lines().map(String::strip).filter(line -> !line.isEmpty()).findFirst().orElse("");
-        String normalized = ERROR_PREFIX.matcher(firstLine).replaceFirst("");
+        String normalized = ERROR_PREFIX.matcher(Texts.firstLine(message)).replaceFirst("");
         normalized = DOUBLE_QUOTED.matcher(normalized).replaceAll("\"?\"");
         normalized = SINGLE_QUOTED.matcher(normalized).replaceAll("'?'");
         normalized = NUMBER.matcher(normalized).replaceAll("?");
@@ -272,7 +247,6 @@ public record BugSignature(Kind kind,
         return String.join("|", kind.name(), sqlState, statementType, messagePattern);
     }
 
-    // readable and file-system safe, the hash keeps it unique
     public String id() {
         List<String> parts = new ArrayList<>();
         parts.add(kind.name());

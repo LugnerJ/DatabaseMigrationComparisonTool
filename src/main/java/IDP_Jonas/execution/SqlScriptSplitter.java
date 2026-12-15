@@ -3,10 +3,6 @@ package IDP_Jonas.execution;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Splits a PostgreSQL script into single statements the way psql does: semicolons only end a
- * statement outside of string literals, quoted identifiers, dollar-quoted bodies and comments.
- */
 public final class SqlScriptSplitter {
 
     private SqlScriptSplitter() {
@@ -16,7 +12,6 @@ public final class SqlScriptSplitter {
         List<String> statements = new ArrayList<>();
         int length = script.length();
         int statementStart = 0;
-        // true once the current statement contains something other than whitespace and comments
         boolean statementHasContent = false;
         int position = 0;
 
@@ -56,6 +51,14 @@ public final class SqlScriptSplitter {
             statements.add(script.substring(statementStart).strip());
         }
         return statements;
+    }
+
+    public static String toScript(List<String> statements) {
+        StringBuilder script = new StringBuilder();
+        for (String statement : statements) {
+            script.append(statement.strip()).append(";\n");
+        }
+        return script.toString();
     }
 
     private static int skipLineComment(String script, int commentStart) {
@@ -115,7 +118,6 @@ public final class SqlScriptSplitter {
         return closingTag < 0 ? script.length() : closingTag + tag.length();
     }
 
-    // returns "$tag$" or "$$" if a dollar quote starts at the given position, otherwise null
     private static String readDollarQuoteTag(String script, int dollarSign) {
         int position = dollarSign + 1;
         if (position < script.length() && Character.isDigit(script.charAt(position))) {
@@ -130,7 +132,6 @@ public final class SqlScriptSplitter {
         return null;
     }
 
-    // E'...' strings allow backslash escapes such as E'it\'s'
     private static boolean isEscapeStringLiteral(String script, int openingQuote) {
         char prefix = characterBefore(script, openingQuote);
         return (prefix == 'E' || prefix == 'e') && !isIdentifierCharacter(characterBefore(script, openingQuote - 1));

@@ -103,7 +103,7 @@ All are system properties (`-D...`).
 | `github.repo` / `github.dryRun` | from `application.yaml` / `false` | |
 | `llm.provider`, `claude-code.model`, `openrouter.model` | from `application.yaml` | |
 
-Progress lines start with `[delta`, `[reduce`, `[refine` or `[issue`, so `| grep -E '^\[(delta|reduce|refine|issue)'` gives a compact view of a long run.
+Progress lines contain `[delta`, `[reduce`, `[refine` or `[issue` after the log prefix, so `| grep -E '\[(delta|reduce|refine|issue)'` gives a compact view of a long run.
 
 ## Layout
 

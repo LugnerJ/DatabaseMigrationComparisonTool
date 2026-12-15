@@ -1,7 +1,6 @@
 package IDP_Jonas.state;
 
 import java.util.Locale;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -16,7 +15,6 @@ import java.util.regex.Pattern;
  */
 public final class ExpressionNormalizer {
 
-    /** A cast; the multi-word types first, so {@code ::character varying} is removed as a whole. */
     private static final Pattern CAST = Pattern.compile(
             "::\\s*(?:character varying|bit varying|double precision"
                     + "|timestamp(?:\\s*\\(\\d+\\))? with(?:out)? time zone|time(?:\\s*\\(\\d+\\))? with(?:out)? time zone"
@@ -24,7 +22,6 @@ public final class ExpressionNormalizer {
                     + "(?:\\s*\\(\\s*\\d+\\s*(?:,\\s*\\d+\\s*)?\\))?(?:\\[\\])*",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern QUALIFIER = Pattern.compile("\\b(?:pg_catalog|public)\\.", Pattern.CASE_INSENSITIVE);
-    /** {@code = ANY (ARRAY[...])} as PostgreSQL prints {@code IN (...)}; after the casts and parentheses are gone. */
     private static final Pattern ANY_ARRAY = Pattern.compile("=\\s*any\\s*array\\s*\\[([^\\]]*)\\]");
     private static final Pattern ALL_ARRAY = Pattern.compile("<>\\s*all\\s*array\\s*\\[([^\\]]*)\\]");
     private static final Pattern BETWEEN = Pattern.compile(
@@ -50,8 +47,8 @@ public final class ExpressionNormalizer {
                 .replace("!~~", " not like ").replace("~~", " like ");
         text = WHITESPACE.matcher(text).replaceAll(" ").strip();
         text = SPACE_AROUND_COMMA.matcher(text).replaceAll(",");
-        text = replaceAll(ANY_ARRAY, text, "in $1");
-        text = replaceAll(ALL_ARRAY, text, "not in $1");
+        text = ANY_ARRAY.matcher(text).replaceAll("in $1");
+        text = ALL_ARRAY.matcher(text).replaceAll("not in $1");
         text = NOT_BETWEEN.matcher(text).replaceAll("$1 < $2 or $1 > $3");
         text = BETWEEN.matcher(text).replaceAll("$1 >= $2 and $1 <= $3");
         // trim(x) is printed by PostgreSQL as TRIM(BOTH FROM x)
@@ -59,10 +56,5 @@ public final class ExpressionNormalizer {
         // CURRENT_TIMESTAMP is stored as such by PostgreSQL, as now() by others
         text = text.replace("current_timestamp", "now");
         return WHITESPACE.matcher(text).replaceAll(" ").strip();
-    }
-
-    private static String replaceAll(Pattern pattern, String text, String replacement) {
-        Matcher matcher = pattern.matcher(text);
-        return matcher.replaceAll(replacement);
     }
 }

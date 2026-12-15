@@ -1,5 +1,6 @@
 package IDP_Jonas.issues;
 
+import IDP_Jonas.Texts;
 import IDP_Jonas.bugs.BugEvidence;
 import IDP_Jonas.bugs.BugSignature;
 import IDP_Jonas.bugs.StatementType;
@@ -29,22 +30,13 @@ public record IssueReport(String title, String body) {
         return MARKER_PREFIX + signatureId + " -->";
     }
 
-    public static IssueReport of(BugEvidence evidence, Triage triage) {
-        return of(evidence, List.of(), triage);
-    }
-
-    /**
-     * @param evidence the bug the issue is filed for; for a group its {@code diff} should already hold the
-     *                 differences of all signatures (see {@link BugEvidence#withDiff})
-     * @param related  further signatures the same reproducer produces, covered by this issue too
-     */
     public static IssueReport of(BugEvidence evidence, List<BugEvidence> related, Triage triage) {
         return new IssueReport(title(evidence, related, triage), body(evidence, related, triage));
     }
 
     static String title(BugEvidence evidence, List<BugEvidence> related, Triage triage) {
         if (triage != null && triage.title() != null && !triage.title().isBlank()) {
-            return abbreviate(triage.title().strip());
+            return Texts.abbreviate(triage.title(), MAX_TITLE);
         }
         String title = defaultTitle(evidence);
         if (!related.isEmpty()) {
@@ -52,10 +44,9 @@ public record IssueReport(String title, String body) {
             title = title.endsWith(")") ? title.substring(0, title.length() - 1) + ", " + more + ")"
                     : title + " (" + more + ")";
         }
-        return abbreviate(title);
+        return Texts.abbreviate(title, MAX_TITLE);
     }
 
-    /** A title built from the evidence alone, for verdicts by rule or without an LLM title. */
     static String defaultTitle(BugEvidence evidence) {
         String title = switch (evidence.kind()) {
             case CEDAR_FAILURE -> StatementType.of(evidence.failedStatement()) + " fails on CedarDB: "
@@ -129,15 +120,13 @@ public record IssueReport(String title, String body) {
         switch (evidence.kind()) {
             case CEDAR_FAILURE -> body.append("## Error (CedarDB)\n\n")
                     .append(errorBlock(evidence))
-                    .append("\nPostgreSQL 16: all ").append(evidence.statements().size())
-                    .append(evidence.statements().size() == 1 ? " statement succeeds.\n\n" : " statements succeed.\n\n");
+                    .append(postgresSucceeds(evidence));
             case POSTGRES_ONLY_FAILURE -> body.append("## Error (PostgreSQL 16)\n\n")
                     .append(errorBlock(evidence))
                     .append("\nCedarDB: all statements succeed.\n\n");
             case CEDAR_CRASH -> body.append("## Crash (CedarDB)\n\n")
                     .append(fence("", evidence.errorMessage()))
-                    .append("\nPostgreSQL 16: all ").append(evidence.statements().size())
-                    .append(evidence.statements().size() == 1 ? " statement succeeds.\n\n" : " statements succeed.\n\n");
+                    .append(postgresSucceeds(evidence));
             case STATE_MISMATCH -> body.append(related.isEmpty() ? "## Catalog difference\n\n" : "## Catalog differences\n\n")
                     .append(restart ? "Both values are CedarDB's: `postgres` is the value before the restart, "
                             + "`cedar` the one after it.\n\n"
@@ -172,6 +161,11 @@ public record IssueReport(String title, String body) {
         return body.toString();
     }
 
+    private static String postgresSucceeds(BugEvidence evidence) {
+        int statements = evidence.statements().size();
+        return "\nPostgreSQL 16: all " + statements + (statements == 1 ? " statement succeeds.\n\n" : " statements succeed.\n\n");
+    }
+
     private static String errorBlock(BugEvidence evidence) {
         String text = "[" + evidence.sqlState() + "] " + evidence.errorMessage().strip();
         if (evidence.failedStatement() != null) {
@@ -185,9 +179,7 @@ public record IssueReport(String title, String body) {
     /** A code block whose fence is longer than any backtick run inside the text. */
     private static String fence(String language, String text) {
         String content = text == null ? "" : text;
-        if (content.length() > MAX_BLOCK) {
-            content = content.substring(0, MAX_BLOCK) + "\n... (truncated)";
-        }
+        content = Texts.truncate(content, MAX_BLOCK);
         int longest = 0;
         int run = 0;
         for (char c : content.toCharArray()) {
@@ -198,15 +190,8 @@ public record IssueReport(String title, String body) {
         return ticks + language + "\n" + content.stripTrailing() + "\n" + ticks + "\n";
     }
 
-    private static String abbreviate(String title) {
-        String oneLine = title.replaceAll("\\s+", " ").strip();
-        return oneLine.length() <= MAX_TITLE ? oneLine : oneLine.substring(0, MAX_TITLE - 3).stripTrailing() + "...";
-    }
-
-    /** Label of every crash of CedarDB, on top of {@code cedar-crash}. */
     public static final String CRITICAL = "critical";
 
-    /** Labels for the issue: the configured ones plus the ones for the kind of bug ({@value #CRITICAL} for crashes). */
     public static List<String> labels(List<String> configured, BugSignature.Kind kind) {
         List<String> kindLabels = switch (kind) {
             case CEDAR_FAILURE -> List.of("cedar-error");

@@ -13,12 +13,6 @@ public final class DeltaDebugging {
     private DeltaDebugging() {
     }
 
-    /**
-     * @param items      the list to shrink; {@code stillFails(items)} is assumed to hold
-     * @param minSize    candidates smaller than this are not tested
-     * @param stillFails true if the candidate still shows the behaviour of interest
-     * @return a 1-minimal list: removing any single remaining item makes {@code stillFails} false (or goes below minSize)
-     */
     public static <T> List<T> minimize(List<T> items, int minSize, Predicate<List<T>> stillFails) {
         List<T> current = List.copyOf(items);
         int granularity = 2;

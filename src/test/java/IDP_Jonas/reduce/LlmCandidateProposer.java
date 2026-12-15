@@ -1,5 +1,6 @@
 package IDP_Jonas.reduce;
 
+import IDP_Jonas.Texts;
 import IDP_Jonas.bugs.BugSignature;
 import IDP_Jonas.execution.SqlScriptSplitter;
 import IDP_Jonas.llm.LlmClient;
@@ -7,13 +8,8 @@ import IDP_Jonas.llm.LlmResponses;
 
 import java.util.List;
 
-/**
- * Asks an LLM for a smaller migration that still triggers the same bug. The reducer checks every answer with the
- * oracle, so the model only has to make good guesses; it never decides whether a candidate is accepted.
- */
 public final class LlmCandidateProposer implements Reducer.CandidateProposer {
 
-    /** Only the most recent rejections are sent, older ones rarely help and make the prompt long. */
     private static final int MAX_REJECTIONS_IN_PROMPT = 3;
     private static final int MAX_REJECTED_SQL_LENGTH = 2_000;
 
@@ -36,9 +32,6 @@ public final class LlmCandidateProposer implements Reducer.CandidateProposer {
     private final String model;
     private final String bugDescription;
 
-    /**
-     * @param details evidence of the first hit (error description or catalog diff), helps the model to see what matters
-     */
     public LlmCandidateProposer(LlmClient client, String model, BugSignature.Kind kind, String canonical,
                                 String details) {
         this.client = client;
@@ -56,16 +49,13 @@ public final class LlmCandidateProposer implements Reducer.CandidateProposer {
         StringBuilder prompt = new StringBuilder()
                 .append(bugDescription)
                 .append("\n\nCurrent reproducer (").append(current.size()).append(" statements):\n")
-                .append(render(current));
+                .append(SqlScriptSplitter.toScript(current));
         List<Reducer.Rejection> recent = rejected.subList(Math.max(0, rejected.size() - MAX_REJECTIONS_IN_PROMPT),
                 rejected.size());
         if (!recent.isEmpty()) {
             prompt.append("\n\nThese earlier attempts were rejected, do not repeat them:\n");
             for (Reducer.Rejection rejection : recent) {
-                String sql = render(rejection.candidate());
-                if (sql.length() > MAX_REJECTED_SQL_LENGTH) {
-                    sql = sql.substring(0, MAX_REJECTED_SQL_LENGTH) + "\n-- ... (truncated)";
-                }
+                String sql = Texts.truncate(SqlScriptSplitter.toScript(rejection.candidate()), MAX_REJECTED_SQL_LENGTH);
                 prompt.append("\n-- Rejected because: ").append(rejection.reason()).append('\n').append(sql).append('\n');
             }
         }
@@ -88,19 +78,9 @@ public final class LlmCandidateProposer implements Reducer.CandidateProposer {
         StringBuilder description = new StringBuilder("Bug: ").append(what)
                 .append("\nSignature: ").append(canonical);
         if (details != null && !details.isBlank()) {
-            String trimmed = details.length() > MAX_REJECTED_SQL_LENGTH
-                    ? details.substring(0, MAX_REJECTED_SQL_LENGTH) + "\n... (truncated)"
-                    : details;
-            description.append("\nObserved on the original migration:\n").append(trimmed);
+            description.append("\nObserved on the original migration:\n")
+                    .append(Texts.truncate(details, MAX_REJECTED_SQL_LENGTH));
         }
         return description.toString();
-    }
-
-    private static String render(List<String> statements) {
-        StringBuilder sql = new StringBuilder();
-        for (String statement : statements) {
-            sql.append(statement).append(";\n");
-        }
-        return sql.toString();
     }
 }

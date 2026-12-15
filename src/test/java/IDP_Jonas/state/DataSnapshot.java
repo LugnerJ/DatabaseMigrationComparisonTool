@@ -1,5 +1,8 @@
 package IDP_Jonas.state;
 
+import IDP_Jonas.Flags;
+import IDP_Jonas.Texts;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -47,8 +50,8 @@ public final class DataSnapshot {
     public static final String PRIVILEGE_ENFORCEMENT = "privilegeEnforcement";
     public static final String CONSTRAINT_ENFORCEMENT = "constraintEnforcement";
 
-    static final boolean DATA_ENABLED = !"false".equalsIgnoreCase(System.getProperty("compare.data"));
-    static final boolean PROBES_ENABLED = !"false".equalsIgnoreCase(System.getProperty("compare.probes"));
+    static final boolean DATA_ENABLED = Flags.onUnlessFalse("compare.data");
+    static final boolean PROBES_ENABLED = Flags.onUnlessFalse("compare.probes");
     // Cedar community edition doesn't check privileges at all
     static final boolean PRIVILEGE_PROBES = PROBES_ENABLED && Boolean.parseBoolean(System.getProperty(
             "compare.privileges", String.valueOf(!isBlank(System.getenv("MY_LICENSE_KEY")))));
@@ -120,12 +123,11 @@ public final class DataSnapshot {
         if (!TABLE_DATA.equals(key)) {
             return List.of();
         }
-        return List.of(
-                new StateDiff.Tolerance("timestamp", DataSnapshot::closeInTime),
-                new StateDiff.Tolerance("timestamptz", DataSnapshot::closeInTime),
-                new StateDiff.Tolerance("time", DataSnapshot::closeInTime),
-                new StateDiff.Tolerance("timetz", DataSnapshot::closeInTime),
-                new StateDiff.Tolerance("uuid", (postgres, cedar) -> postgres != null && cedar != null));
+        return VOLATILE_TYPES.stream()
+                .map(type -> new StateDiff.Tolerance(type, type.equals("uuid")
+                        ? (postgres, cedar) -> postgres != null && cedar != null
+                        : DataSnapshot::closeInTime))
+                .toList();
     }
 
     private static final Pattern DATE_TIME = Pattern.compile(
@@ -183,12 +185,30 @@ public final class DataSnapshot {
     }
 
     record Table(String schema, String name, String kind) {
+        String key() {
+            return schema + "." + name;
+        }
+
         String qualified() {
-            return quote(schema) + "." + quote(name);
+            return Texts.quoteIdentifier(schema) + "." + Texts.quoteIdentifier(name);
         }
     }
 
     record Column(String name, boolean insertable, boolean identityAlways) {
+    }
+
+    static List<String> enabledParts() {
+        List<String> parts = new ArrayList<>();
+        if (DATA_ENABLED) {
+            parts.add(TABLE_DATA);
+        }
+        if (PRIVILEGE_PROBES) {
+            parts.add(PRIVILEGE_ENFORCEMENT);
+        }
+        if (PROBES_ENABLED) {
+            parts.add(CONSTRAINT_ENFORCEMENT);
+        }
+        return parts;
     }
 
     static void capture(NamedParameterJdbcTemplate template, Map<String, List<Map<String, Object>>> data,
@@ -218,28 +238,12 @@ public final class DataSnapshot {
                     .map(row -> text(row.get("rolname"))).toList() : List.of();
         } catch (DataAccessException e) {
             String error = DatabaseState.firstLine(e);
-            if (DATA_ENABLED) {
-                errors.put(TABLE_DATA, error);
-            }
-            if (PRIVILEGE_PROBES) {
-                errors.put(PRIVILEGE_ENFORCEMENT, error);
-            }
-            if (PROBES_ENABLED) {
-                errors.put(CONSTRAINT_ENFORCEMENT, error);
-            }
+            enabledParts().forEach(part -> errors.put(part, error));
             return;
         }
         if (tables.isEmpty()) {
             // nothing to look at, and the common case for the snapshot of a fresh database
-            if (DATA_ENABLED) {
-                data.put(TABLE_DATA, List.of());
-            }
-            if (PRIVILEGE_PROBES) {
-                data.put(PRIVILEGE_ENFORCEMENT, List.of());
-            }
-            if (PROBES_ENABLED) {
-                data.put(CONSTRAINT_ENFORCEMENT, List.of());
-            }
+            enabledParts().forEach(part -> data.put(part, List.of()));
             return;
         }
         List<Table> limited = tables.size() > MAX_TABLES ? tables.subList(0, MAX_TABLES) : tables;
@@ -268,8 +272,6 @@ public final class DataSnapshot {
         }
     }
 
-    // ---------------------------------------------------------------- table data
-
     private static List<Map<String, Object>> tableData(JdbcTemplate jdbc, List<Table> tables,
                                                        Map<String, List<String>> primaryKeys) {
         List<Map<String, Object>> cells = new ArrayList<>();
@@ -282,7 +284,7 @@ public final class DataSnapshot {
                 cells.add(cell(table, NO_KEY, NO_KEY, ROW_COUNT, String.valueOf(count)));
                 continue;
             }
-            List<String> keyColumns = primaryKeys.getOrDefault(table.schema() + "." + table.name(), List.of());
+            List<String> keyColumns = primaryKeys.getOrDefault(table.key(), List.of());
             jdbc.query("SELECT * FROM " + table.qualified(), (ResultSetExtractor<Void>) resultSet -> {
                 ResultSetMetaData meta = resultSet.getMetaData();
                 while (resultSet.next()) {
@@ -346,8 +348,6 @@ public final class DataSnapshot {
         return JSON.convertValue(node, Object.class);
     }
 
-    // ---------------------------------------------------------------- privilege probes
-
     private static List<Map<String, Object>> privilegeProbes(JdbcTemplate jdbc, List<Table> tables,
                                                              Map<String, List<Column>> columns, List<String> roles) {
         if (roles.isEmpty()) {
@@ -364,7 +364,7 @@ public final class DataSnapshot {
                             return null;
                         }
                         rows.add(privilegeRow(connection, role, table,
-                                columns.getOrDefault(table.schema() + "." + table.name(), List.of())));
+                                columns.getOrDefault(table.key(), List.of())));
                     }
                 }
                 return null;
@@ -397,9 +397,9 @@ public final class DataSnapshot {
                 String column = columns.stream().filter(each -> each.insertable() && !each.identityAlways())
                         .map(Column::name).findFirst().orElse(null);
                 if (column != null) {
-                    row.put("insert", probe(connection, "INSERT INTO " + table.qualified() + " (" + quote(column)
+                    row.put("insert", probe(connection, "INSERT INTO " + table.qualified() + " (" + Texts.quoteIdentifier(column)
                             + ") SELECT NULL WHERE false"));
-                    row.put("update", probe(connection, "UPDATE " + table.qualified() + " SET " + quote(column)
+                    row.put("update", probe(connection, "UPDATE " + table.qualified() + " SET " + Texts.quoteIdentifier(column)
                             + " = NULL WHERE false"));
                 }
                 row.put("delete", probe(connection, "DELETE FROM " + table.qualified() + " WHERE false"));
@@ -430,14 +430,12 @@ public final class DataSnapshot {
     private static String setRole(Connection connection, String role) {
         try (Statement statement = connection.createStatement()) {
             statement.setQueryTimeout(PROBE_TIMEOUT_SECONDS);
-            statement.execute("SET ROLE " + quote(role));
+            statement.execute("SET ROLE " + Texts.quoteIdentifier(role));
             return "allowed";
         } catch (SQLException e) {
             return String.valueOf(e.getSQLState());
         }
     }
-
-    // ---------------------------------------------------------------- constraint probes
 
     private static List<Map<String, Object>> constraintProbes(JdbcTemplate jdbc, List<Table> tables,
                                                               Map<String, List<Column>> columns) {
@@ -453,12 +451,12 @@ public final class DataSnapshot {
                     continue;
                 }
                 // every value is copied from an existing row, also of identity columns: no sequence is advanced
-                List<Column> insertable = columns.getOrDefault(table.schema() + "." + table.name(), List.of())
+                List<Column> insertable = columns.getOrDefault(table.key(), List.of())
                         .stream().filter(Column::insertable).toList();
                 if (insertable.isEmpty()) {
                     continue;
                 }
-                String columnList = insertable.stream().map(column -> quote(column.name()))
+                String columnList = insertable.stream().map(column -> Texts.quoteIdentifier(column.name()))
                         .collect(Collectors.joining(", "));
                 String insert = "INSERT INTO " + table.qualified() + " (" + columnList + ")"
                         + (insertable.stream().anyMatch(Column::identityAlways) ? " OVERRIDING SYSTEM VALUE" : "");
@@ -470,7 +468,7 @@ public final class DataSnapshot {
                         break;
                     }
                     String select = insertable.stream()
-                            .map(other -> other == column ? "NULL" : quote(other.name()))
+                            .map(other -> other == column ? "NULL" : Texts.quoteIdentifier(other.name()))
                             .collect(Collectors.joining(", "));
                     rows.add(constraintRow(table, column.name(), "null_value",
                             inRolledBackTransaction(connection, insert + " SELECT " + select + from)));
@@ -504,8 +502,6 @@ public final class DataSnapshot {
         }
     }
 
-    // ---------------------------------------------------------------- helpers
-
     private static Long count(Connection connection, Table table) throws SQLException {
         try (Statement statement = connection.createStatement();
              ResultSet resultSet = statement.executeQuery("SELECT count(*) FROM " + table.qualified())) {
@@ -538,9 +534,5 @@ public final class DataSnapshot {
 
     private static boolean isBlank(Object value) {
         return value == null || value.toString().isBlank();
-    }
-
-    static String quote(String identifier) {
-        return '"' + identifier.replace("\"", "\"\"") + '"';
     }
 }

@@ -13,9 +13,6 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
 
-/**
- * Calls the OpenRouter chat-completions API, billed via the configured API key.
- */
 @Component
 @ConditionalOnProperty(name = "llm.provider", havingValue = "openrouter")
 public class OpenRouterLlmClient implements LlmClient {

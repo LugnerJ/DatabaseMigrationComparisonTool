@@ -1,26 +1,20 @@
 package IDP_Jonas.issues;
 
+import IDP_Jonas.Texts;
 import IDP_Jonas.llm.LlmClient;
+import IDP_Jonas.llm.LlmResponses;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Asks the LLM whether a new bug has the same root cause as one of the open issues of this tool, e.g.
- * {@code GRANT ALL} and {@code REVOKE ALL} on a sequence failing with the same wrong privilege expansion. Signatures
- * only group what is worded the same; this catches the same bug behind different statements or error messages.
- * <p>
- * Conservative by design: an unclear or unparsable answer, or a number that is not one of the candidates, means "no
- * duplicate", so the worst case is an extra issue, never a lost bug.
- */
 public final class DuplicateCheck {
 
-    /** Per candidate issue; the start of the body holds summary, reproducer and error. */
     private static final int MAX_CANDIDATE_BODY = 1_500;
     private static final int MAX_CANDIDATES = 60;
     private static final int MAX_NEW_BUG = 6_000;
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     static final String SYSTEM_PROMPT = """
             You deduplicate bug reports about CedarDB, a database that aims to be compatible with PostgreSQL 16.
@@ -55,7 +49,6 @@ public final class DuplicateCheck {
         this.model = model;
     }
 
-    /** @param candidates open issues of this tool; the result only ever names one of them */
     public Verdict check(IssueReport newBug, List<GithubIssues.TrackedIssue> candidates) {
         List<GithubIssues.TrackedIssue> open = candidates.stream().filter(GithubIssues.TrackedIssue::open)
                 .limit(MAX_CANDIDATES).toList();
@@ -71,22 +64,21 @@ public final class DuplicateCheck {
 
     static String userPrompt(IssueReport newBug, List<GithubIssues.TrackedIssue> candidates) {
         StringBuilder prompt = new StringBuilder("NEW bug report:\nTitle: ").append(newBug.title()).append('\n')
-                .append(truncate(withoutMarkers(newBug.body()), MAX_NEW_BUG)).append("\n\nEXISTING open issues:\n");
+                .append(Texts.truncate(withoutMarkers(newBug.body()), MAX_NEW_BUG)).append("\n\nEXISTING open issues:\n");
         for (GithubIssues.TrackedIssue issue : candidates) {
             prompt.append("\n--- #").append(issue.number()).append(": ").append(issue.title()).append('\n')
-                    .append(truncate(withoutMarkers(issue.body()), MAX_CANDIDATE_BODY)).append('\n');
+                    .append(Texts.truncate(withoutMarkers(issue.body()), MAX_CANDIDATE_BODY)).append('\n');
         }
         return prompt.toString();
     }
 
     static Verdict parse(String answer, List<GithubIssues.TrackedIssue> candidates) {
-        int start = answer == null ? -1 : answer.indexOf('{');
-        int end = answer == null ? -1 : answer.lastIndexOf('}');
-        if (start < 0 || end <= start) {
+        Optional<String> jsonObject = LlmResponses.jsonObject(answer);
+        if (jsonObject.isEmpty()) {
             return new Verdict(null, "answer is not JSON");
         }
         try {
-            JsonNode json = new ObjectMapper().readTree(answer.substring(start, end + 1));
+            JsonNode json = OBJECT_MAPPER.readTree(jsonObject.get());
             String reason = json.path("reason").asText("").strip();
             JsonNode number = json.path("duplicateOf");
             if (!number.canConvertToInt() || number.isNull() || number.isMissingNode()) {
@@ -108,7 +100,4 @@ public final class DuplicateCheck {
                 .toString().strip();
     }
 
-    private static String truncate(String text, int max) {
-        return text.length() <= max ? text : text.substring(0, max) + "\n... (truncated)";
-    }
 }

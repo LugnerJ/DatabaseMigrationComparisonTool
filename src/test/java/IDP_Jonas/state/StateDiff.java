@@ -32,9 +32,7 @@ public record StateDiff(List<TableDiff> tables) {
         MISSING_ROWS,
         /** row only in Cedar */
         EXTRA_ROWS,
-        /** same key columns in both, other columns differ */
         VALUE_DIFF,
-        /** the catalog query itself failed in one database, so its rows can't be compared */
         QUERY_FAILED
     }
 
@@ -57,7 +55,6 @@ public record StateDiff(List<TableDiff> tables) {
         }
     }
 
-    // e.g. DEFAULT now(), which differs by the seconds between the two runs
     public record Tolerance(String column, BiPredicate<Object, Object> equivalent) {
     }
 
@@ -83,7 +80,6 @@ public record StateDiff(List<TableDiff> tables) {
             return missingRows.isEmpty() && extraRows.isEmpty() && valueDiffs.isEmpty() && queryFailure == null;
         }
 
-        /** Every column that differs in at least one row, e.g. {@code [atthasdef, attnotnull]}. */
         public SortedSet<String> valueDiffColumns() {
             SortedSet<String> result = new TreeSet<>();
             for (RowValueDiff valueDiff : valueDiffs) {
@@ -92,11 +88,6 @@ public record StateDiff(List<TableDiff> tables) {
             return result;
         }
 
-        /**
-         * Only the part of this diff of one mismatch type.
-         *
-         * @param column for {@link DiffKind#VALUE_DIFF}: the rows where this column differs; ignored otherwise
-         */
         public TableDiff only(DiffKind kind, String column) {
             return switch (kind) {
                 case MISSING_ROWS -> new TableDiff(table, missingRows, List.of(), List.of());
@@ -183,30 +174,6 @@ public record StateDiff(List<TableDiff> tables) {
 
     // expected = Postgres, actual = Cedar
     public static StateDiff compute(Map<String, List<Map<String, Object>>> expected,
-                                    Map<String, List<Map<String, Object>>> actual,
-                                    Function<String, List<String>> keyColumns) {
-        return compute(expected, Map.of(), actual, Map.of(), keyColumns);
-    }
-
-    public static StateDiff compute(Map<String, List<Map<String, Object>>> expected,
-                                    Map<String, String> expectedErrors,
-                                    Map<String, List<Map<String, Object>>> actual,
-                                    Map<String, String> actualErrors,
-                                    Function<String, List<String>> keyColumns) {
-        return compute(expected, expectedErrors, actual, actualErrors, keyColumns, table -> List.of());
-    }
-
-    public static StateDiff compute(Map<String, List<Map<String, Object>>> expected,
-                                    Map<String, String> expectedErrors,
-                                    Map<String, List<Map<String, Object>>> actual,
-                                    Map<String, String> actualErrors,
-                                    Function<String, List<String>> keyColumns,
-                                    Function<String, List<StricterInCedar>> stricterInCedar) {
-        return compute(expected, expectedErrors, actual, actualErrors, keyColumns, stricterInCedar,
-                table -> List.of());
-    }
-
-    public static StateDiff compute(Map<String, List<Map<String, Object>>> expected,
                                     Map<String, String> expectedErrors,
                                     Map<String, List<Map<String, Object>>> actual,
                                     Map<String, String> actualErrors,
@@ -241,37 +208,31 @@ public record StateDiff(List<TableDiff> tables) {
         return new StateDiff(Collections.unmodifiableList(tableDiffs));
     }
 
+    // in linear time: the table data can have tens of thousands of rows
+    static List<Map<String, Object>> multisetMinus(List<Map<String, Object>> rows, List<Map<String, Object>> remove) {
+        Map<Map<String, Object>, Integer> toRemove = new HashMap<>();
+        for (Map<String, Object> row : remove) {
+            toRemove.merge(row, 1, Integer::sum);
+        }
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            Integer count = toRemove.get(row);
+            if (count == null) {
+                result.add(row);
+            } else if (count == 1) {
+                toRemove.remove(row);
+            } else {
+                toRemove.put(row, count - 1);
+            }
+        }
+        return result;
+    }
+
     private static TableDiff compareTable(String table, List<Map<String, Object>> expectedRows,
                                           List<Map<String, Object>> actualRows, List<String> keyColumns,
                                           List<StricterInCedar> stricterInCedar, List<Tolerance> tolerances) {
-        // multiset difference in linear time: the table data can have tens of thousands of rows
-        Map<Map<String, Object>, Integer> unmatched = new HashMap<>();
-        for (Map<String, Object> row : actualRows) {
-            unmatched.merge(row, 1, Integer::sum);
-        }
-        List<Map<String, Object>> missing = new ArrayList<>();
-        for (Map<String, Object> row : expectedRows) {
-            Integer count = unmatched.get(row);
-            if (count == null) {
-                missing.add(row);
-            } else if (count == 1) {
-                unmatched.remove(row);
-            } else {
-                unmatched.put(row, count - 1);
-            }
-        }
-        List<Map<String, Object>> extra = new ArrayList<>();
-        for (Map<String, Object> row : actualRows) {
-            Integer count = unmatched.get(row);
-            if (count != null) {
-                extra.add(row);
-                if (count == 1) {
-                    unmatched.remove(row);
-                } else {
-                    unmatched.put(row, count - 1);
-                }
-            }
-        }
+        List<Map<String, Object>> missing = multisetMinus(expectedRows, actualRows);
+        List<Map<String, Object>> extra = multisetMinus(actualRows, expectedRows);
 
         List<RowValueDiff> valueDiffs = new ArrayList<>();
         if (!keyColumns.isEmpty() && !missing.isEmpty() && !extra.isEmpty()) {

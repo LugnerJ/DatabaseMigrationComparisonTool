@@ -1,5 +1,6 @@
 package IDP_Jonas.bugs;
 
+import IDP_Jonas.Flags;
 import IDP_Jonas.execution.MigrationExecutor;
 import IDP_Jonas.execution.MigrationResult;
 import IDP_Jonas.state.DatabaseState;
@@ -13,6 +14,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -29,16 +31,10 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
                         MigrationResult postgresInTransaction, MigrationResult cedarInTransaction,
                         MigrationResult postgresSecondRun, MigrationResult cedarSecondRun, boolean restarted) {
 
-    public Detection(MigrationResult postgres, MigrationResult cedar, StateDiff diff, List<BugSignature> signatures,
-                     Crash cedarCrash) {
-        this(postgres, cedar, diff, signatures, cedarCrash, null, null, null, null, false);
-    }
+    public static final boolean ROLLBACK_PHASE = Flags.onUnlessFalse("compare.rollback");
+    public static final boolean SECOND_RUN_PHASE = Flags.onUnlessFalse("compare.secondRun");
+    public static final boolean RESTART_PHASE = Flags.onUnlessFalse("compare.restart");
 
-    public static final boolean ROLLBACK_PHASE = !"false".equalsIgnoreCase(System.getProperty("compare.rollback"));
-    public static final boolean SECOND_RUN_PHASE = !"false".equalsIgnoreCase(System.getProperty("compare.secondRun"));
-    public static final boolean RESTART_PHASE = !"false".equalsIgnoreCase(System.getProperty("compare.restart"));
-
-    // scripts containing any of these skip the rollback phase
     private static final Pattern NOT_IN_TRANSACTION = Pattern.compile(
             "^\\s*(BEGIN|START\\s+TRANSACTION|COMMIT|END|ROLLBACK|ABORT|SAVEPOINT|RELEASE|PREPARE\\s+TRANSACTION"
                     + "|VACUUM|CLUSTER\\s*$|REINDEX\\s+(SYSTEM|DATABASE)|ALTER\\s+SYSTEM|CHECKPOINT"
@@ -46,12 +42,10 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
                     + "|CALL|DO)\\b"
                     + "|\\bCONCURRENTLY\\b",
             Pattern.CASE_INSENSITIVE | Pattern.MULTILINE);
-    // active_sql_transaction: "... cannot run inside a transaction block"
     private static final String CANNOT_RUN_IN_TRANSACTION = "25001";
 
     private static final ExecutorService PARALLEL = Executors.newVirtualThreadPerTaskExecutor();
 
-    /** {@code kind} goes into the signature, {@code detail} (exit code, log) is only evidence. */
     public record Crash(String kind, String detail) {
         public static final String CONTAINER_STOPPED = "container stopped";
         public static final String NOT_RESPONDING = "server does not respond";
@@ -60,7 +54,6 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
 
     @FunctionalInterface
     public interface Restart {
-        /** null if the database is back. */
         Crash restart();
     }
 
@@ -69,14 +62,8 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
         Crash check();
     }
 
-    // rollbackExecutor / restart may be null, then that phase is skipped
     public record Database(NamedParameterJdbcTemplate template, MigrationExecutor executor, Liveness liveness,
                            MigrationExecutor rollbackExecutor, Restart restart) {
-
-        public Database(NamedParameterJdbcTemplate template, MigrationExecutor executor, Liveness liveness,
-                        MigrationExecutor rollbackExecutor) {
-            this(template, executor, liveness, rollbackExecutor, null);
-        }
     }
 
     public boolean cedarCrashed() {
@@ -115,14 +102,10 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
         MigrationResult postgresInTransaction = null;
         MigrationResult cedarInTransaction = null;
 
-        // 1. inside BEGIN ... ROLLBACK
         if (ROLLBACK_PHASE && postgres.rollbackExecutor() != null && cedar.rollbackExecutor() != null
                 && canRunInTransaction(statements)) {
-            Pair<MigrationResult> results = both(
-                    () -> execute(postgres, postgres.rollbackExecutor(), statements, "PostgreSQL"),
-                    () -> execute(cedar, cedar.rollbackExecutor(), statements, "Cedar"));
-            requireAlive(postgres);
-            Crash crash = cedar.liveness().check();
+            Pair<MigrationResult> results = executeBoth(postgres, cedar, Database::rollbackExecutor, statements);
+            Crash crash = checkAlive(postgres, cedar);
             if (crash != null) {
                 return crashed(BugSignature.Phase.ROLLBACK, results.postgres(), results.cedar(), crash,
                         results.postgres(), results.cedar());
@@ -134,12 +117,9 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
                 postgresInTransaction = results.postgres();
                 cedarInTransaction = results.cedar();
             }
-            Pair<DatabaseState> after = both(() -> new DatabaseState(postgres.template()),
-                    () -> new DatabaseState(cedar.template()));
-            StateDiff rollbackDiff = after.cedar().calculateDelta(cedarBefore)
-                    .diff(after.postgres().calculateDelta(postgresBefore));
-            requireAlive(postgres);
-            crash = cedar.liveness().check();
+            Pair<DatabaseState> after = snapshotBoth(postgres, cedar);
+            StateDiff rollbackDiff = deltaDiff(after, postgresBefore, cedarBefore);
+            crash = checkAlive(postgres, cedar);
             if (crash != null) {
                 return crashed(BugSignature.Phase.ROLLBACK, results.postgres(), results.cedar(), crash,
                         results.postgres(), results.cedar());
@@ -164,14 +144,10 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
             cedarBefore = after.cedar();
         }
 
-        // 2. the migration itself
-        Pair<MigrationResult> results = both(
-                () -> execute(postgres, postgres.executor(), statements, "PostgreSQL"),
-                () -> execute(cedar, cedar.executor(), statements, "Cedar"));
+        Pair<MigrationResult> results = executeBoth(postgres, cedar, Database::executor, statements);
         MigrationResult postgresResult = results.postgres();
         MigrationResult cedarResult = results.cedar();
-        requireAlive(postgres);
-        Crash crash = cedar.liveness().check();
+        Crash crash = checkAlive(postgres, cedar);
         if (crash != null) {
             return crashed(BugSignature.Phase.MIGRATION, postgresResult, cedarResult, crash,
                     postgresInTransaction, cedarInTransaction);
@@ -180,12 +156,9 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
         StateDiff migrationDiff = StateDiff.EMPTY;
         Pair<DatabaseState> afterMigration = null;
         if (postgresResult.isSuccessful() && cedarResult.isSuccessful()) {
-            afterMigration = both(() -> new DatabaseState(postgres.template()),
-                    () -> new DatabaseState(cedar.template()));
-            migrationDiff = afterMigration.cedar().calculateDelta(cedarBefore)
-                    .diff(afterMigration.postgres().calculateDelta(postgresBefore));
-            requireAlive(postgres);
-            crash = cedar.liveness().check();
+            afterMigration = snapshotBoth(postgres, cedar);
+            migrationDiff = deltaDiff(afterMigration, postgresBefore, cedarBefore);
+            crash = checkAlive(postgres, cedar);
             if (crash != null) {
                 return crashed(BugSignature.Phase.MIGRATION, postgresResult, cedarResult, crash,
                         postgresInTransaction, cedarInTransaction);
@@ -195,7 +168,6 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
         signatures.addAll(migrationSignatures);
         diff = diff.plus(migrationDiff);
 
-        // 3. restart Cedar: its state must survive a clean shutdown, as it does in PostgreSQL
         boolean restarted = false;
         if (RESTART_PHASE && cedar.restart() != null && afterMigration != null && migrationSignatures.isEmpty()) {
             restarted = true;
@@ -221,30 +193,22 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
             }
         }
 
-        // 4. the same migration once more
         MigrationResult postgresSecondRun = null;
         MigrationResult cedarSecondRun = null;
         if (SECOND_RUN_PHASE && afterMigration != null && migrationSignatures.isEmpty()) {
-            Pair<MigrationResult> second = both(
-                    () -> execute(postgres, postgres.executor(), statements, "PostgreSQL"),
-                    () -> execute(cedar, cedar.executor(), statements, "Cedar"));
+            Pair<MigrationResult> second = executeBoth(postgres, cedar, Database::executor, statements);
             postgresSecondRun = second.postgres();
             cedarSecondRun = second.cedar();
-            requireAlive(postgres);
-            crash = cedar.liveness().check();
+            crash = checkAlive(postgres, cedar);
             if (crash != null) {
                 return crashed(BugSignature.Phase.SECOND_RUN, postgresSecondRun, cedarSecondRun, crash,
                         postgresInTransaction, cedarInTransaction);
             }
             List<BugSignature> secondSignatures = secondRunFailures(postgresSecondRun, cedarSecondRun);
             if (secondSignatures.isEmpty()) {
-                Pair<DatabaseState> afterSecond = both(() -> new DatabaseState(postgres.template()),
-                        () -> new DatabaseState(cedar.template()));
-                Pair<DatabaseState> first = afterMigration;
-                StateDiff secondDiff = afterSecond.cedar().calculateDelta(first.cedar())
-                        .diff(afterSecond.postgres().calculateDelta(first.postgres()));
-                requireAlive(postgres);
-                crash = cedar.liveness().check();
+                StateDiff secondDiff = deltaDiff(snapshotBoth(postgres, cedar), afterMigration.postgres(),
+                        afterMigration.cedar());
+                crash = checkAlive(postgres, cedar);
                 if (crash != null) {
                     return crashed(BugSignature.Phase.SECOND_RUN, postgresSecondRun, cedarSecondRun, crash,
                             postgresInTransaction, cedarInTransaction);
@@ -295,6 +259,22 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
     private record Pair<T>(T postgres, T cedar) {
     }
 
+    private static Pair<MigrationResult> executeBoth(Database postgres, Database cedar,
+                                                     Function<Database, MigrationExecutor> executor,
+                                                     List<String> statements) {
+        return both(() -> execute(postgres, executor.apply(postgres), statements, "PostgreSQL"),
+                () -> execute(cedar, executor.apply(cedar), statements, "Cedar"));
+    }
+
+    private static Pair<DatabaseState> snapshotBoth(Database postgres, Database cedar) {
+        return both(() -> new DatabaseState(postgres.template()), () -> new DatabaseState(cedar.template()));
+    }
+
+    private static StateDiff deltaDiff(Pair<DatabaseState> after, DatabaseState postgresBefore,
+                                       DatabaseState cedarBefore) {
+        return after.cedar().calculateDelta(cedarBefore).diff(after.postgres().calculateDelta(postgresBefore));
+    }
+
     private static <T> Pair<T> both(Supplier<T> postgres, Supplier<T> cedar) {
         CompletableFuture<T> cedarFuture = CompletableFuture.supplyAsync(cedar, PARALLEL);
         T postgresValue;
@@ -328,12 +308,13 @@ public record Detection(MigrationResult postgres, MigrationResult cedar, StateDi
                 phase == BugSignature.Phase.RESTART);
     }
 
-    private static void requireAlive(Database postgres) {
-        Crash crash = postgres.liveness().check();
-        if (crash != null) {
-            throw new IllegalStateException("PostgreSQL is not alive (" + crash.kind() + "), the test setup failed: "
-                    + crash.detail());
+    private static Crash checkAlive(Database postgres, Database cedar) {
+        Crash postgresCrash = postgres.liveness().check();
+        if (postgresCrash != null) {
+            throw new IllegalStateException("PostgreSQL is not alive (" + postgresCrash.kind()
+                    + "), the test setup failed: " + postgresCrash.detail());
         }
+        return cedar.liveness().check();
     }
 
     public String phases() {

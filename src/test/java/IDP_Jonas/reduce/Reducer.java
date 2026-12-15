@@ -56,8 +56,8 @@ public final class Reducer {
             meta.put("status", status.name());
             meta.put("originalStatements", original.size());
             meta.put("reproducerStatements", reproducer == null ? null : reproducer.size());
-            meta.put("originalLength", String.join(";\n", original).length());
-            meta.put("reproducerLength", reproducer == null ? null : String.join(";\n", reproducer).length());
+            meta.put("originalLength", sqlLength(original));
+            meta.put("reproducerLength", reproducer == null ? null : sqlLength(reproducer));
             meta.put("oracleRuns", oracleRuns);
             meta.put("verified", verified);
             if (llm != null) {
@@ -95,7 +95,6 @@ public final class Reducer {
         original = List.copyOf(original);
         deadline = System.nanoTime() + llmLimits.timeLimit().toNanos();
 
-        // a. flakiness
         Verdict first = run(original);
         Verdict second = run(original);
         if (!first.equals(second)) {
@@ -108,7 +107,6 @@ public final class Reducer {
         }
         cache.put(original, first);
 
-        // b. cut after the bug statement
         List<String> current = cutAfterBug(original, first);
         log("b. cut after bug statement: " + original.size() + " -> " + current.size() + " statements");
 
@@ -128,12 +126,10 @@ public final class Reducer {
         for (int round = 1; round <= MAX_ROUNDS; round++) {
             int sizeBefore = totalLength(current);
 
-            // c. remove statements, the bug statement (last) stays
             int statementsBefore = current.size();
             current = removeStatements(current);
             log("c. round " + round + ": " + statementsBefore + " -> " + current.size() + " statements");
 
-            // d. shrink inside statements
             int lengthBefore = totalLength(current);
             current = shrinkStatements(current);
             log("d. round " + round + ": " + lengthBefore + " -> " + totalLength(current) + " characters");
@@ -145,7 +141,6 @@ public final class Reducer {
         return current;
     }
 
-    // e. LLM
     private List<String> reduceWithProposer(List<String> start) {
         List<String> smallest = start;
         List<Rejection> rejected = new ArrayList<>();
@@ -192,7 +187,6 @@ public final class Reducer {
         return smallest;
     }
 
-    // null if accepted, otherwise the reason
     private String rejectionReason(List<String> candidate, List<String> smallest) {
         if (candidate.isEmpty()) {
             return "empty answer";
@@ -211,7 +205,6 @@ public final class Reducer {
                 : "does not reproduce: " + verdict.outcome() + suffix;
     }
 
-    /** Fewer characters wins; on a tie the one with fewer statements, then the first. */
     private static List<String> pickSmallest(List<String> first, List<String> second) {
         Comparator<List<String>> size = Comparator.<List<String>>comparingInt(Reducer::totalLength)
                 .thenComparingInt(List::size);
@@ -259,7 +252,7 @@ public final class Reducer {
                         current = replaced(current, index, shrinkable.rebuild().apply(parts));
                         log("d. statement " + (index + 1) + ": " + shrinkable.description() + " "
                                 + shrinkable.parts().size() + " -> " + parts.size());
-                        changed = true; // the statement changed, so the shrinkables have to be recomputed
+                        changed = true;
                         break;
                     }
                 }
@@ -301,6 +294,10 @@ public final class Reducer {
         logSink.accept(message);
     }
 
+    public static int sqlLength(List<String> statements) {
+        return String.join(";\n", statements).length();
+    }
+
     private static int totalLength(List<String> statements) {
         int length = 0;
         for (String statement : statements) {
@@ -315,7 +312,7 @@ public final class Reducer {
         return List.copyOf(result);
     }
 
-    private static List<String> replaced(List<String> statements, int index, String statement) {
+    static List<String> replaced(List<String> statements, int index, String statement) {
         List<String> result = new ArrayList<>(statements);
         result.set(index, statement);
         return List.copyOf(result);

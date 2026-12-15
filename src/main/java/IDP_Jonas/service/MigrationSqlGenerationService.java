@@ -35,10 +35,8 @@ public class MigrationSqlGenerationService {
     private static final MigrationExecutor.TransactionMode TRANSACTION_MODE = MigrationExecutor.TransactionMode.AUTOCOMMIT;
     private static final Duration STATEMENT_TIMEOUT = Duration.ofSeconds(120);
 
-    // stats; one lock for all instances, they share the stats files
     private static final Object STATS_LOCK = new Object();
     private final ObjectMapper objectMapper = new ObjectMapper();
-    // prompts
     private final String userPrompt = "Generate a complex migration in pure SQL that creates multiple tables as well as users and changes permissions. The SQL code has to be executable on PostgreSQL 16. Write long Expressions, the resulting Sql should contain more than 100 lines.";
     private final String systemPrompt = """
             You are an expert in database migrations.
@@ -61,10 +59,7 @@ public class MigrationSqlGenerationService {
     }
 
     public void generateAndSaveMigration() {
-        generateAndSaveMigration(llmClient.defaultModel());
-    }
-
-    public void generateAndSaveMigration(String targetModel) {
+        String targetModel = llmClient.defaultModel();
         String rawSql = "";
         String cleanSql = "";
         String errorMessage = null;
@@ -134,11 +129,6 @@ public class MigrationSqlGenerationService {
         }
     }
 
-    /**
-     * Writes {@code sql} to {@code V<timestamp>__.sql}. Concurrent runs can finish in the same second, so if that file
-     * already exists, {@code V<timestamp>_2__.sql}, {@code _3}, ... is used. CREATE_NEW makes taking a name atomic,
-     * so two threads never write the same file.
-     */
     static Path writeToNewFile(Path directory, String timestamp, String sql) throws IOException {
         Files.createDirectories(directory);
         for (int suffix = 1; ; suffix++) {
@@ -148,12 +138,10 @@ public class MigrationSqlGenerationService {
                 Files.writeString(filePath, sql, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
                 return filePath;
             } catch (FileAlreadyExistsException e) {
-                // taken by another run in the same second, try the next suffix
             }
         }
     }
 
-    /** Reads, updates and writes the stats file; the lock keeps concurrent runs from losing each other's updates. */
     private void recordStatistics(int attempts, boolean success, String targetModel) {
         synchronized (STATS_LOCK) {
             updateStatisticsFile(attempts, success, targetModel);

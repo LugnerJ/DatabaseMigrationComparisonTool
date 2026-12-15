@@ -1,26 +1,16 @@
 package IDP_Jonas.reduce;
 
-import IDP_Jonas.reduce.SqlTokens.Token;
-import IDP_Jonas.reduce.SqlTokens.Type;
+import IDP_Jonas.SqlTokens;
+import IDP_Jonas.SqlTokens.Token;
+import IDP_Jonas.SqlTokens.Type;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
-/**
- * Finds the lists inside one statement that the reducer may shrink: the columns and table constraints of a
- * CREATE TABLE, the clauses of each column definition (NOT NULL, DEFAULT, REFERENCES, ...), and the actions of an
- * ALTER TABLE (including the clauses of an ADD COLUMN).
- */
 public final class StatementShrinker {
 
-    /**
-     * @param description for the log, e.g. "clauses of column price"
-     * @param parts       the list to shrink
-     * @param minParts    minimum number of parts that keeps the statement syntactically meaningful
-     * @param rebuild     builds the statement from a sub-list of {@code parts}
-     */
     public record Shrinkable(String description, List<String> parts, int minParts, Function<List<String>, String> rebuild) {
     }
 
@@ -58,7 +48,7 @@ public final class StatementShrinker {
         for (int i = position + 1; i < tokens.size(); i++) {
             Token token = tokens.get(i);
             if (token.isWord("AS")) {
-                return List.of(); // CREATE TABLE ... AS SELECT
+                return List.of();
             }
             if (token.type() == Type.GROUP) {
                 group = token;
@@ -86,7 +76,7 @@ public final class StatementShrinker {
             }
             int elementIndex = index;
             Shrinkable clauses = columnClauses(statement, element, 0,
-                    column -> rebuild.apply(replaced(parts, elementIndex, column)));
+                    column -> rebuild.apply(Reducer.replaced(parts, elementIndex, column)));
             if (clauses != null) {
                 result.add(clauses);
             }
@@ -130,7 +120,7 @@ public final class StatementShrinker {
             }
             int actionIndex = index;
             Shrinkable clauses = columnClauses(statement, action, definitionStart,
-                    column -> rebuild.apply(replaced(parts, actionIndex, column)));
+                    column -> rebuild.apply(Reducer.replaced(parts, actionIndex, column)));
             if (clauses != null) {
                 result.add(clauses);
             }
@@ -138,7 +128,6 @@ public final class StatementShrinker {
         return result;
     }
 
-    /** Index of the column name in "ADD [COLUMN] [IF NOT EXISTS] name type ...", or -1 for other actions. */
     private static int addColumnDefinitionStart(List<Token> action) {
         if (action.isEmpty() || !action.get(0).isWord("ADD")) {
             return -1;
@@ -156,10 +145,6 @@ public final class StatementShrinker {
         return position < action.size() ? position : -1;
     }
 
-    /**
-     * Splits a column definition into "name type" and its clauses. The text before {@code tokens.get(definitionStart)}
-     * (e.g. "ADD COLUMN") stays part of the head.
-     */
     private static Shrinkable columnClauses(String statement, List<Token> tokens, int definitionStart,
                                             Function<String, String> rebuildStatement) {
         List<List<Token>> clauses = new ArrayList<>();
@@ -237,11 +222,5 @@ public final class StatementShrinker {
             texts.add(SqlTokens.text(statement, segment));
         }
         return List.copyOf(texts);
-    }
-
-    private static List<String> replaced(List<String> parts, int index, String replacement) {
-        List<String> copy = new ArrayList<>(parts);
-        copy.set(index, replacement);
-        return copy;
     }
 }

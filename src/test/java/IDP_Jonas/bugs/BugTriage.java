@@ -1,24 +1,14 @@
 package IDP_Jonas.bugs;
 
+import IDP_Jonas.Texts;
 import IDP_Jonas.llm.LlmClient;
+import IDP_Jonas.llm.LlmResponses;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.Locale;
 import java.util.Optional;
 
-/**
- * Decides whether a divergence is a real CedarDB bug or a known limitation ("feature xy not implemented yet").
- * <ol>
- *     <li>{@link KnownLimitations}: strict rules for the clear cases (SQLSTATE 0A000, "not supported", missing
- *     built-in function, ...).</li>
- *     <li>The LLM for everything else, because Cedar words "not supported" in many different ways ("argument of
- *     OFFSET must be a constant", "SQL regular functions must contain a single scalar select expression", ...) and
- *     state mismatches have no error message at all. It also suggests a title and a summary for the issue.</li>
- * </ol>
- * Without an LLM, or if its answer can't be parsed, the verdict is {@link Triage.Verdict#UNSURE}, which creates no
- * issue by default: a missing ticket is cheaper than a wrong one.
- */
 public final class BugTriage {
 
     private static final int MAX_PROMPT_PART = 6_000;
@@ -63,7 +53,6 @@ public final class BugTriage {
     private final String model;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    /** @param llm null to triage by rules only (everything else becomes UNSURE) */
     public BugTriage(KnownLimitations rules, LlmClient llm, String model) {
         this.rules = rules;
         this.llm = llm;
@@ -126,14 +115,13 @@ public final class BugTriage {
     }
 
     Triage parse(String answer) {
-        int start = answer == null ? -1 : answer.indexOf('{');
-        int end = answer == null ? -1 : answer.lastIndexOf('}');
-        if (start < 0 || end <= start) {
+        Optional<String> jsonObject = LlmResponses.jsonObject(answer);
+        if (jsonObject.isEmpty()) {
             return new Triage(Triage.Verdict.UNSURE, Triage.SOURCE_LLM, "LLM answer is not JSON: " + abbreviate(answer),
                     null, null);
         }
         try {
-            JsonNode json = objectMapper.readTree(answer.substring(start, end + 1));
+            JsonNode json = objectMapper.readTree(jsonObject.get());
             Triage.Verdict verdict = Triage.Verdict.valueOf(json.path("verdict").asText().strip().toUpperCase(Locale.ROOT));
             return new Triage(verdict, Triage.SOURCE_LLM, text(json, "reason"), text(json, "title"), text(json, "summary"));
         } catch (Exception e) {
@@ -148,14 +136,10 @@ public final class BugTriage {
     }
 
     private static String truncate(String text) {
-        return text.length() <= MAX_PROMPT_PART ? text : text.substring(0, MAX_PROMPT_PART) + "\n... (truncated)";
+        return Texts.truncate(text, MAX_PROMPT_PART);
     }
 
     private static String abbreviate(String text) {
-        if (text == null) {
-            return "<null>";
-        }
-        String oneLine = text.replaceAll("\\s+", " ").strip();
-        return oneLine.length() <= 200 ? oneLine : oneLine.substring(0, 200) + "...";
+        return text == null ? "<null>" : Texts.abbreviate(text, 200);
     }
 }

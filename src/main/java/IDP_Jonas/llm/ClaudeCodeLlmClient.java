@@ -15,10 +15,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Runs the Claude Code CLI in headless mode ({@code claude -p}), so requests use the Claude
- * subscription the CLI is logged in with instead of an API key.
- */
 @Component
 @ConditionalOnProperty(name = "llm.provider", havingValue = "claude-code")
 public class ClaudeCodeLlmClient implements LlmClient {
@@ -111,7 +107,6 @@ public class ClaudeCodeLlmClient implements LlmClient {
         try {
             Files.deleteIfExists(file);
         } catch (IOException ignored) {
-            // a leftover temp file is harmless
         }
     }
 }

@@ -53,7 +53,6 @@ public final class ReproducerOracle implements Reducer.Oracle {
 
         boolean reproduces = detection.signatures().stream()
                 .anyMatch(signature -> signature.canonical().equals(targetCanonical));
-        // the failure of the phase the bug belongs to, e.g. of the run inside BEGIN ... ROLLBACK
         BugSignature.Phase phase = BugSignature.Phase.of(targetCanonical);
         MigrationResult cedarRun = detection.cedar(phase);
         MigrationResult postgresRun = detection.postgres(phase);
@@ -66,7 +65,6 @@ public final class ReproducerOracle implements Reducer.Oracle {
         return new Reducer.Verdict(reproduces, reproduces ? bugStatementIndex : -1, outcome(detection));
     }
 
-    /** Deterministic summary of the run, used to detect flaky migrations. */
     private static String outcome(Detection detection) {
         TreeSet<String> signatures = new TreeSet<>();
         detection.signatures().forEach(signature -> signatures.add(signature.canonical()));
